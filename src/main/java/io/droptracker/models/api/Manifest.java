@@ -70,6 +70,10 @@ public class Manifest {
 	@SerializedName("quest_ids")
 	private List<Integer> questIds;
 
+	/** Music unlock varps; the server decodes them into tracks. */
+	@SerializedName("music_varps")
+	private List<Integer> musicVarps;
+
 	private SyncSettings sync;
 
 	@SerializedName("team_indicators")
@@ -103,6 +107,7 @@ public class Manifest {
 		manifest.version = section(gson, root, "version", String.class);
 		manifest.combatAchievementVarps = section(gson, root, "combat_achievement_varps", INT_LIST);
 		manifest.questIds = section(gson, root, "quest_ids", INT_LIST);
+		manifest.musicVarps = section(gson, root, "music_varps", INT_LIST);
 		manifest.sync = section(gson, root, "sync", SyncSettings.class);
 		manifest.teamIndicators = section(gson, root, "team_indicators", TeamIndicatorSettings.class);
 		manifest.pets = section(gson, root, "pets", new TypeToken<Map<String, String>>() {}.getType());
@@ -128,6 +133,10 @@ public class Manifest {
 
 	public Map<String, String> getPets() {
 		return pets == null ? Collections.emptyMap() : pets;
+	}
+
+	public List<Integer> getMusicVarps() {
+		return musicVarps == null ? Collections.emptyList() : musicVarps;
 	}
 
 	public List<Integer> getCombatAchievementVarps() {

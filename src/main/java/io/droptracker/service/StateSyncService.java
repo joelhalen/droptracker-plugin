@@ -182,6 +182,7 @@ public class StateSyncService {
 		collectKillCounts(snapshot);
 		collectQuests(snapshot, manifest);
 		collectCombatAchievements(snapshot, manifest);
+		collectMusic(snapshot, manifest);
 		collectDiaries(snapshot);
 		collectCollectionLog(snapshot);
 
@@ -292,6 +293,18 @@ public class StateSyncService {
 			varps.put(varpId, client.getVarpValue(varpId));
 		}
 		snapshot.setCombatAchievementVarps(varps);
+	}
+
+	/** Raw music unlock varps from the manifest; the server decodes them. */
+	private void collectMusic(StateSnapshot snapshot, Manifest manifest) {
+		if (manifest == null || manifest.getMusicVarps().isEmpty()) {
+			return;
+		}
+		Map<Integer, Integer> varps = new HashMap<>();
+		for (int varpId : manifest.getMusicVarps()) {
+			varps.put(varpId, client.getVarpValue(varpId));
+		}
+		snapshot.setMusicVarps(varps);
 	}
 
 	private void collectDiaries(StateSnapshot snapshot) {

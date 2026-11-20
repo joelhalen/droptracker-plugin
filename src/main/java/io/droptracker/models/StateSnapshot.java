@@ -70,6 +70,9 @@ public class StateSnapshot {
 	@SerializedName("ca_varps")
 	private Map<Integer, Integer> combatAchievementVarps = new HashMap<>();
 
+	@SerializedName("music_varps")
+	private Map<Integer, Integer> musicVarps;
+
 	/** One entry per diary area and tier. */
 	@SerializedName("diary_tiers")
 	private List<DiaryTier> diaryTiers = new ArrayList<>();
