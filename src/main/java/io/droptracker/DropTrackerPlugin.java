@@ -218,6 +218,8 @@ public class DropTrackerPlugin extends Plugin {
 
 	@Override
 	protected void startUp() {
+		// Reopen after a plugin disable/enable: shutDown closed it (see DebugLogger.open).
+		debugLogger.open();
 		migrateLegacyPrivacyConfig();
 		api.setOnGroupConfigsLoadedCallback(() -> submissionManager.onGroupConfigsLoaded());
 		if(config.showSidePanel()) {
@@ -481,6 +483,12 @@ public class DropTrackerPlugin extends Plugin {
 	@Subscribe(priority=1)
 	public void onNpcLootReceived(NpcLootReceived npcLootReceived) {
 		int npcId = npcLootReceived.getNpc().getId();
+		// Where loot enters the plugin: lets a debug log tell "RuneLite never
+		// reported the kill" apart from "we dropped it" (Abyssal Sire, 2026-11-23).
+		DebugLogger.log("[Loot][npc] " + npcLootReceived.getNpc().getName() + " id=" + npcId
+				+ " items=" + npcLootReceived.getItems().size()
+				+ " serverLoot=" + NpcUtilities.isServerLootNpc(npcId)
+				+ " tracking=" + isTracking);
 		if (npcId == NpcID.YAMA) {
 			/* Yama's drop AND kill count are handled entirely by onServerNpcLoot. */
             return;

@@ -39,16 +39,30 @@ public class DebugLogger {
         }
 
         this.currentLogFile = new File(logsDir, BASE_LOG_FILENAME);
-        rotateIfExists(currentLogFile);
+        open();
+    }
 
-        try {
-            this.writer = new FileWriter(currentLogFile, true);
-        } catch (IOException e) {
-            // If we cannot open the writer, logging will become a no-op
-            this.writer = null;
+    /**
+     * (Re)open the log for a plugin session. RuneLite reuses the plugin object
+     * (and this injected logger) across a plugin disable/enable, and shutDown
+     * closes the writer, so without reopening here debug logging stayed
+     * silently dead until the whole client restarted. Rotates the previous
+     * session's file away first. Safe to call when already open.
+     */
+    public void open() {
+        synchronized (writeLock) {
+            if (writer == null) {
+                rotateIfExists(currentLogFile);
+                try {
+                    this.writer = new FileWriter(currentLogFile, true);
+                } catch (IOException e) {
+                    // If we cannot open the writer, logging will become a no-op
+                    this.writer = null;
+                }
+                sessionHeaderWritten = false;
+            }
+            activeInstance = this;
         }
-
-        activeInstance = this;
     }
 
     public boolean isEnabled() {
