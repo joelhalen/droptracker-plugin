@@ -74,6 +74,74 @@ public class PetHandlerParseTest {
         assertEquals("Ikkle hydra", m.group("pet"));
     }
 
+    // Since the 2026-11-18 update the pronoun arrives stripped (ticket 544:
+    // "Unknown Pet" posts because the pattern required it).
+    @Test
+    public void clanRegexReadsLinesWithoutAPronoun() {
+        Matcher m = PetHandler.CLAN_REGEX.matcher(
+                "Kipsteel feels something weird sneaking into backpack: Pet Snakeling at 38 killcount from Zulrah.");
+        assertTrue(m.find());
+        assertEquals("Kipsteel", m.group("user"));
+        assertEquals("Pet Snakeling", m.group("pet"));
+        assertEquals("38 killcount", PetHandler.clanMilestone(m));
+
+        m = PetHandler.CLAN_REGEX.matcher("Irysca feels like acquired something special: Abyssal orphan");
+        assertTrue(m.find());
+        assertEquals("Abyssal orphan", m.group("pet"));
+        assertEquals(null, PetHandler.clanMilestone(m));
+
+        m = PetHandler.CLAN_REGEX.matcher(
+                "Sir Helvas has a funny feeling like being followed: Maggot marquess at 35 kills from Maggot King.");
+        assertTrue(m.find());
+        assertEquals("Maggot marquess", m.group("pet"));
+        assertEquals("35 kills", PetHandler.clanMilestone(m));
+    }
+
+    @Test
+    public void clanRegexStillReadsPronounAndCountBeforeSource() {
+        Matcher m = PetHandler.CLAN_REGEX.matcher(
+                "Bwana Narc feels like she's acquired something special: Abyssal orphan");
+        assertTrue(m.find());
+        assertEquals("Bwana Narc", m.group("user"));
+        assertEquals("Abyssal orphan", m.group("pet"));
+
+        m = PetHandler.CLAN_REGEX.matcher(
+                "Cerb Guy feels something weird sneaking into his backpack: Hellpuppy at 1,234 killcount from Cerberus.");
+        assertTrue(m.find());
+        assertEquals("Hellpuppy", m.group("pet"));
+        assertEquals("1,234 killcount", PetHandler.clanMilestone(m));
+    }
+
+    // A stripped number leaves "at killcount": that is no milestone, and must
+    // not end up in the pet name either.
+    @Test
+    public void emptyCountIsNoMilestone() {
+        Matcher m = PetHandler.CLAN_REGEX.matcher(
+                "Potato Skins has a funny feeling like would have been followed: Orion at completions.");
+        assertTrue(m.find());
+        assertEquals("Orion", m.group("pet"));
+        assertEquals(null, PetHandler.clanMilestone(m));
+
+        m = PetHandler.CLAN_REGEX.matcher(
+                "Bluboar feels something weird sneaking into backpack: Sraracha at killcount from Sarachnis.");
+        assertTrue(m.find());
+        assertEquals("Sraracha", m.group("pet"));
+        assertEquals(null, PetHandler.clanMilestone(m));
+    }
+
+    @Test
+    public void milestoneKeepsItsUnit() {
+        Matcher m = PetHandler.CLAN_REGEX.matcher(
+                "Koeppy has a funny feeling like he would have been followed: Herbi at 500 kills.");
+        assertTrue(m.find());
+        assertEquals("500 kills", PetHandler.clanMilestone(m));
+        m = PetHandler.CLAN_REGEX.matcher(
+                "Fisher has a funny feeling like he's being followed: Heron at 12,000,000 XP.");
+        assertTrue(m.find());
+        assertEquals("Heron", m.group("pet"));
+        assertEquals("12,000,000 XP", PetHandler.clanMilestone(m));
+    }
+
     // Pet names come from the server's manifest ("pets": name -> kill-count boss).
     // Skilling pets have no boss and must still be recognised; chat spells
     // names in whatever case the game uses.

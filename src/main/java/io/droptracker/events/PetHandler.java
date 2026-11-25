@@ -29,7 +29,10 @@ public class PetHandler extends BaseEventHandler {
     static final Pattern PET_REGEX = Pattern.compile("You (?:have a funny feeling like you|feel something weird sneaking).*");
 
     @VisibleForTesting
-    static final Pattern CLAN_REGEX = Pattern.compile("\\b(?<user>[\\w\\s]+) (?:has a funny feeling like .+ followed|feels something weird sneaking into .+ backpack): (?<pet>.+?)(?: from .+?)?(?: at (?<milestone>.+?))?\\.?$");
+    // Since the 2026-11-18 game update the pronoun ("his backpack", "she's
+    // acquired") is a tag variable that arrives stripped, so it is optional.
+    // The count can come before the source ("at 38 killcount from Zulrah").
+    static final Pattern CLAN_REGEX = Pattern.compile("\\b(?<user>[\\w\\s]+) (?:has a funny feeling like .+ followed|feels something weird sneaking into (?:.+ )?backpack|feels like (?:.+ )?acquired something special): (?<pet>.+?)(?: at (?<milestonePre>[^.]+?)(?= from ))?(?: from .+?)?(?: at (?<milestone>[^.]+?))?\\.?$");
 
     private static final Pattern UNTRADEABLE_REGEX = Pattern.compile("Untradeable drop: (.+)");
     private static final Pattern COLLECTION_LOG_REGEX = Pattern.compile("New item added to your collection log: (.+)");
@@ -144,9 +147,26 @@ public class PetHandler extends BaseEventHandler {
             String user = matcher.group("user").trim();
             if (user.equals(getPlayerName())) {
                 this.petName = matcher.group("pet");
-                this.milestone = StringUtils.removeEnd(matcher.group("milestone"), ".");
+                this.milestone = clanMilestone(matcher);
             }
         }
+    }
+
+    /**
+     * The milestone from a CLAN_REGEX match, or null. A count with no digits
+     * ("at killcount") is the husk the stripped number leaves, not a milestone.
+     */
+    @VisibleForTesting
+    static String clanMilestone(Matcher matcher) {
+        String milestone = matcher.group("milestone");
+        if (milestone == null) {
+            milestone = matcher.group("milestonePre");
+        }
+        milestone = StringUtils.removeEnd(milestone, ".");
+        if (milestone == null || !milestone.matches(".*\\d.*")) {
+            return null;
+        }
+        return milestone.trim();
     }
 
     public void onTick() {
