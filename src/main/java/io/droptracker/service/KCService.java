@@ -59,6 +59,15 @@ public class KCService {
             .maximumSize(64L)
             .build();
 
+    /** The count the game itself last announced for a source, and when its
+     *  loot last arrived. The game's "kill count is" line is the truth; the
+     *  cache above is only a running estimate between two of them. */
+    private static final Map<String, Integer> announced = new ConcurrentHashMap<>();
+    private static final Map<String, Long> lastLootAt = new ConcurrentHashMap<>();
+
+    /** Loot this recently before a kill count line belongs to the same kill. */
+    private static final long SAME_KILL_MS = 3000;
+
 
     @Inject
     public KCService(ConfigManager configManager, Gson gson,
@@ -74,6 +83,8 @@ public class KCService {
     public void reset() {
         plugin.lastDrop = null;
         KCService.killCounts.invalidateAll();
+        announced.clear();
+        lastLootAt.clear();
     }
 
     @SuppressWarnings("deprecation")
@@ -145,9 +156,8 @@ public class KCService {
                 raidLootDeduplicator.onRaidCompletion(boss);
             }
 
-            // Update cache. We store kc - 1 since onNpcLootReceived will increment; kc - 1 + 1 == kc
             String cacheKey = getCacheKey(LootRecordType.UNKNOWN, boss);
-            killCounts.asMap().merge(cacheKey, kc - 1, Math::max);
+            noteAnnounced(cacheKey, kc, System.currentTimeMillis());
 
             if (boss.equals(NpcUtilities.GAUNTLET_BOSS) || boss.equals(NpcUtilities.CG_BOSS) || boss.startsWith(NpcUtilities.TOA) || boss.startsWith(NpcUtilities.TOB) || boss.startsWith(NpcUtilities.COX) || boss.startsWith(NpcUtilities.TFA)) {
                 // populate lastDrop to workaround loot tracker quirks
@@ -167,10 +177,54 @@ public class KCService {
 
             
             /* -- We are using the executor here -- */
-            executor.schedule(() -> {
-                killCounts.asMap().merge(cacheKey, kc, Math::max);
-            }, 15, TimeUnit.SECONDS);
+            executor.schedule(() -> settle(cacheKey, kc), 15, TimeUnit.SECONDS);
         });
+    }
+
+    /**
+     * Takes the game's own count for a source as the truth.
+     *
+     * <p>The cache is set, never merged with what was there. It used to keep
+     * the higher of the two, so one loot event too many (or a wrong starting
+     * figure) left every later count too high for good: the server saw
+     * players one to seventeen kills above the hiscores for weeks.
+     *
+     * <p>If this kill's loot has already arrived the cache holds the count
+     * itself; otherwise one less, since the loot event adds one.
+     */
+    @VisibleForTesting
+    static void noteAnnounced(String cacheKey, int kc, long now) {
+        announced.put(cacheKey, kc);
+        Long loot = lastLootAt.get(cacheKey);
+        boolean lootArrived = loot != null && now - loot <= SAME_KILL_MS;
+        killCounts.put(cacheKey, lootArrived ? kc : kc - 1);
+    }
+
+    @VisibleForTesting
+    static void noteLoot(String cacheKey, long now) {
+        lastLootAt.put(cacheKey, now);
+    }
+
+    @VisibleForTesting
+    static Integer cached(String cacheKey) {
+        return killCounts.getIfPresent(cacheKey);
+    }
+
+    @VisibleForTesting
+    static void forget() {
+        killCounts.invalidateAll();
+        announced.clear();
+        lastLootAt.clear();
+    }
+
+    /** Some seconds on, the kill's loot has arrived or never will (a kill
+     *  with no loot): either way the count is the announced one, unless a
+     *  newer line has come since. */
+    @VisibleForTesting
+    static void settle(String cacheKey, int kc) {
+        if (Integer.valueOf(kc).equals(announced.get(cacheKey))) {
+            killCounts.put(cacheKey, kc);
+        }
     }
 
     @Nullable
@@ -192,6 +246,7 @@ public class KCService {
 
     private void incrementKills(@NotNull LootRecordType type, @NotNull String sourceName, @NotNull Collection<ItemStack> items) {
         String cacheKey = getCacheKey(type, sourceName);
+        noteLoot(cacheKey, System.currentTimeMillis());
         killCounts.asMap().compute(cacheKey, (key, cachedKc) -> {
             if (cachedKc != null) {
                 // increment kill count
@@ -220,34 +275,12 @@ public class KCService {
             }
         }
 
-        if (isPluginDisabled(RL_LOOT_PLUGIN_NAME)) {
-            // assume stored kc is useless if loot tracker plugin is disabled
-            return null;
-        }
-        String json = configManager.getConfiguration(LootTrackerConfig.GROUP,
-                configManager.getRSProfileKey(),
-                "drops_" + type + "_" + sourceName
-        );
-        if (json == null) {
-            // no kc stored implies first kill
-            return 0;
-        }
-        try {
-            int kc = gson.fromJson(json, SerializedDrop.class).getKills();
-
-            // loot tracker doesn't count kill if no loot - https://github.com/runelite/runelite/issues/5077
-            OptionalDouble nothingProbability = rarityService.getRarity(sourceName, -1, 0);
-            if (nothingProbability.isPresent() && nothingProbability.getAsDouble() < 1.0) {
-                // estimate the actual kc (including kills with no loot)
-                kc = (int) Math.round(kc / (1 - nothingProbability.getAsDouble()));
-            }
-
-            return kc;
-        } catch (JsonSyntaxException e) {
-            // should not occur unless loot tracker changes stored loot POJO structure
-            log.warn("Failed to read kills from loot tracker config", e);
-            return null;
-        }
+        // No count from the game: send none. Until 6.1.32 a figure was made
+        // up here from the Loot Tracker's own tally, scaled up for kills
+        // that drop nothing. It is a count of loot seen on this computer,
+        // not a kill count, and it reached the server as one (a player 28
+        // kills above their real count for a whole session).
+        return null;
     }
 
     /**
