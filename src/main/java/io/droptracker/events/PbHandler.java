@@ -29,7 +29,9 @@ import java.util.regex.*;
 public class PbHandler extends BaseEventHandler {
 
     /** A message the server's parser could use: a time, a count or a delve level. */
-    private static final Pattern CANDIDATE = Pattern.compile("\\d:\\d\\d| count is|Delve level");
+    private static final Pattern CANDIDATE = Pattern.compile("\\d:\\d\\d| count is|Total completions|Delve level");
+    /** A count line; the Hallowed Sepulchre's reads "Total completions: N". */
+    private static final Pattern COUNT = Pattern.compile(" count is|Total completions");
     private static final Pattern TIME = Pattern.compile("\\d:\\d\\d");
     /** The wall-clock total, never a kill time (except the Fractured Archive's). */
     private static final Pattern TOTAL = Pattern.compile(
@@ -93,7 +95,7 @@ public class PbHandler extends BaseEventHandler {
         for (Map<String, Object> line : lines) {
             String message = (String) line.get("m");
             boolean timed = has(message, null);
-            count |= message.contains(" count is");
+            count |= COUNT.matcher(message).find();
             time |= timed;
             delve |= timed && message.contains("Delve level");
         }
@@ -116,7 +118,7 @@ public class PbHandler extends BaseEventHandler {
         for (int i = 0; i < batch.size(); i++) {
             String message = (String) batch.get(i).get("m");
             pb |= has(message, "(new personal best)");
-            if (message.contains(" count is")) {
+            if (COUNT.matcher(message).find()) {
                 // Names the boss for the raid roster and the screenshot delay.
                 fieldData.put("source", message);
             }

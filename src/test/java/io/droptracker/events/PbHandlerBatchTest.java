@@ -119,4 +119,21 @@ public class PbHandlerBatchTest {
         assertEquals(1, sent.size());
         assertNull(sent.get(0).get("chat_line_3"));
     }
+
+    @Test
+    public void aSepulchreFloorIsSentWithItsTime() {
+        at(100, "You have completed Floor 5 of the Hallowed Sepulchre! Total completions: 95.");
+        assertTrue(sent.isEmpty());
+        at(100, "Floor 5 time: 2:49.80. Personal best: 2:38.40\nOverall time: 6:12.60 (new personal best)");
+        assertEquals(1, sent.size());
+        assertEquals("You have completed Floor 5 of the Hallowed Sepulchre! Total completions: 95.",
+            sent.get(0).get("source"));
+        assertEquals("true", sent.get(0).get("is_pb"));
+    }
+
+    @Test
+    public void anAgilityLapIsSentWithItsDuration() {
+        at(100, "Lap duration: 1:38.40. Personal best: 1:38.40", "Your Prison of R\u00e6un lap count is: 662.");
+        assertEquals(1, sent.size());
+    }
 }
