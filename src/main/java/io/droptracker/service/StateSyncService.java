@@ -257,6 +257,8 @@ public class StateSyncService {
 			}
 		}
 		snapshot.setQuests(quests);
+		int qp = client.getVarpValue(VarPlayerID.QP);
+		snapshot.setQuestPoints(qp > 0 ? qp : null);
 	}
 
 	/** Maps a QUEST_STATUS_GET result onto 0 not started / 1 in progress / 2 finished. */

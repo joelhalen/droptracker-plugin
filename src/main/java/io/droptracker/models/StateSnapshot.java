@@ -66,6 +66,10 @@ public class StateSnapshot {
 	/** Quest id -> 0 not started, 1 in progress, 2 finished. */
 	private Map<Integer, Integer> quests = new HashMap<>();
 
+	/** Quest points as the game counts them; null if unread. */
+	@SerializedName("quest_points")
+	private Integer questPoints;
+
 	/** Varp id -> raw 32-bit value holding combat achievement completion bits. */
 	@SerializedName("ca_varps")
 	private Map<Integer, Integer> combatAchievementVarps = new HashMap<>();
