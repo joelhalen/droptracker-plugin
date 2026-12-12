@@ -157,4 +157,13 @@ public class PetHandlerParseTest {
         assertEquals(null, PetHandler.petKey(pets, "Dragon warhammer"));
         assertEquals(null, PetHandler.petKey(java.util.Collections.emptyMap(), "Baby mole"));
     }
+
+    @Test
+    public void clanBroadcastNameMatchesClientNameWithNonBreakingSpace() {
+        // Client names carry U+00A0; sanitized chat carries a plain space.
+        assertTrue(PetHandler.sameName("I M", "I\u00A0M"));
+        assertTrue(PetHandler.sameName("big man", "Big_Man"));
+        assertFalse(PetHandler.sameName("IM", "I M"));
+        assertFalse(PetHandler.sameName("I M", null));
+    }
 }

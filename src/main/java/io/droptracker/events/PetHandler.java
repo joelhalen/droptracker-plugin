@@ -80,6 +80,19 @@ public class PetHandler extends BaseEventHandler {
     private volatile boolean pendingCollection = false;
 
     /**
+     * How many ticks a pre-captured name may wait for the pet message. The
+     * game prints a pet's item line and its pet message within a tick or two;
+     * a name older than this belongs to something else. Without the manifest
+     * every new collection log item is captured, so a stale name would
+     * otherwise be sent as the next pet (a Kalphite Princess posted as the
+     * "Jar of sand" logged five minutes earlier).
+     */
+    @VisibleForTesting
+    static final int MAX_PENDING_TICKS = 2;
+
+    private final AtomicInteger pendingTicks = new AtomicInteger();
+
+    /**
      * Item lines seen while waiting for a name with no manifest (Use API off).
      * A pet's line can't be told from a clue scroll's then, so all are sent and
      * the server picks the pet.
@@ -106,6 +119,7 @@ public class PetHandler extends BaseEventHandler {
                     .ifPresent(parseResult -> {
                         this.pendingPetName = parseResult.itemName;
                         this.pendingCollection = parseResult.collectionLog;
+                        this.pendingTicks.set(0);
                     });
 
             if (PET_REGEX.matcher(chatMessage).matches()) {
@@ -145,7 +159,7 @@ public class PetHandler extends BaseEventHandler {
         Matcher matcher = CLAN_REGEX.matcher(message);
         if (matcher.find()) {
             String user = matcher.group("user").trim();
-            if (user.equals(getPlayerName())) {
+            if (sameName(user, getPlayerName())) {
                 this.petName = matcher.group("pet");
                 this.milestone = clanMilestone(matcher);
             }
@@ -170,7 +184,14 @@ public class PetHandler extends BaseEventHandler {
     }
 
     public void onTick() {
-        if (petName == null) return;
+        if (petName == null) {
+            if (pendingPetName != null && pendingTicks.incrementAndGet() > MAX_PENDING_TICKS) {
+                this.pendingPetName = null;
+                this.pendingCollection = false;
+                this.pendingTicks.set(0);
+            }
+            return;
+        }
 
         if (milestone != null || ticksWaited.incrementAndGet() > MAX_TICKS_WAIT) {
             // ensure notifier was not disabled during wait ticks
@@ -190,7 +211,27 @@ public class PetHandler extends BaseEventHandler {
         this.ticksWaited.set(0);
         this.pendingPetName = null;
         this.pendingCollection = false;
+        this.pendingTicks.set(0);
         this.candidates.clear();
+    }
+
+    /**
+     * Whether a name from a clan broadcast is the local player's. The client
+     * returns names with non-breaking spaces ("I\u00A0M") while chat text is
+     * sanitized to plain spaces, so a plain equals never matched a name with
+     * a space in it and the broadcast's pet name was ignored.
+     */
+    @VisibleForTesting
+    static boolean sameName(String a, String b) {
+        if (a == null || b == null) {
+            return false;
+        }
+        return normalizeName(a).equalsIgnoreCase(normalizeName(b));
+    }
+
+    private static String normalizeName(String name) {
+        return name.replace('\u00A0', ' ').replace('_', ' ').replace('-', ' ')
+            .trim().replaceAll("\\s+", " ");
     }
 
     /**
