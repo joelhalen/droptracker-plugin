@@ -48,10 +48,10 @@ public class ConfigSnapshotHandler extends BaseEventHandler {
     private static final long LOGIN_DELAY_SECONDS = 20;
     private static final long CHANGE_DEBOUNCE_SECONDS = 60;
 
-    /** Bookkeeping the plugin keeps in its config group; not settings. */
+    /** Bookkeeping the plugin keeps in its config group, and display-only colors; not settings. */
     static final Set<String> EXCLUDED = Set.of(
         "pinnedEventId", "lastVersionNotified", "lastAccountName",
-        "customApiEndpoint", "lastAccountHash");
+        "customApiEndpoint", "lastAccountHash", "codewordColor", "codewordTimestampColor");
 
     /** One setting in the snapshot: its section, key, and how to read it. */
     static final class Setting {
@@ -108,6 +108,8 @@ public class ConfigSnapshotHandler extends BaseEventHandler {
         setting("Events", "eventTeamIndicators", DropTrackerConfig::eventTeamIndicators),
         setting("Events", "eventTeamIndicatorColorNames", DropTrackerConfig::eventTeamIndicatorColorNames),
         setting("Events", "eventTeamIndicatorsPublicChat", DropTrackerConfig::eventTeamIndicatorsPublicChat),
+        setting("Events", "codewordDisplay", DropTrackerConfig::codewordDisplay),
+        setting("Events", "codewordTimestamp", DropTrackerConfig::codewordTimestamp),
 
         setting("Advanced", "useApi", DropTrackerConfig::useApi),
         setting("Advanced", "inGameMessages", DropTrackerConfig::receiveInGameMessages),

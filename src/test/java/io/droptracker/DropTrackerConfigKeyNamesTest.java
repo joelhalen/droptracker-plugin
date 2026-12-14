@@ -39,6 +39,9 @@ public class DropTrackerConfigKeyNamesTest {
         "eventNotifications", "eventDisplayMode", "eventTaskProgressNotifications",
         "eventHudDetail", "eventTeamIndicators", "eventTeamIndicatorColorNames",
         "eventTeamIndicatorsPublicChat",
+        // Event codeword
+        "codewordDisplay", "codeword", "codewordTimestamp", "codewordColor",
+        "codewordTimestampColor",
         // Clan Chat
         "clanChatSync", "receiveDiscordChat", "showGuestBroadcasts",
         // Advanced

@@ -169,6 +169,8 @@ public class DropTrackerPlugin extends Plugin {
 	@Inject
 	private EventHudOverlay eventHudOverlay;
 	@Inject
+	private CodewordOverlay codewordOverlay;
+	@Inject
 	private OverlayManager overlayManager;
 
 	private AtomicBoolean justLoggedIn = new AtomicBoolean(false);
@@ -205,7 +207,7 @@ public class DropTrackerPlugin extends Plugin {
 	@Inject
 	private ClientThread clientThread;
 
-	public String pluginVersion = "6.1.32";
+	public String pluginVersion = "6.1.33";
 	// Add a new flag to track when we need to update on next available tick
 	private boolean needsPanelUpdateOnLogin = false;
 
@@ -246,6 +248,7 @@ public class DropTrackerPlugin extends Plugin {
 		// live event (active_event in the group configs).
 		overlayManager.add(eventToastOverlay);
 		overlayManager.add(eventHudOverlay);
+		overlayManager.add(codewordOverlay);
 		eventNotificationService.start();
 		// Rides the state poll's "fresh state landed" signal; fetches a roster
 		// only when the event's roster_version changes.
@@ -357,6 +360,7 @@ public class DropTrackerPlugin extends Plugin {
 		eventTeamIndicatorService.shutDown();
 		overlayManager.remove(eventToastOverlay);
 		overlayManager.remove(eventHudOverlay);
+		overlayManager.remove(codewordOverlay);
 
 		if (navButton != null) {
 			clientToolbar.removeNavigation(navButton);

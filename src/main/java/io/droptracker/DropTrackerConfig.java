@@ -4,7 +4,8 @@ import io.droptracker.models.*;
 import net.runelite.client.config.*;
 
 /**
- * Four sections: what we track, when we screenshot, events, and everything
+ * Five sections: what we track, when we screenshot, events, the event
+ * codeword overlay, and everything
  * advanced. Clan Chat keeps its own section because it relays other people's
  * messages and deserves to stay obvious.
  * <p>
@@ -399,6 +400,49 @@ public interface DropTrackerConfig extends Config {
     )
     default boolean eventTeamIndicatorsPublicChat() {
         return false;
+    }
+
+    // ==================== Event codeword ====================
+
+    @ConfigSection(
+        name = "Event codeword",
+        description = "Show an event's codeword (and the time) above the chatbox, for proof screenshots",
+        position = 4,
+        closedByDefault = true
+    )
+    String codewordSection = "Event codeword";
+
+    @ConfigItem(keyName = "codewordDisplay", name = "Display codeword",
+        description = "Show the codeword above the chatbox. Works without the API.",
+        position = 1, section = codewordSection)
+    default boolean codewordDisplay() {
+        return false;
+    }
+
+    @ConfigItem(keyName = "codeword", name = "Codeword",
+        description = "The word your event asks for in proof screenshots",
+        position = 2, section = codewordSection)
+    default String codeword() {
+        return "DropTracker";
+    }
+
+    @ConfigItem(keyName = "codewordTimestamp", name = "Show timestamp",
+        description = "Add the date and time (UTC) after the codeword",
+        position = 3, section = codewordSection)
+    default boolean codewordTimestamp() {
+        return true;
+    }
+
+    @ConfigItem(keyName = "codewordColor", name = "Codeword color",
+        description = "Color of the codeword", position = 4, section = codewordSection)
+    default java.awt.Color codewordColor() {
+        return new java.awt.Color(0x00FF6A);
+    }
+
+    @ConfigItem(keyName = "codewordTimestampColor", name = "Timestamp color",
+        description = "Color of the timestamp", position = 5, section = codewordSection)
+    default java.awt.Color codewordTimestampColor() {
+        return java.awt.Color.WHITE;
     }
 
 
