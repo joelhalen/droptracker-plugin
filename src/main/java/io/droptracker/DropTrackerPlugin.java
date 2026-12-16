@@ -207,7 +207,7 @@ public class DropTrackerPlugin extends Plugin {
 	@Inject
 	private ClientThread clientThread;
 
-	public String pluginVersion = "6.1.33";
+	public String pluginVersion = "6.1.34";
 	// Add a new flag to track when we need to update on next available tick
 	private boolean needsPanelUpdateOnLogin = false;
 
@@ -590,6 +590,12 @@ public class DropTrackerPlugin extends Plugin {
 				}
 				break;
 			case SPAM:
+				// With the game's chat filter on, boss kill counts and kill
+				// times arrive as SPAM, and a player who filters would never
+				// send a PB (bug #282). KCService already reads every type.
+				if(pbHandler.isEnabled()){
+					pbHandler.onGameMessage(chatMessage);
+				}
 				// Trawling catch messages arrive as SPAM when game filtering is on
 				if(trawlingHandler.isEnabled()) {
 					trawlingHandler.onGameMessage(chatMessage);
