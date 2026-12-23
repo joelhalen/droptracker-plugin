@@ -111,6 +111,8 @@ public class DropTrackerPlugin extends Plugin {
 	@Inject
 	public PyramidPlunderHandler pyramidPlunderHandler;
 	@Inject
+	public ClueCompletionHandler clueCompletionHandler;
+	@Inject
 	public SlayerHandler slayerHandler;
 	@Inject
 	private ConfigSnapshotHandler configSnapshotHandler;
@@ -207,7 +209,7 @@ public class DropTrackerPlugin extends Plugin {
 	@Inject
 	private ClientThread clientThread;
 
-	public String pluginVersion = "6.1.34";
+	public String pluginVersion = "6.1.36";
 	// Add a new flag to track when we need to update on next available tick
 	private boolean needsPanelUpdateOnLogin = false;
 
@@ -737,6 +739,18 @@ public class DropTrackerPlugin extends Plugin {
 		slayerHandler.onVarbitChanged(varbitChanged);
 	}
 
+	// Treasure trail completions: snapshots are kept even while tracking is
+	// off, so switching it on mid-session never reads as an inventory change.
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged event) {
+		clueCompletionHandler.onItemContainerChanged(event.getContainerId(), event.getItemContainer());
+	}
+
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event) {
+		clueCompletionHandler.onMenuOptionClicked(event.getMenuOption());
+	}
+
 	@Subscribe
 	public void onActorDeath(ActorDeath actorDeath) {
 		deathHandler.onActorDeath(actorDeath);
@@ -791,6 +805,7 @@ public class DropTrackerPlugin extends Plugin {
 			pbHandler.reset();
 			petHandler.reset();
 			clogHandler.reset();
+			clueCompletionHandler.reset();
 		}
 
 		justLoggedIn.set(newState == GameState.LOGGED_IN);

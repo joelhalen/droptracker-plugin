@@ -159,7 +159,8 @@ public interface DropTrackerConfig extends Config {
         keyName = "trackActivities",
         name = "Activity Tracking",
         description = "<html>Track items from activities RuneLite's loot tracker misses:<br />"
-            + "deep sea trawling catches and Pharaoh's sceptres.</html>",
+            + "deep sea trawling catches, Pharaoh's sceptres and<br />"
+            + "finished clue scrolls (when the casket is handed over).</html>",
         position = 12,
         section = trackingSection
     )
