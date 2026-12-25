@@ -73,6 +73,7 @@ public class ReplayCaptureTest {
 			"getBoostedSkillLevel", 70, "getRealSkillLevel", 99));
 
 		Tile tile = fake(Tile.class, Map.of("getGameObjects", new GameObject[] {fake(GameObject.class, Map.of("getId", 500)), null}));
+		viewA.put("getMapRegions", new int[] {9776});
 		viewA.put("getScene", fake(Scene.class, Map.of("getTiles", new Tile[][][] {{{tile, null}}})));
 		clientA.put("getObjectDefinition", fake(ObjectComposition.class, Map.of("getImpostorIds", new int[] {600, 601},
 			"getImpostor", fake(ObjectComposition.class, Map.of("getId", 601)))));
@@ -144,6 +145,13 @@ public class ReplayCaptureTest {
 		assertArrayEquals("the player's own tile", new int[] {-1, baseX + 20, baseY + 20}, Arrays.copyOfRange(first(rows, ReplayRecorder.TILE), 2, 5));
 		assertEquals("a tile is written when it changes", 4, rows.stream().filter(r -> r[0] == ReplayRecorder.TILE).count());
 		assertArrayEquals(new int[] {500, 601}, Arrays.copyOfRange(first(rows, ReplayRecorder.FORM), 2, 4));
+
+		viewA.put("getMapRegions", new int[] {11318});
+		viewA.put("getScene", fake(Scene.class, Map.of()));
+		Thread.sleep(41);
+		recorder.onClientTick(new ClientTick());
+		assertEquals("markers from before a teleport are still in the clip", Set.of(9776, 11318),
+			recorder.regions.values().stream().flatMap(r -> Arrays.stream(r).boxed()).collect(java.util.stream.Collectors.toSet()));
 
 		// Kept for feeding the converter by hand.
 		clip.put("pressed", rows.get(rows.size() - 1)[1]);

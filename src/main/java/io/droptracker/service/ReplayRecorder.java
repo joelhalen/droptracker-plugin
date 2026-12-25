@@ -51,7 +51,7 @@ public class ReplayRecorder {
 
 	/** Row types. The server's converter reads the same numbers. */
 	static final int SCENE = 0, SELF = 1, NPC = 2, PLAYER = 3, SPOT = 4, HIT = 5, SHOT = 6, GRAPHIC = 7, OBJECT = 8, ITEM = 9,
-		VIEW = 10, CLICK = 11, SOUND = 12, FORM = 13, SCREEN = 14, SAY = 15, FLOORS = 16, TILE = 17;
+		VIEW = 10, CLICK = 11, SOUND = 12, FORM = 13, SCREEN = 14, SAY = 15, FLOORS = 16, TILE = 17, COST = 18;
 	/** Whose tile a {@link #TILE} row gives, unless it is an NPC's index. */
 	private static final int SELF_TILE = -1, HOVERED = -2, DESTINATION = -3;
 
@@ -91,6 +91,11 @@ public class ReplayRecorder {
 	private int[] lastView;
 	private final Map<Integer, Integer> lastTiles = new HashMap<>();
 	private Map<String, String> settings;
+	/** Map regions of every scene in the buffer, by load: markers are saved by region. */
+	final Map<Integer, int[]> regions = new HashMap<>();
+	/** The next column to look through for {@link #form}, and what was already looked up. */
+	private int column;
+	private final Set<Integer> seen = new HashSet<>();
 	private long lastPress;
 	private ReplayScreen screen;
 	private ReplayScreen.Part[] lastParts;
@@ -132,6 +137,7 @@ public class ReplayRecorder {
 		opponent = null;
 		lastView = null;
 		lastTiles.clear();
+		regions.clear();
 		lastParts = null;
 		if (screen != null) {
 			screen.clear();
@@ -147,9 +153,8 @@ public class ReplayRecorder {
 				finish(callback, false, pressedAt >= 0 ? "Already recording a clip" : "Log in first");
 				return;
 			}
-			forms();
-			settings = markers.settings(self.getWorldView().getMapRegions());
-			settings.put("gpu", String.valueOf(client.isGpu()));
+			seen.clear();
+			column = 0;
 			pressedAt = now;
 			name = self.getName();
 			done = callback;
@@ -162,8 +167,18 @@ public class ReplayRecorder {
 
 	/* ===================== Capture ===================== */
 
+	/** Notes when recording itself holds the game up, so that a clip can tell. */
 	@Subscribe
 	public void onClientTick(ClientTick event) {
+		long start = System.nanoTime();
+		tick();
+		int took = (int) ((System.nanoTime() - start) / 1000);
+		if (took > 2000 && !rows.isEmpty()) {
+			add(new int[] {COST, now, took}, null);
+		}
+	}
+
+	private void tick() {
 		now = (int) (System.nanoTime() / 1_000_000L & Integer.MAX_VALUE);
 		if (pressedAt >= 0 && now - pressedAt >= AFTER_MS) {
 			send();
@@ -176,6 +191,7 @@ public class ReplayRecorder {
 		}
 		view();
 		tiles();
+		forms();
 		if (now < nextSelf && nextSelf - now <= SELF_MS) {
 			return;
 		}
@@ -290,7 +306,9 @@ public class ReplayRecorder {
 		lastView = null;
 		lastTiles.clear();
 		lastParts = null;
-		forms();
+		regions.put(loads, view.getMapRegions());
+		seen.clear();
+		column = 0;
 		return true;
 	}
 
@@ -354,28 +372,27 @@ public class ReplayRecorder {
 		}
 	}
 
-	/** What the objects that depend on this player's progress (patches, doors, quest scenery) currently show. */
+	/** What the objects that depend on this player's progress (patches, doors, quest scenery) show, a few columns a tick. */
 	private void forms() {
-		Set<Integer> seen = new HashSet<>();
-		Tile[][][] tiles = scene == null ? new Tile[0][][] : scene.getTiles();
+		Tile[][][] tiles = scene == null ? null : scene.getTiles();
 		if (tiles == null || plane >= tiles.length) {
 			return;
 		}
-		for (Tile[] column : tiles[plane]) {
-			for (Tile tile : column) {
+		for (int end = column + 8; column < Math.min(end, tiles[plane].length); column++) {
+			for (Tile tile : tiles[plane][column]) {
 				if (tile != null) {
-					form(tile.getWallObject(), seen);
-					form(tile.getDecorativeObject(), seen);
-					form(tile.getGroundObject(), seen);
+					form(tile.getWallObject());
+					form(tile.getDecorativeObject());
+					form(tile.getGroundObject());
 					for (GameObject o : tile.getGameObjects()) {
-						form(o, seen);
+						form(o);
 					}
 				}
 			}
 		}
 	}
 
-	private void form(@Nullable TileObject o, Set<Integer> seen) {
+	private void form(@Nullable TileObject o) {
 		if (o != null && seen.add(o.getId())) {
 			int shape = shape(o.getId());
 			if (shape != o.getId()) {
@@ -697,6 +714,7 @@ public class ReplayRecorder {
 			Row old = base.get("scene");
 			if (old == null || old.v[2] != v[2]) {
 				base.clear();
+				regions.keySet().removeIf(load -> load < v[2]);
 			}
 			base.put("scene", row);
 		} else if (v[0] == FLOORS) {
@@ -784,6 +802,8 @@ public class ReplayRecorder {
 	}
 
 	private void send() {
+		settings = markers.settings(regions.values().stream().flatMapToInt(Arrays::stream).toArray());
+		settings.put("gpu", String.valueOf(client.isGpu()));
 		Map<String, Object> clip = export();
 		BiConsumer<Boolean, String> callback = done;
 		pressedAt = -1;
