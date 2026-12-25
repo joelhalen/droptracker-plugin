@@ -17,7 +17,7 @@ import org.junit.Test;
 public class ReplayCaptureTest {
 	/** An API object that answers from a map; everything else is 0, false or null. */
 	@SuppressWarnings("unchecked")
-	private static <T> T fake(Class<T> type, Map<String, Object> answers) {
+	static <T> T fake(Class<T> type, Map<String, Object> answers) {
 		return (T) Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (proxy, method, args) -> {
 			if (method.getName().equals("equals")) {
 				return proxy == args[0];
@@ -28,7 +28,7 @@ public class ReplayCaptureTest {
 			Object value = answers.get(method.getName());
 			Class<?> r = method.getReturnType();
 			return value != null || !r.isPrimitive() || r == void.class ? value
-				: r == boolean.class ? (Object) false : r == long.class ? (Object) 0L : r == short.class ? (Object) (short) 0 : (Object) 0;
+				: r == boolean.class ? (Object) false : r == long.class ? (Object) 0L : r == double.class ? (Object) 0.0 : r == float.class ? (Object) 0f : r == short.class ? (Object) (short) 0 : (Object) 0;
 		});
 	}
 
@@ -79,6 +79,8 @@ public class ReplayCaptureTest {
 		clientA.putAll(Map.of("getCameraFpX", 20 * 128 + 64.5f, "getCameraFpY", 12 * 128f, "getCameraFpZ", -900f,
 			"getCameraPitch", 2400, "getCameraYaw", 0, "getScale", 700, "getCanvasWidth", 1000, "getCanvasHeight", 600,
 			"getViewportWidth", 1000, "getViewportHeight", 600));
+		clientA.put("getTextureProvider", fake(TextureProvider.class, Map.of("getBrightness", 0.8)));
+		clientA.put("getMinimapZoom", 4.0);
 		clientA.put("getPreferences", fake(Preferences.class, Map.of("getSoundEffectVolume", 100, "getAreaSoundEffectVolume", 60)));
 
 		// The clock is real, so this is a short clip: the end is forced rather than waited for.
@@ -150,7 +152,7 @@ public class ReplayCaptureTest {
 		}
 	}
 
-	private static IndexedObjectSet<?> indexed(Object... all) {
+	static IndexedObjectSet<?> indexed(Object... all) {
 		return fake(IndexedObjectSet.class, new HashMap<String, Object>() {
 			@Override
 			public Object get(Object name) {

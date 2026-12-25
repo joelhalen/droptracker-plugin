@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.coords.*;
 import net.runelite.api.events.*;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.*;
 import okhttp3.*;
@@ -50,7 +51,7 @@ public class ReplayRecorder {
 
 	/** Row types. The server's converter reads the same numbers. */
 	static final int SCENE = 0, SELF = 1, NPC = 2, PLAYER = 3, SPOT = 4, HIT = 5, SHOT = 6, GRAPHIC = 7, OBJECT = 8, ITEM = 9,
-		VIEW = 10, CLICK = 11, SOUND = 12, FORM = 13;
+		VIEW = 10, CLICK = 11, SOUND = 12, FORM = 13, SCREEN = 14, SAY = 15, FLOORS = 16;
 
 	/** Bit n of a view's keys is entry n here. The replay page has the same list. */
 	private static final int[] KEYS = {KeyCode.KC_LEFT, KeyCode.KC_RIGHT, KeyCode.KC_UP, KeyCode.KC_DOWN,
@@ -70,6 +71,8 @@ public class ReplayRecorder {
 	static final class Row {
 		final int[] v;
 		final int[] look;
+		/** What was on screen, or what an NPC said. */
+		ReplayScreen.Part[] parts;
 	}
 
 	private String key;
@@ -84,6 +87,8 @@ public class ReplayRecorder {
 	private NPC opponent;
 	private int[] lastView;
 	private long lastPress;
+	private ReplayScreen screen;
+	private ReplayScreen.Part[] lastParts;
 
 	private int pressedAt = -1;
 	private String name;
@@ -101,6 +106,7 @@ public class ReplayRecorder {
 			key = null;
 		}
 		if (key != null) {
+			screen = new ReplayScreen(client);
 			eventBus.register(this);
 		}
 	}
@@ -120,6 +126,10 @@ public class ReplayRecorder {
 		scene = null;
 		opponent = null;
 		lastView = null;
+		lastParts = null;
+		if (screen != null) {
+			screen.clear();
+		}
 		pressedAt = -1;
 	}
 
@@ -161,6 +171,13 @@ public class ReplayRecorder {
 		boolean crowd = now >= nextCrowd || nextCrowd - now > CROWD_MS;
 		if (crowd) {
 			nextCrowd = now + CROWD_MS;
+		}
+		if (crowd && screen != null) {
+			ReplayScreen.Part[] parts = screen.capture();
+			if (!Arrays.equals(parts, lastParts)) {
+				add(SCREEN, parts);
+				lastParts = parts;
+			}
 		}
 		Player self = client.getLocalPlayer();
 		WorldView view = self.getWorldView();
@@ -248,7 +265,18 @@ public class ReplayRecorder {
 			}
 		}
 		add(v, null);
+		// The other floors of an instance are pieced together separately.
+		if (view.isInstance()) {
+			int[][][] all = view.getInstanceTemplateChunks();
+			for (int z = 0; z < all.length; z++) {
+				int[] chunk = Arrays.stream(all[z]).flatMapToInt(Arrays::stream).toArray();
+				if (z != plane && Arrays.stream(chunk).anyMatch(c -> c != -1)) {
+					add(join(new int[] {FLOORS, now, loads, z}, chunk), null);
+				}
+			}
+		}
 		lastView = null;
+		lastParts = null;
 		forms();
 		return true;
 	}
@@ -256,8 +284,10 @@ public class ReplayRecorder {
 	/** Camera, mouse and control keys, whenever one of them changed. */
 	private void view() {
 		WorldView view = client.getLocalPlayer().getWorldView();
-		Point mouse = client.getMouseCanvasPosition();
-		int[] v = row(VIEW, 18);
+		// Where someone clicks on the PIN screen is the PIN.
+		boolean secret = screen != null && screen.secret();
+		Point mouse = secret ? null : client.getMouseCanvasPosition();
+		int[] v = row(VIEW, 23);
 		// Sixteenths of a unit: whole ones make a close camera tremble.
 		v[2] = (int) Math.round((view.getBaseX() * Perspective.LOCAL_TILE_SIZE + (double) client.getCameraFpX()) * 16);
 		v[3] = (int) Math.round((view.getBaseY() * Perspective.LOCAL_TILE_SIZE + (double) client.getCameraFpY()) * 16);
@@ -269,7 +299,7 @@ public class ReplayRecorder {
 		v[9] = mouse == null ? -1 : mouse.getY();
 		// A press and release between two ticks still shows.
 		long press = client.getMouseLastPressedMillis();
-		v[10] = client.getMouseCurrentButton() == 0 && press != lastPress && lastPress != 0 ? 1 : client.getMouseCurrentButton();
+		v[10] = secret ? 0 : client.getMouseCurrentButton() == 0 && press != lastPress && lastPress != 0 ? 1 : client.getMouseCurrentButton();
 		lastPress = press;
 		for (int i = 0; i < KEYS.length; i++) {
 			v[11] |= client.isKeyPressed(KEYS[i]) ? 1 << i : 0;
@@ -280,7 +310,12 @@ public class ReplayRecorder {
 		v[15] = client.getViewportYOffset();
 		v[16] = client.getViewportWidth();
 		v[17] = client.getViewportHeight();
-		if (lastView == null || !Arrays.equals(lastView, 2, 18, v, 2, 18)) {
+		v[18] = client.getVarbitValue(VarbitID.OPTION_HIDE_ROOFTOPS);
+		v[19] = client.getSkyboxColor();
+		v[20] = client.getPreferences().getAreaSoundEffectVolume();
+		v[21] = (int) (client.getMinimapZoom() * 100);
+		v[22] = (int) (client.getTextureProvider().getBrightness() * 1000);
+		if (lastView == null || !Arrays.equals(lastView, 2, v.length, v, 2, v.length)) {
 			add(v, null);
 			lastView = v;
 		}
@@ -333,8 +368,25 @@ public class ReplayRecorder {
 		String action = String.valueOf(event.getMenuAction());
 		int kind = action.equals("WALK") ? 1
 			: action.matches("((ITEM_USE|WIDGET_TARGET)_ON_)?(GAME_OBJECT|NPC|PLAYER|GROUND_ITEM)(_.*)?") ? 2 : 0;
-		if (kind > 0 && mouse != null && ready()) {
+		if (kind > 0 && mouse != null && ready() && (screen == null || !screen.secret())) {
 			add(new int[] {CLICK, now, mouse.getX(), mouse.getY(), kind}, null);
+		}
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event) {
+		if (screen != null) {
+			screen.heard(event);
+		}
+	}
+
+	/** NPCs only: what a player says stays theirs. */
+	@Subscribe
+	public void onOverheadTextChanged(OverheadTextChanged event) {
+		if (event.getActor() instanceof NPC && event.getOverheadText() != null && ready()) {
+			Row row = new Row(new int[] {SAY, now, index(event.getActor())}, null);
+			row.parts = new ReplayScreen.Part[] {new ReplayScreen.Part(new int[0], event.getOverheadText())};
+			add(row);
 		}
 	}
 
@@ -584,9 +636,19 @@ public class ReplayRecorder {
 		return v;
 	}
 
+	private void add(int type, ReplayScreen.Part[] parts) {
+		Row row = new Row(new int[] {type, now}, null);
+		row.parts = parts;
+		add(row);
+	}
+
 	void add(int[] v, @Nullable int[] look) {
-		rows.addLast(new Row(v, look));
-		int start = (pressedAt >= 0 ? pressedAt : v[1]) - BEFORE_MS;
+		add(new Row(v, look));
+	}
+
+	private void add(Row row) {
+		rows.addLast(row);
+		int start = (pressedAt >= 0 ? pressedAt : row.v[1]) - BEFORE_MS;
 		while (rows.peekFirst().v[1] < start || rows.size() > MAX_ROWS) {
 			retire(rows.removeFirst());
 		}
@@ -600,8 +662,12 @@ public class ReplayRecorder {
 				base.clear();
 			}
 			base.put("scene", row);
+		} else if (v[0] == FLOORS) {
+			base.put("z" + v[2] + "," + v[3], row);
 		} else if (v[0] == VIEW) {
 			base.put("view", row);
+		} else if (v[0] == SCREEN) {
+			base.put("screen", row);
 		} else if (v[0] == FORM) {
 			base.put("f" + v[2], row);
 		} else if (v[0] == OBJECT) {
@@ -619,6 +685,8 @@ public class ReplayRecorder {
 	/** Everything in the buffer, oldest first, with outfits numbered. */
 	Map<String, Object> export() {
 		Map<IntBuffer, Integer> ids = new LinkedHashMap<>();
+		Map<ReplayScreen.Part, Integer> parts = new LinkedHashMap<>();
+		int[] shown = new int[0];
 		List<int[]> out = new ArrayList<>();
 		List<Row> all = new ArrayList<>(base.values());
 		all.addAll(rows);
@@ -628,6 +696,11 @@ public class ReplayRecorder {
 				Integer id = ids.computeIfAbsent(IntBuffer.wrap(row.look), k -> ids.size());
 				v = Arrays.copyOf(v, v.length + 1);
 				v[v.length - 1] = id;
+			}
+			if (row.parts != null) {
+				int[] now = Arrays.stream(row.parts).mapToInt(p -> parts.computeIfAbsent(p, k -> parts.size())).toArray();
+				v = v[0] == SCREEN ? change(v[1], shown, now) : join(v, now);
+				shown = v[0] == SCREEN ? now : shown;
 			}
 			out.add(v);
 		}
@@ -641,7 +714,33 @@ public class ReplayRecorder {
 		clip.put("pressed", pressedAt);
 		clip.put("looks", outfits);
 		clip.put("rows", out);
+		List<int[]> values = new ArrayList<>();
+		List<String> texts = new ArrayList<>();
+		for (ReplayScreen.Part part : parts.keySet()) {
+			values.add(part.v);
+			texts.add(part.text == null ? "" : part.text);
+		}
+		clip.put("parts", values);
+		clip.put("texts", texts);
 		return clip;
+	}
+
+	/** [SCREEN, time, how many stay at the start, how many stay at the end, what goes between]. */
+	private static int[] change(int time, int[] old, int[] now) {
+		int max = Math.min(old.length, now.length), start = 0, end = 0;
+		while (start < max && old[start] == now[start]) {
+			start++;
+		}
+		while (end < max - start && old[old.length - 1 - end] == now[now.length - 1 - end]) {
+			end++;
+		}
+		return join(new int[] {SCREEN, time, start, end}, Arrays.copyOfRange(now, start, now.length - end));
+	}
+
+	private static int[] join(int[] a, int[] b) {
+		int[] out = Arrays.copyOf(a, a.length + b.length);
+		System.arraycopy(b, 0, out, a.length, b.length);
+		return out;
 	}
 
 	private void send() {
