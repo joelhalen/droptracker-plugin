@@ -10,15 +10,16 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.plugins.*;
 
 /**
- * How the player set up RuneLite's own marker plugins: ground markers, tile indicators, and highlighted NPCs and
- * objects. Only their settings and the markers saved for the loaded map are read; the server works out what they mark.
+ * How the player set up their marker plugins: RuneLite's own for ground markers, tile indicators, and highlighted NPCs
+ * and objects, and the Plugin Hub's that add to those. Only their settings and the markers saved for the loaded map are read; the server works out what they mark.
  * Knows nothing about clips, so that it can move to a plugin of its own.
  */
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 class ReplayMarkers {
 	static final Map<String, String> GROUPS = Map.of("GroundMarkerPlugin", "groundMarker",
-		"TileIndicatorsPlugin", "tileindicators", "NpcIndicatorsPlugin", "npcindicators", "ObjectIndicatorsPlugin", "objectindicators");
+		"TileIndicatorsPlugin", "tileindicators", "NpcIndicatorsPlugin", "npcindicators", "ObjectIndicatorsPlugin", "objectindicators",
+		"CornerTileIndicatorsPlugin", "cornertileindicators", "ImprovedTileIndicatorsPlugin", "improvedtileindicators");
 	private static final String REGION = "region_";
 
 	private final ConfigManager config;

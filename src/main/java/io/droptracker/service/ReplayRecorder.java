@@ -149,6 +149,7 @@ public class ReplayRecorder {
 			}
 			forms();
 			settings = markers.settings(self.getWorldView().getMapRegions());
+			settings.put("gpu", String.valueOf(client.isGpu()));
 			pressedAt = now;
 			name = self.getName();
 			done = callback;
