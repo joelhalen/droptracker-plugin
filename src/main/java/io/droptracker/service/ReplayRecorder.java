@@ -30,8 +30,9 @@ import okhttp3.*;
  * git): without one nothing is registered, recorded or shown.
  *
  * <p>Rows are plain numbers and the server does all interpretation. Other
- * players are recorded without their names. Everything that touches
- * {@link #rows} runs on the client thread.
+ * players are recorded without their names. Of the keyboard only {@link #KEYS}
+ * is read, so nothing typed (chat, a bank PIN, a password) can end up in a clip.
+ * Everything that touches {@link #rows} runs on the client thread.
  */
 @Slf4j
 @Singleton
@@ -48,7 +49,14 @@ public class ReplayRecorder {
 	private static final int MAX_ROWS = 80_000;
 
 	/** Row types. The server's converter reads the same numbers. */
-	static final int SCENE = 0, SELF = 1, NPC = 2, PLAYER = 3, SPOT = 4, HIT = 5, SHOT = 6, GRAPHIC = 7, OBJECT = 8, ITEM = 9;
+	static final int SCENE = 0, SELF = 1, NPC = 2, PLAYER = 3, SPOT = 4, HIT = 5, SHOT = 6, GRAPHIC = 7, OBJECT = 8, ITEM = 9,
+		VIEW = 10, CLICK = 11, SOUND = 12, FORM = 13;
+
+	/** Bit n of a view's keys is entry n here. The replay page has the same list. */
+	private static final int[] KEYS = {KeyCode.KC_LEFT, KeyCode.KC_RIGHT, KeyCode.KC_UP, KeyCode.KC_DOWN,
+		KeyCode.KC_SHIFT, KeyCode.KC_CONTROL, KeyCode.KC_ALT, KeyCode.KC_ESCAPE, KeyCode.KC_F1, KeyCode.KC_F2, KeyCode.KC_F3,
+		KeyCode.KC_F4, KeyCode.KC_F5, KeyCode.KC_F6, KeyCode.KC_F7, KeyCode.KC_F8, KeyCode.KC_F9, KeyCode.KC_F10,
+		KeyCode.KC_F11, KeyCode.KC_F12};
 
 	private final Client client;
 	private final ClientThread clientThread;
@@ -74,6 +82,8 @@ public class ReplayRecorder {
 	private int loads, plane;
 	private int now, nextSelf, nextCrowd;
 	private NPC opponent;
+	private int[] lastView;
+	private long lastPress;
 
 	private int pressedAt = -1;
 	private String name;
@@ -109,6 +119,7 @@ public class ReplayRecorder {
 		shots.clear();
 		scene = null;
 		opponent = null;
+		lastView = null;
 		pressedAt = -1;
 	}
 
@@ -120,6 +131,7 @@ public class ReplayRecorder {
 				finish(callback, false, pressedAt >= 0 ? "Already recording a clip" : "Log in first");
 				return;
 			}
+			forms();
 			pressedAt = now;
 			name = self.getName();
 			done = callback;
@@ -138,7 +150,11 @@ public class ReplayRecorder {
 		if (pressedAt >= 0 && now - pressedAt >= AFTER_MS) {
 			send();
 		}
-		if (now < nextSelf && nextSelf - now <= SELF_MS || !ready()) {
+		if (!ready()) {
+			return;
+		}
+		view();
+		if (now < nextSelf && nextSelf - now <= SELF_MS) {
 			return;
 		}
 		nextSelf = now + SELF_MS;
@@ -232,7 +248,110 @@ public class ReplayRecorder {
 			}
 		}
 		add(v, null);
+		lastView = null;
+		forms();
 		return true;
+	}
+
+	/** Camera, mouse and control keys, whenever one of them changed. */
+	private void view() {
+		WorldView view = client.getLocalPlayer().getWorldView();
+		Point mouse = client.getMouseCanvasPosition();
+		int[] v = row(VIEW, 18);
+		// Sixteenths of a unit: whole ones make a close camera tremble.
+		v[2] = (int) Math.round((view.getBaseX() * Perspective.LOCAL_TILE_SIZE + (double) client.getCameraFpX()) * 16);
+		v[3] = (int) Math.round((view.getBaseY() * Perspective.LOCAL_TILE_SIZE + (double) client.getCameraFpY()) * 16);
+		v[4] = Math.round(client.getCameraFpZ() * 16);
+		v[5] = client.getCameraPitch();
+		v[6] = client.getCameraYaw();
+		v[7] = client.getScale();
+		v[8] = mouse == null ? -1 : mouse.getX();
+		v[9] = mouse == null ? -1 : mouse.getY();
+		// A press and release between two ticks still shows.
+		long press = client.getMouseLastPressedMillis();
+		v[10] = client.getMouseCurrentButton() == 0 && press != lastPress && lastPress != 0 ? 1 : client.getMouseCurrentButton();
+		lastPress = press;
+		for (int i = 0; i < KEYS.length; i++) {
+			v[11] |= client.isKeyPressed(KEYS[i]) ? 1 << i : 0;
+		}
+		v[12] = client.getCanvasWidth();
+		v[13] = client.getCanvasHeight();
+		v[14] = client.getViewportXOffset();
+		v[15] = client.getViewportYOffset();
+		v[16] = client.getViewportWidth();
+		v[17] = client.getViewportHeight();
+		if (lastView == null || !Arrays.equals(lastView, 2, 18, v, 2, 18)) {
+			add(v, null);
+			lastView = v;
+		}
+	}
+
+	/** What the objects that depend on this player's progress (patches, doors, quest scenery) currently show. */
+	private void forms() {
+		Set<Integer> seen = new HashSet<>();
+		Tile[][][] tiles = scene == null ? new Tile[0][][] : scene.getTiles();
+		if (tiles == null || plane >= tiles.length) {
+			return;
+		}
+		for (Tile[] column : tiles[plane]) {
+			for (Tile tile : column) {
+				if (tile != null) {
+					form(tile.getWallObject(), seen);
+					form(tile.getDecorativeObject(), seen);
+					form(tile.getGroundObject(), seen);
+					for (GameObject o : tile.getGameObjects()) {
+						form(o, seen);
+					}
+				}
+			}
+		}
+	}
+
+	private void form(@Nullable TileObject o, Set<Integer> seen) {
+		if (o != null && seen.add(o.getId())) {
+			int shape = shape(o.getId());
+			if (shape != o.getId()) {
+				add(new int[] {FORM, now, o.getId(), shape}, null);
+			}
+		}
+	}
+
+	/** The object an id shows right now, or -1 for nothing. */
+	private int shape(int id) {
+		ObjectComposition def = client.getObjectDefinition(id);
+		if (def == null || def.getImpostorIds() == null) {
+			return id;
+		}
+		def = def.getImpostor();
+		return def == null ? -1 : def.getId();
+	}
+
+	/** The mark the game leaves where you click: 1 the yellow cross, 2 the red one. */
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event) {
+		Point mouse = client.getMouseCanvasPosition();
+		String action = String.valueOf(event.getMenuAction());
+		int kind = action.equals("WALK") ? 1
+			: action.matches("((ITEM_USE|WIDGET_TARGET)_ON_)?(GAME_OBJECT|NPC|PLAYER|GROUND_ITEM)(_.*)?") ? 2 : 0;
+		if (kind > 0 && mouse != null && ready()) {
+			add(new int[] {CLICK, now, mouse.getX(), mouse.getY(), kind}, null);
+		}
+	}
+
+	@Subscribe
+	public void onSoundEffectPlayed(SoundEffectPlayed event) {
+		if (!event.isConsumed() && ready()) {
+			add(new int[] {SOUND, now, event.getSoundId(), event.getDelay(), client.getPreferences().getSoundEffectVolume(), -1, -1, 0}, null);
+		}
+	}
+
+	@Subscribe
+	public void onAreaSoundEffectPlayed(AreaSoundEffectPlayed event) {
+		if (!event.isConsumed() && ready()) {
+			WorldView view = client.getLocalPlayer().getWorldView();
+			add(new int[] {SOUND, now, event.getSoundId(), event.getDelay(), client.getPreferences().getAreaSoundEffectVolume(),
+				view.getBaseX() + event.getSceneX(), view.getBaseY() + event.getSceneY(), event.getRange()}, null);
+		}
 	}
 
 	private void pickOpponent(Player self, WorldView view, WorldPoint at) {
@@ -403,6 +522,16 @@ public class ReplayRecorder {
 		object(e.getTile(), e.getWallObject(), e.getWallObject().getConfig(), false);
 	}
 
+	@Subscribe
+	public void onDecorativeObjectSpawned(DecorativeObjectSpawned e) {
+		object(e.getTile(), e.getDecorativeObject(), e.getDecorativeObject().getConfig(), true);
+	}
+
+	@Subscribe
+	public void onDecorativeObjectDespawned(DecorativeObjectDespawned e) {
+		object(e.getTile(), e.getDecorativeObject(), e.getDecorativeObject().getConfig(), false);
+	}
+
 	/** A change to the scenery. The load itself fires these too, but not while logged in, so {@link #ready} skips it. */
 	private void object(Tile tile, TileObject o, int config, boolean spawned) {
 		if (!ready() || o.getPlane() != plane || o.getLocalLocation() == null) {
@@ -416,14 +545,8 @@ public class ReplayRecorder {
 		if (Math.max(Math.abs(x - at.getX()), Math.abs(y - at.getY())) > FAR) {
 			return;
 		}
-		int shape = o.getId();
-		ObjectComposition def = client.getObjectDefinition(shape);
-		if (def != null && def.getImpostorIds() != null) {
-			def = def.getImpostor();
-			shape = def == null ? -1 : def.getId();
-		}
 		boolean corners = o instanceof WallObject && ((WallObject) o).getRenderable2() != null;
-		add(new int[] {OBJECT, now, x, y, plane, o.getId(), config & 31, (config >> 6 & 3) * 512, spawned ? shape : -1,
+		add(new int[] {OBJECT, now, x, y, plane, o.getId(), config & 31, (config >> 6 & 3) * 512, spawned ? shape(o.getId()) : -1,
 			worldX(view, o.getLocalLocation()), worldY(view, o.getLocalLocation()), -o.getZ(), corners ? 1 : 0}, null);
 	}
 
@@ -477,6 +600,10 @@ public class ReplayRecorder {
 				base.clear();
 			}
 			base.put("scene", row);
+		} else if (v[0] == VIEW) {
+			base.put("view", row);
+		} else if (v[0] == FORM) {
+			base.put("f" + v[2], row);
 		} else if (v[0] == OBJECT) {
 			base.put("o" + v[2] + "," + v[3] + "," + v[4] + "," + v[5] + "," + v[6], row);
 		} else if (v[0] == ITEM) {

@@ -72,12 +72,37 @@ public class ReplayCaptureTest {
 		clientA.putAll(Map.of("getLocalPlayer", self, "getGameState", GameState.LOGGED_IN, "getRevision", 243,
 			"getBoostedSkillLevel", 70, "getRealSkillLevel", 99));
 
+		Tile tile = fake(Tile.class, Map.of("getGameObjects", new GameObject[] {fake(GameObject.class, Map.of("getId", 500)), null}));
+		viewA.put("getScene", fake(Scene.class, Map.of("getTiles", new Tile[][][] {{{tile, null}}})));
+		clientA.put("getObjectDefinition", fake(ObjectComposition.class, Map.of("getImpostorIds", new int[] {600, 601},
+			"getImpostor", fake(ObjectComposition.class, Map.of("getId", 601)))));
+		clientA.putAll(Map.of("getCameraFpX", 20 * 128 + 64.5f, "getCameraFpY", 12 * 128f, "getCameraFpZ", -900f,
+			"getCameraPitch", 2400, "getCameraYaw", 0, "getScale", 700, "getCanvasWidth", 1000, "getCanvasHeight", 600,
+			"getViewportWidth", 1000, "getViewportHeight", 600));
+		clientA.put("getPreferences", fake(Preferences.class, Map.of("getSoundEffectVolume", 100, "getAreaSoundEffectVolume", 60)));
+
 		// The clock is real, so this is a short clip: the end is forced rather than waited for.
 		ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null);
 		for (int i = 0; i < 30; i++) {
 			selfA.put("getAnimationFrame", i % 8);
 			npcA.put("getLocalLocation", new LocalPoint((22 * 128) + 64 + i * 4, 20 * 128 + 64));
 			recorder.onClientTick(new ClientTick());
+			clientA.put("getMouseCanvasPosition", new Point(300 + i * 5, 200));
+			clientA.put("getMouseLastPressedMillis", i < 12 ? 1000L : 2000L);
+			if (i == 12) {
+				MenuEntry entry = fake(MenuEntry.class, Map.of("getType", MenuAction.NPC_SECOND_OPTION));
+				recorder.onMenuOptionClicked(new MenuOptionClicked(entry));
+				SoundEffectPlayed swing = new SoundEffectPlayed(self);
+				swing.setSoundId(2720);
+				recorder.onSoundEffectPlayed(swing);
+				AreaSoundEffectPlayed far = new AreaSoundEffectPlayed(npc);
+				far.setSoundId(511);
+				far.setSceneX(22);
+				far.setSceneY(20);
+				far.setRange(5);
+				far.setDelay(10);
+				recorder.onAreaSoundEffectPlayed(far);
+			}
 			if (i == 10) {
 				HitsplatApplied hit = new HitsplatApplied();
 				hit.setActor(npc);
@@ -105,6 +130,16 @@ public class ReplayCaptureTest {
 		assertEquals(15, it[12]);
 		assertArrayEquals(new int[] {1, 4321, 16, 23}, Arrays.copyOfRange(first(rows, ReplayRecorder.HIT), 2, 6));
 		assertTrue(rows.stream().filter(r -> r[0] == ReplayRecorder.SELF).count() >= 25);
+
+		int[] eye = first(rows, ReplayRecorder.VIEW);
+		assertEquals(((baseX + 20) * 128 + 64) * 16 + 8, eye[2]);
+		assertEquals(-900 * 16, eye[4]);
+		assertArrayEquals(new int[] {2400, 0, 700}, Arrays.copyOfRange(eye, 5, 8));
+		assertEquals("a press and release between ticks shows once", 1,
+			rows.stream().filter(r -> r[0] == ReplayRecorder.VIEW && r[10] != 0).count());
+		assertEquals("the red cross", 2, first(rows, ReplayRecorder.CLICK)[4]);
+		assertArrayEquals(new int[] {2720, 0, 100, -1, -1, 0}, Arrays.copyOfRange(first(rows, ReplayRecorder.SOUND), 2, 8));
+		assertArrayEquals(new int[] {500, 601}, Arrays.copyOfRange(first(rows, ReplayRecorder.FORM), 2, 4));
 
 		// Kept for feeding the converter by hand.
 		clip.put("pressed", rows.get(rows.size() - 1)[1]);
