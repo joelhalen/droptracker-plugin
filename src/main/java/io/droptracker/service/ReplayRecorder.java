@@ -51,7 +51,9 @@ public class ReplayRecorder {
 
 	/** Row types. The server's converter reads the same numbers. */
 	static final int SCENE = 0, SELF = 1, NPC = 2, PLAYER = 3, SPOT = 4, HIT = 5, SHOT = 6, GRAPHIC = 7, OBJECT = 8, ITEM = 9,
-		VIEW = 10, CLICK = 11, SOUND = 12, FORM = 13, SCREEN = 14, SAY = 15, FLOORS = 16;
+		VIEW = 10, CLICK = 11, SOUND = 12, FORM = 13, SCREEN = 14, SAY = 15, FLOORS = 16, TILE = 17;
+	/** Whose tile a {@link #TILE} row gives, unless it is an NPC's index. */
+	private static final int SELF_TILE = -1, HOVERED = -2, DESTINATION = -3;
 
 	/** Bit n of a view's keys is entry n here. The replay page has the same list. */
 	private static final int[] KEYS = {KeyCode.KC_LEFT, KeyCode.KC_RIGHT, KeyCode.KC_UP, KeyCode.KC_DOWN,
@@ -65,6 +67,7 @@ public class ReplayRecorder {
 	private final ScheduledExecutorService executor;
 	private final OkHttpClient http;
 	private final Gson gson;
+	private final ReplayMarkers markers;
 
 	/** {@code v} is [type, time, ...]; {@code look} is set for players. */
 	@RequiredArgsConstructor
@@ -86,6 +89,8 @@ public class ReplayRecorder {
 	private int now, nextSelf, nextCrowd;
 	private NPC opponent;
 	private int[] lastView;
+	private final Map<Integer, Integer> lastTiles = new HashMap<>();
+	private Map<String, String> settings;
 	private long lastPress;
 	private ReplayScreen screen;
 	private ReplayScreen.Part[] lastParts;
@@ -126,6 +131,7 @@ public class ReplayRecorder {
 		scene = null;
 		opponent = null;
 		lastView = null;
+		lastTiles.clear();
 		lastParts = null;
 		if (screen != null) {
 			screen.clear();
@@ -142,6 +148,7 @@ public class ReplayRecorder {
 				return;
 			}
 			forms();
+			settings = markers.settings(self.getWorldView().getMapRegions());
 			pressedAt = now;
 			name = self.getName();
 			done = callback;
@@ -160,10 +167,14 @@ public class ReplayRecorder {
 		if (pressedAt >= 0 && now - pressedAt >= AFTER_MS) {
 			send();
 		}
+		if (markers != null) {
+			markers.state(client.getGameState());
+		}
 		if (!ready()) {
 			return;
 		}
 		view();
+		tiles();
 		if (now < nextSelf && nextSelf - now <= SELF_MS) {
 			return;
 		}
@@ -276,6 +287,7 @@ public class ReplayRecorder {
 			}
 		}
 		lastView = null;
+		lastTiles.clear();
 		lastParts = null;
 		forms();
 		return true;
@@ -318,6 +330,26 @@ public class ReplayRecorder {
 		if (lastView == null || !Arrays.equals(lastView, 2, v.length, v, 2, v.length)) {
 			add(v, null);
 			lastView = v;
+		}
+	}
+
+	/** Where the server has the player, what the mouse is over and where the player walks to. */
+	private void tiles() {
+		Player self = client.getLocalPlayer();
+		WorldView view = self.getWorldView();
+		boolean shown = client.getVarbitValue(VarbitID.CUTSCENE_STATUS) != 1;
+		tile(SELF_TILE, shown ? self.getWorldLocation() : null);
+		Tile hovered = shown ? view.getSelectedSceneTile() : null;
+		tile(HOVERED, hovered == null ? null : hovered.getWorldLocation());
+		LocalPoint to = shown ? client.getLocalDestinationLocation() : null;
+		tile(DESTINATION, to == null ? null : WorldPoint.fromLocal(view, to.getX(), to.getY(), plane));
+	}
+
+	private void tile(int whose, @Nullable WorldPoint at) {
+		int x = at == null ? -1 : at.getX(), y = at == null ? -1 : at.getY();
+		Integer last = lastTiles.put(whose, x << 16 | y);
+		if (last == null || last != (x << 16 | y)) {
+			add(new int[] {TILE, now, whose, x, y}, null);
 		}
 	}
 
@@ -364,6 +396,9 @@ public class ReplayRecorder {
 	/** The mark the game leaves where you click: 1 the yellow cross, 2 the red one. */
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event) {
+		if (markers != null) {
+			markers.clicked(event);
+		}
 		Point mouse = client.getMouseCanvasPosition();
 		String action = String.valueOf(event.getMenuAction());
 		int kind = action.equals("WALK") ? 1
@@ -446,6 +481,7 @@ public class ReplayRecorder {
 			v[15 + i * 2] = sprites[i];
 		}
 		add(v, null);
+		tile(npc.getIndex(), npc.getWorldLocation());
 	}
 
 	/** Eight numbers: position in 1/128 tiles, heading, action, its frame, stance, its frame, is the stance a movement. */
@@ -668,6 +704,8 @@ public class ReplayRecorder {
 			base.put("view", row);
 		} else if (v[0] == SCREEN) {
 			base.put("screen", row);
+		} else if (v[0] == TILE) {
+			base.put("t" + v[2], row);
 		} else if (v[0] == FORM) {
 			base.put("f" + v[2], row);
 		} else if (v[0] == OBJECT) {
@@ -722,6 +760,7 @@ public class ReplayRecorder {
 		}
 		clip.put("parts", values);
 		clip.put("texts", texts);
+		clip.put("settings", settings);
 		return clip;
 	}
 

@@ -55,7 +55,8 @@ public class ExtrasPanel {
             page.add(DropTrackerTheme.gap(8));
             page.add(card("Replay clip (test)", "Saves the last " + ReplayRecorder.BEFORE_MS / 1000 + " seconds and the next "
                 + ReplayRecorder.AFTER_MS / 1000 + " as a 3D replay, and sends it to the DropTracker team. It includes your name, screen, "
-                + "camera, mouse and game sounds, and nearby players' gear but not their names. What you type, what players "
+                + "camera, mouse, game sounds and RuneLite tile, NPC and object markers with their labels, and nearby players' "
+                + "gear but not their names. What you type, what players "
                 + "say and your bank PIN are left out.", "Clip that",
                 this::clip));
         }

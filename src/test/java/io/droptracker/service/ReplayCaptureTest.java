@@ -84,7 +84,7 @@ public class ReplayCaptureTest {
 		clientA.put("getPreferences", fake(Preferences.class, Map.of("getSoundEffectVolume", 100, "getAreaSoundEffectVolume", 60)));
 
 		// The clock is real, so this is a short clip: the end is forced rather than waited for.
-		ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null);
+		ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null);
 		for (int i = 0; i < 30; i++) {
 			selfA.put("getAnimationFrame", i % 8);
 			npcA.put("getLocalLocation", new LocalPoint((22 * 128) + 64 + i * 4, 20 * 128 + 64));
@@ -141,6 +141,8 @@ public class ReplayCaptureTest {
 			rows.stream().filter(r -> r[0] == ReplayRecorder.VIEW && r[10] != 0).count());
 		assertEquals("the red cross", 2, first(rows, ReplayRecorder.CLICK)[4]);
 		assertArrayEquals(new int[] {2720, 0, 100, -1, -1, 0}, Arrays.copyOfRange(first(rows, ReplayRecorder.SOUND), 2, 8));
+		assertArrayEquals("the player's own tile", new int[] {-1, baseX + 20, baseY + 20}, Arrays.copyOfRange(first(rows, ReplayRecorder.TILE), 2, 5));
+		assertEquals("a tile is written when it changes", 4, rows.stream().filter(r -> r[0] == ReplayRecorder.TILE).count());
 		assertArrayEquals(new int[] {500, 601}, Arrays.copyOfRange(first(rows, ReplayRecorder.FORM), 2, 4));
 
 		// Kept for feeding the converter by hand.
