@@ -54,7 +54,8 @@ public class ExtrasPanel {
         if (replayRecorder.isAvailable()) {
             page.add(DropTrackerTheme.gap(8));
             page.add(card("Replay clip (test)", "Saves the last " + ReplayRecorder.BEFORE_MS / 1000 + " seconds and the next "
-                + ReplayRecorder.AFTER_MS / 1000 + " as a 3D replay, and adds it to your private replay page.", "Clip that",
+                + ReplayRecorder.AFTER_MS / 1000 + " as a 3D replay, and sends it to the DropTracker team. It includes your name, and nearby "
+                + "players' gear but not their names.", "Clip that",
                 this::clip));
         }
         // Spare height collects below the cards instead of inside them.

@@ -532,7 +532,8 @@ public class ReplayRecorder {
 					.post(RequestBody.create(MediaType.parse("application/gzip"), bytes.toByteArray())).build();
 				try (Response response = http.newCall(request).execute()) {
 					finish(callback, response.isSuccessful(), response.isSuccessful()
-						? "Sent (" + bytes.size() / 1024 + " KB). It shows up on the replay page in about a minute."
+						? "Sent (" + bytes.size() / 1024 + " KB). Thank you! The DropTracker team can watch it in a moment."
+						: response.code() == 429 ? "A few clips are still waiting. Try again in a minute."
 						: "The server refused the clip (" + response.code() + ")");
 				}
 			} catch (Exception e) {
