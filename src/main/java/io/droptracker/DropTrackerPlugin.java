@@ -157,6 +157,10 @@ public class DropTrackerPlugin extends Plugin {
 	@Inject
 	private PlayerModelService playerModelService;
 
+	/* Replay clips; inert unless the build carries a replay key. */
+	@Inject
+	private ReplayRecorder replayRecorder;
+
 	/* Event notifications + HUD (EVENT_PLUGIN_NOTIFICATIONS_PLAN P2) */
 	@Inject
 	private EventNotificationService eventNotificationService;
@@ -224,6 +228,8 @@ public class DropTrackerPlugin extends Plugin {
 		debugLogger.open();
 		migrateLegacyPrivacyConfig();
 		api.setOnGroupConfigsLoadedCallback(() -> submissionManager.onGroupConfigsLoaded());
+		// Before the panel, which shows a button for it when available.
+		replayRecorder.startUp();
 		if(config.showSidePanel()) {
 			createSidePanel();
 		}
@@ -349,6 +355,7 @@ public class DropTrackerPlugin extends Plugin {
 		// Put back any privacy widget mutation still in flight (chatbox hidden
 		// mid-capture) before the rest of the teardown.
 		screenshotPrivacyService.shutDown();
+		replayRecorder.shutDown();
 
 		collectionLogScraper.shutDown();
 		logoutSignal.shutDown();

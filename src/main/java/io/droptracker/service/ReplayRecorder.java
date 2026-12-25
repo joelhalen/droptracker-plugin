@@ -1,0 +1,544 @@
+package io.droptracker.service;
+
+import com.google.gson.Gson;
+import io.droptracker.api.DropTrackerUrls;
+import java.io.*;
+import java.nio.IntBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.Deque;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.BiConsumer;
+import java.util.zip.GZIPOutputStream;
+import javax.annotation.Nullable;
+import javax.inject.*;
+import javax.swing.SwingUtilities;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.*;
+import net.runelite.api.coords.*;
+import net.runelite.api.events.*;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.eventbus.*;
+import okhttp3.*;
+
+/**
+ * Test build only: keeps the last seconds of what the client drew around the
+ * player, and sends them when the player presses the button in Extras.
+ *
+ * <p>Inert unless the jar carries a replay key ({@link #KEY_FILE}, never in
+ * git): without one nothing is registered, recorded or shown.
+ *
+ * <p>Rows are plain numbers and the server does all interpretation. Other
+ * players are recorded without their names. Everything that touches
+ * {@link #rows} runs on the client thread.
+ */
+@Slf4j
+@Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
+public class ReplayRecorder {
+	static final String KEY_FILE = "/io/droptracker/replay-key.txt";
+	public static final int BEFORE_MS = 25_000;
+	public static final int AFTER_MS = 5_000;
+	private static final int SELF_MS = 40;
+	private static final int CROWD_MS = 100;
+	/** Tiles around the player: actors, then scenery and projectiles. */
+	private static final int RANGE = 12;
+	private static final int FAR = 24;
+	private static final int MAX_ROWS = 80_000;
+
+	/** Row types. The server's converter reads the same numbers. */
+	static final int SCENE = 0, SELF = 1, NPC = 2, PLAYER = 3, SPOT = 4, HIT = 5, SHOT = 6, GRAPHIC = 7, OBJECT = 8, ITEM = 9;
+
+	private final Client client;
+	private final ClientThread clientThread;
+	private final EventBus eventBus;
+	private final ScheduledExecutorService executor;
+	private final OkHttpClient http;
+	private final Gson gson;
+
+	/** {@code v} is [type, time, ...]; {@code look} is set for players. */
+	@RequiredArgsConstructor
+	static final class Row {
+		final int[] v;
+		final int[] look;
+	}
+
+	private String key;
+	private final Deque<Row> rows = new ArrayDeque<>();
+	/** State older than the buffer that still applies: the scene, and what changed in it. */
+	private final Map<String, Row> base = new LinkedHashMap<>();
+	private final Map<Player, int[]> looks = new WeakHashMap<>();
+	private final Map<Projectile, Integer> shots = new IdentityHashMap<>();
+	private Scene scene;
+	private int loads, plane;
+	private int now, nextSelf, nextCrowd;
+	private NPC opponent;
+
+	private int pressedAt = -1;
+	private String name;
+	private BiConsumer<Boolean, String> done;
+
+	/** True in builds that carry a replay key. */
+	public boolean isAvailable() {
+		return key != null;
+	}
+
+	public void startUp() {
+		try (InputStream in = ReplayRecorder.class.getResourceAsStream(KEY_FILE)) {
+			key = in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
+		} catch (IOException e) {
+			key = null;
+		}
+		if (key != null) {
+			eventBus.register(this);
+		}
+	}
+
+	public void shutDown() {
+		if (key != null) {
+			eventBus.unregister(this);
+			clientThread.invoke(this::clear);
+		}
+	}
+
+	private void clear() {
+		rows.clear();
+		base.clear();
+		looks.clear();
+		shots.clear();
+		scene = null;
+		opponent = null;
+		pressedAt = -1;
+	}
+
+	/** Keeps recording for {@link #AFTER_MS}, then sends. The callback runs on the EDT. */
+	public void clip(BiConsumer<Boolean, String> callback) {
+		clientThread.invoke(() -> {
+			Player self = client.getLocalPlayer();
+			if (pressedAt >= 0 || rows.isEmpty() || self == null || client.getGameState() != GameState.LOGGED_IN) {
+				finish(callback, false, pressedAt >= 0 ? "Already recording a clip" : "Log in first");
+				return;
+			}
+			pressedAt = now;
+			name = self.getName();
+			done = callback;
+		});
+	}
+
+	private static void finish(BiConsumer<Boolean, String> callback, boolean ok, String message) {
+		SwingUtilities.invokeLater(() -> callback.accept(ok, message));
+	}
+
+	/* ===================== Capture ===================== */
+
+	@Subscribe
+	public void onClientTick(ClientTick event) {
+		now = (int) (System.nanoTime() / 1_000_000L & Integer.MAX_VALUE);
+		if (pressedAt >= 0 && now - pressedAt >= AFTER_MS) {
+			send();
+		}
+		if (now < nextSelf && nextSelf - now <= SELF_MS || !ready()) {
+			return;
+		}
+		nextSelf = now + SELF_MS;
+		boolean crowd = now >= nextCrowd || nextCrowd - now > CROWD_MS;
+		if (crowd) {
+			nextCrowd = now + CROWD_MS;
+		}
+		Player self = client.getLocalPlayer();
+		WorldView view = self.getWorldView();
+		WorldPoint at = self.getWorldLocation();
+		pickOpponent(self, view, at);
+
+		HeadIcon prayer = self.getOverheadIcon();
+		int[] v = row(SELF, 18);
+		actor(v, 2, self);
+		v[10] = client.getBoostedSkillLevel(Skill.HITPOINTS);
+		v[11] = client.getRealSkillLevel(Skill.HITPOINTS);
+		v[12] = prayer == null ? -1 : prayer.ordinal();
+		v[13] = self.getSkullIcon();
+		v[14] = self.getHealthRatio() >= 0 ? 1 : 0;
+		v[15] = opponent == null ? -1 : opponent.getIndex();
+		v[16] = crowd ? 1 : 0;
+		v[17] = client.getGameCycle();
+		add(v, look(self));
+
+		if (!crowd) {
+			if (opponent != null) {
+				npc(opponent);
+			}
+			return;
+		}
+		spots(self);
+		for (NPC npc : view.npcs()) {
+			if (npc == opponent || near(npc, at)) {
+				npc(npc);
+				spots(npc);
+			}
+		}
+		for (Player player : view.players()) {
+			if (player != self && player.getPlayerComposition() != null && near(player, at)) {
+				int[] p = row(PLAYER, 12);
+				p[2] = player.getId();
+				actor(p, 3, player);
+				p[11] = player.getHealthRatio();
+				add(p, look(player));
+				spots(player);
+			}
+		}
+		int cycle = client.getGameCycle();
+		for (GraphicsObject g : view.getGraphicsObjects()) {
+			LocalPoint p = g.getLocation();
+			if (g.finished() || g.getLevel() != plane || g.getStartCycle() > cycle || p == null
+				|| p.distanceTo(self.getLocalLocation()) > FAR * Perspective.LOCAL_TILE_SIZE) {
+				continue;
+			}
+			add(new int[] {GRAPHIC, now, g.getId(), worldX(view, p), worldY(view, p),
+				Perspective.getTileHeight(client, p, plane) - g.getZ(), g.getAnimationFrame()}, null);
+		}
+	}
+
+	/** Logged in with a scene; also notes a new scene or floor before anything is recorded in it. */
+	private boolean ready() {
+		Player self = client.getLocalPlayer();
+		if (client.getGameState() != GameState.LOGGED_IN || self == null || self.getPlayerComposition() == null
+			|| self.getLocalLocation() == null || self.getWorldView() == null) {
+			return false;
+		}
+		WorldView view = self.getWorldView();
+		int level = self.getWorldLocation().getPlane();
+		if (view.getScene() == scene && level == plane) {
+			return true;
+		}
+		if (view.getScene() != scene) {
+			scene = view.getScene();
+			loads++;
+			opponent = null;
+			shots.clear();
+		}
+		plane = level;
+		int[][] chunks = view.isInstance() ? view.getInstanceTemplateChunks()[plane] : new int[0][];
+		int[] v = row(SCENE, 7 + chunks.length * (chunks.length == 0 ? 0 : chunks[0].length));
+		v[2] = loads;
+		v[3] = view.getBaseX();
+		v[4] = view.getBaseY();
+		v[5] = plane;
+		v[6] = chunks.length;
+		int i = 7;
+		for (int[] column : chunks) {
+			for (int chunk : column) {
+				v[i++] = chunk;
+			}
+		}
+		add(v, null);
+		return true;
+	}
+
+	private void pickOpponent(Player self, WorldView view, WorldPoint at) {
+		if (self.getInteracting() instanceof NPC) {
+			opponent = (NPC) self.getInteracting();
+		}
+		if (opponent != null && (opponent.getWorldView() != view || opponent.getWorldLocation().distanceTo(at) > FAR)) {
+			opponent = null;
+		}
+		if (opponent == null) {
+			for (NPC npc : view.npcs()) {
+				if (npc.getInteracting() == self) {
+					opponent = npc;
+					return;
+				}
+			}
+		}
+	}
+
+	private static boolean near(Actor actor, WorldPoint at) {
+		return actor.getLocalLocation() != null && actor.getWorldLocation().distanceTo(at) <= RANGE;
+	}
+
+	private void npc(NPC npc) {
+		NPCComposition shape = npc.getTransformedComposition();
+		if (shape == null || npc.getLocalLocation() == null) {
+			return;
+		}
+		int[] archives = npc.getOverheadArchiveIds();
+		short[] sprites = npc.getOverheadSpriteIds();
+		int icons = archives == null || sprites == null ? 0 : Math.min(8, Math.min(archives.length, sprites.length));
+		int[] v = row(NPC, 14 + icons * 2);
+		v[2] = npc.getIndex();
+		v[3] = shape.getId();
+		actor(v, 4, npc);
+		v[12] = npc.getHealthRatio();
+		v[13] = npc.getHealthScale();
+		for (int i = 0; i < icons; i++) {
+			v[14 + i * 2] = archives[i];
+			v[15 + i * 2] = sprites[i];
+		}
+		add(v, null);
+	}
+
+	/** Eight numbers: position in 1/128 tiles, heading, action, its frame, stance, its frame, is the stance a movement. */
+	private static void actor(int[] v, int i, Actor a) {
+		LocalPoint p = a.getLocalLocation();
+		v[i] = worldX(a.getWorldView(), p);
+		v[i + 1] = worldY(a.getWorldView(), p);
+		v[i + 2] = a.getCurrentOrientation() & 2047;
+		v[i + 3] = a.getAnimation();
+		v[i + 4] = a.getAnimationFrame();
+		v[i + 5] = a.getPoseAnimation();
+		v[i + 6] = a.getPoseAnimationFrame();
+		v[i + 7] = a.getPoseAnimation() != a.getIdlePoseAnimation() ? 1 : 0;
+	}
+
+	private void spots(Actor actor) {
+		if (actor.getSpotAnims() == null || actor.getLocalLocation() == null) {
+			return;
+		}
+		for (ActorSpotAnim spot : actor.getSpotAnims()) {
+			if (spot.getStartCycle() <= client.getGameCycle() && spot.getId() >= 0) {
+				add(new int[] {SPOT, now, kind(actor), index(actor), spot.getId(), spot.getFrame(), spot.getHeight()}, null);
+			}
+		}
+	}
+
+	/** -1 nobody, 0 the recording player, 1 an NPC, 2 another player. */
+	private int kind(@Nullable Actor actor) {
+		return actor == null ? -1 : actor == client.getLocalPlayer() ? 0 : actor instanceof NPC ? 1 : 2;
+	}
+
+	private static int index(@Nullable Actor actor) {
+		return actor instanceof NPC ? ((NPC) actor).getIndex() : actor instanceof Player ? ((Player) actor).getId() : -1;
+	}
+
+	/** What a player looks like: gender, NPC form, worn slots, colours, then recoloured slots. */
+	private int[] look(Player player) {
+		PlayerComposition c = player.getPlayerComposition();
+		int[] slots = c.getEquipmentIds();
+		int[] colors = c.getColors();
+		ColorTextureOverride[] overrides = c.getColorTextureOverrides();
+		int[] out = new int[4 + slots.length + colors.length];
+		out[0] = c.getGender();
+		out[1] = c.getTransformedNpcId();
+		out[2] = slots.length;
+		System.arraycopy(slots, 0, out, 3, slots.length);
+		out[3 + slots.length] = colors.length;
+		System.arraycopy(colors, 0, out, 4 + slots.length, colors.length);
+		for (int i = 0; overrides != null && i < Math.min(slots.length, overrides.length); i++) {
+			if (overrides[i] != null) {
+				out = append(append(append(out, new short[] {(short) i}), overrides[i].getColorToReplaceWith()),
+					overrides[i].getTextureToReplaceWith());
+			}
+		}
+		// Rows of an unchanged outfit share one array.
+		int[] last = looks.get(player);
+		if (Arrays.equals(last, out)) {
+			return last;
+		}
+		looks.put(player, out);
+		return out;
+	}
+
+	private static int[] append(int[] to, @Nullable short[] values) {
+		int n = values == null ? 0 : values.length;
+		int[] out = Arrays.copyOf(to, to.length + 1 + n);
+		out[to.length] = values == null ? -1 : n;
+		for (int i = 0; i < n; i++) {
+			out[to.length + 1 + i] = values[i];
+		}
+		return out;
+	}
+
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event) {
+		Hitsplat hit = event.getHitsplat();
+		if (ready()) {
+			add(new int[] {HIT, now, kind(event.getActor()), index(event.getActor()), hit.getHitsplatType(), hit.getAmount()}, null);
+		}
+	}
+
+	@Subscribe
+	public void onProjectileMoved(ProjectileMoved event) {
+		Projectile p = event.getProjectile();
+		WorldPoint from = p.getSourcePoint();
+		WorldPoint to = p.getTargetPoint();
+		if (!ready() || shots.containsKey(p) || from == null || to == null
+			|| client.getLocalPlayer().getWorldLocation().distanceTo(from) > FAR) {
+			return;
+		}
+		int cycle = client.getGameCycle();
+		shots.values().removeIf(end -> end < cycle);
+		shots.put(p, p.getEndCycle());
+		add(new int[] {SHOT, now, p.getId(), (p.getStartCycle() - cycle) * 20, (p.getEndCycle() - p.getStartCycle()) * 20,
+			from.getX(), from.getY(), to.getX(), to.getY(), kind(p.getSourceActor()), index(p.getSourceActor()),
+			kind(p.getTargetActor()), index(p.getTargetActor())}, null);
+	}
+
+	@Subscribe
+	public void onGameObjectSpawned(GameObjectSpawned e) {
+		object(e.getTile(), e.getGameObject(), e.getGameObject().getConfig(), true);
+	}
+
+	@Subscribe
+	public void onGameObjectDespawned(GameObjectDespawned e) {
+		object(e.getTile(), e.getGameObject(), e.getGameObject().getConfig(), false);
+	}
+
+	@Subscribe
+	public void onGroundObjectSpawned(GroundObjectSpawned e) {
+		object(e.getTile(), e.getGroundObject(), e.getGroundObject().getConfig(), true);
+	}
+
+	@Subscribe
+	public void onGroundObjectDespawned(GroundObjectDespawned e) {
+		object(e.getTile(), e.getGroundObject(), e.getGroundObject().getConfig(), false);
+	}
+
+	@Subscribe
+	public void onWallObjectSpawned(WallObjectSpawned e) {
+		object(e.getTile(), e.getWallObject(), e.getWallObject().getConfig(), true);
+	}
+
+	@Subscribe
+	public void onWallObjectDespawned(WallObjectDespawned e) {
+		object(e.getTile(), e.getWallObject(), e.getWallObject().getConfig(), false);
+	}
+
+	/** A change to the scenery. The load itself fires these too, but not while logged in, so {@link #ready} skips it. */
+	private void object(Tile tile, TileObject o, int config, boolean spawned) {
+		if (!ready() || o.getPlane() != plane || o.getLocalLocation() == null) {
+			return;
+		}
+		Point corner = o instanceof GameObject ? ((GameObject) o).getSceneMinLocation() : tile.getSceneLocation();
+		WorldView view = client.getLocalPlayer().getWorldView();
+		int x = view.getBaseX() + corner.getX();
+		int y = view.getBaseY() + corner.getY();
+		WorldPoint at = client.getLocalPlayer().getWorldLocation();
+		if (Math.max(Math.abs(x - at.getX()), Math.abs(y - at.getY())) > FAR) {
+			return;
+		}
+		int shape = o.getId();
+		ObjectComposition def = client.getObjectDefinition(shape);
+		if (def != null && def.getImpostorIds() != null) {
+			def = def.getImpostor();
+			shape = def == null ? -1 : def.getId();
+		}
+		boolean corners = o instanceof WallObject && ((WallObject) o).getRenderable2() != null;
+		add(new int[] {OBJECT, now, x, y, plane, o.getId(), config & 31, (config >> 6 & 3) * 512, spawned ? shape : -1,
+			worldX(view, o.getLocalLocation()), worldY(view, o.getLocalLocation()), -o.getZ(), corners ? 1 : 0}, null);
+	}
+
+	@Subscribe
+	public void onItemSpawned(ItemSpawned e) {
+		item(e.getTile(), e.getItem(), e.getItem().getQuantity());
+	}
+
+	@Subscribe
+	public void onItemDespawned(ItemDespawned e) {
+		item(e.getTile(), e.getItem(), 0);
+	}
+
+	private void item(Tile tile, TileItem item, int quantity) {
+		if (ready()) {
+			WorldPoint at = tile.getWorldLocation();
+			add(new int[] {ITEM, now, at.getX(), at.getY(), at.getPlane(), item.getId(), quantity}, null);
+		}
+	}
+
+	private static int worldX(WorldView view, LocalPoint p) {
+		return view.getBaseX() * Perspective.LOCAL_TILE_SIZE + p.getX();
+	}
+
+	private static int worldY(WorldView view, LocalPoint p) {
+		return view.getBaseY() * Perspective.LOCAL_TILE_SIZE + p.getY();
+	}
+
+	/* ===================== Buffer ===================== */
+
+	private int[] row(int type, int length) {
+		int[] v = new int[length];
+		v[0] = type;
+		v[1] = now;
+		return v;
+	}
+
+	void add(int[] v, @Nullable int[] look) {
+		rows.addLast(new Row(v, look));
+		int start = (pressedAt >= 0 ? pressedAt : v[1]) - BEFORE_MS;
+		while (rows.peekFirst().v[1] < start || rows.size() > MAX_ROWS) {
+			retire(rows.removeFirst());
+		}
+	}
+
+	private void retire(Row row) {
+		int[] v = row.v;
+		if (v[0] == SCENE) {
+			Row old = base.get("scene");
+			if (old == null || old.v[2] != v[2]) {
+				base.clear();
+			}
+			base.put("scene", row);
+		} else if (v[0] == OBJECT) {
+			base.put("o" + v[2] + "," + v[3] + "," + v[4] + "," + v[5] + "," + v[6], row);
+		} else if (v[0] == ITEM) {
+			String at = "i" + v[2] + "," + v[3] + "," + v[4] + "," + v[5];
+			if (v[6] == 0) {
+				base.remove(at);
+			} else {
+				base.put(at, row);
+			}
+		}
+	}
+
+	/** Everything in the buffer, oldest first, with outfits numbered. */
+	Map<String, Object> export() {
+		Map<IntBuffer, Integer> ids = new LinkedHashMap<>();
+		List<int[]> out = new ArrayList<>();
+		List<Row> all = new ArrayList<>(base.values());
+		all.addAll(rows);
+		for (Row row : all) {
+			int[] v = row.v;
+			if (row.look != null) {
+				Integer id = ids.computeIfAbsent(IntBuffer.wrap(row.look), k -> ids.size());
+				v = Arrays.copyOf(v, v.length + 1);
+				v[v.length - 1] = id;
+			}
+			out.add(v);
+		}
+		List<int[]> outfits = new ArrayList<>();
+		ids.keySet().forEach(look -> outfits.add(look.array()));
+		Map<String, Object> clip = new LinkedHashMap<>();
+		clip.put("v", 1);
+		clip.put("name", name);
+		clip.put("revision", client.getRevision());
+		clip.put("world", client.getWorld());
+		clip.put("pressed", pressedAt);
+		clip.put("looks", outfits);
+		clip.put("rows", out);
+		return clip;
+	}
+
+	private void send() {
+		Map<String, Object> clip = export();
+		BiConsumer<Boolean, String> callback = done;
+		pressedAt = -1;
+		executor.execute(() -> {
+			try {
+				ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+				try (Writer out = new OutputStreamWriter(new GZIPOutputStream(bytes), StandardCharsets.UTF_8)) {
+					gson.toJson(clip, out);
+				}
+				Request request = new Request.Builder().url(DropTrackerUrls.web("replay-lab"))
+					.header("Authorization", "Bearer " + key)
+					.post(RequestBody.create(MediaType.parse("application/gzip"), bytes.toByteArray())).build();
+				try (Response response = http.newCall(request).execute()) {
+					finish(callback, response.isSuccessful(), response.isSuccessful()
+						? "Sent (" + bytes.size() / 1024 + " KB). It shows up on the replay page in about a minute."
+						: "The server refused the clip (" + response.code() + ")");
+				}
+			} catch (Exception e) {
+				log.debug("Replay upload failed", e);
+				finish(callback, false, "Could not send the clip: " + e.getMessage());
+			}
+		});
+	}
+}

@@ -12,6 +12,7 @@ import javax.swing.border.EmptyBorder;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.DeathMessageApi;
 import io.droptracker.service.PlayerModelService;
+import io.droptracker.service.ReplayRecorder;
 import io.droptracker.ui.DropTrackerTheme;
 import io.droptracker.ui.components.DeathMessageDialog;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class ExtrasPanel {
     private final Client client;
     private final DeathMessageApi deathMessageApi;
     private final PlayerModelService playerModelService;
+    private final ReplayRecorder replayRecorder;
 
     public JPanel create() {
         JPanel page = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
@@ -49,6 +51,12 @@ public class ExtrasPanel {
         page.add(card("Your privacy", "Whether you're pinged when your drops are posted, and whether you show "
             + "on droptracker.io and in the DropTracker Discord. Your clans still see you.", "Privacy settings",
             this::privacy));
+        if (replayRecorder.isAvailable()) {
+            page.add(DropTrackerTheme.gap(8));
+            page.add(card("Replay clip (test)", "Saves the last " + ReplayRecorder.BEFORE_MS / 1000 + " seconds and the next "
+                + ReplayRecorder.AFTER_MS / 1000 + " as a 3D replay, and adds it to your private replay page.", "Clip that",
+                this::clip));
+        }
         // Spare height collects below the cards instead of inside them.
         page.add(Box.createVerticalGlue());
         return page;
@@ -104,6 +112,17 @@ public class ExtrasPanel {
         JLabel label = DropTrackerTheme.plain(new JLabel());
         label.setText(text);
         return label;
+    }
+
+    private void clip(JButton button) {
+        String idle = button.getText();
+        button.setEnabled(false);
+        button.setText("Recording...");
+        replayRecorder.clip((ok, message) -> {
+            button.setText(idle);
+            button.setEnabled(true);
+            JOptionPane.showMessageDialog(button, message(message), "Replay clip", JOptionPane.INFORMATION_MESSAGE);
+        });
     }
 
     /** Sends the character as it looks now; the button narrates, then resets. */

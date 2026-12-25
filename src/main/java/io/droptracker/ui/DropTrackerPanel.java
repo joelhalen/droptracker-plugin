@@ -75,6 +75,8 @@ public class DropTrackerPanel extends PluginPanel {
 	@Inject
 	private io.droptracker.service.PlayerModelService playerModelService;
 	@Inject
+	private io.droptracker.service.ReplayRecorder replayRecorder;
+	@Inject
 	private io.droptracker.api.DeathMessageApi deathMessageApi;
 
 	private PlayerStatsPanel statsPanel;
@@ -161,7 +163,7 @@ public class DropTrackerPanel extends PluginPanel {
 			tabbedPane.addTab("Events", eventsComponent);
 			tabbedPane.addTab("Player", playerComponent);
 			tabbedPane.addTab("Group", groupComponent);
-			tabbedPane.addTab("Extras", new ExtrasPanel(config, client, deathMessageApi, playerModelService).create());
+			tabbedPane.addTab("Extras", new ExtrasPanel(config, client, deathMessageApi, playerModelService, replayRecorder).create());
 		} else {
 			activityComponent = null;
 			playerComponent = null;

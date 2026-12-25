@@ -14,3 +14,4 @@ runelite-client/*
 runelite
 runelite/*
 .claude/
+src/main/resources/io/droptracker/replay-key.txt
