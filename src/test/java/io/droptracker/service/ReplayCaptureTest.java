@@ -74,9 +74,13 @@ public class ReplayCaptureTest {
 		clientA.putAll(Map.of("getLocalPlayer", self, "getGameState", GameState.LOGGED_IN, "getRevision", 243,
 			"getBoostedSkillLevel", 70, "getRealSkillLevel", 99));
 
-		Tile tile = fake(Tile.class, Map.of("getGameObjects", new GameObject[] {fake(GameObject.class, Map.of("getId", 500)), null}));
+		Map<String, Object> cannon = new HashMap<>(Map.of("getId", 6, "getConfig", 10, "getHash", 77L, "getSceneMinLocation", new Point(0, 0)));
+		TileItem bones = fake(TileItem.class, Map.of("getId", 526, "getQuantity", 1)), more = fake(TileItem.class, Map.of("getId", 526, "getQuantity", 2));
+		Tile tile = fake(Tile.class, Map.of("getGameObjects", new GameObject[] {fake(GameObject.class, Map.of("getId", 500)), null},
+			"getGroundItems", List.of(bones, more), "getWorldLocation", new WorldPoint(baseX, baseY, 0)));
+		Tile armed = fake(Tile.class, Map.of("getGameObjects", new GameObject[] {fake(GameObject.class, cannon)}));
 		viewA.put("getMapRegions", new int[] {9776});
-		viewA.put("getScene", fake(Scene.class, Map.of("getTiles", new Tile[][][] {{{tile, null}}})));
+		viewA.put("getScene", fake(Scene.class, Map.of("getTiles", new Tile[][][] {{{tile, armed}}})));
 		clientA.put("getObjectDefinition", fake(ObjectComposition.class, Map.of("getImpostorIds", new int[] {600, 601},
 			"getImpostor", fake(ObjectComposition.class, Map.of("getId", 601)))));
 		clientA.putAll(Map.of("getCameraFpX", 20 * 128 + 64.5f, "getCameraFpY", 12 * 128f, "getCameraFpZ", -900f,
@@ -88,7 +92,7 @@ public class ReplayCaptureTest {
 
 		// The clock is real, so this is a short clip: the end is forced rather than waited for.
 		ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null,
-			fake(DropTrackerConfig.class, Map.of("videoBefore", 15, "videoAfter", 5)), null);
+			fake(DropTrackerConfig.class, Map.of("videoBefore", 15, "videoAfter", 5)), null, null);
 		for (int i = 0; i < 30; i++) {
 			selfA.put("getAnimationFrame", i % 8);
 			npcA.put("getLocalLocation", new LocalPoint((22 * 128) + 64 + i * 4, 20 * 128 + 64));
@@ -108,6 +112,13 @@ public class ReplayCaptureTest {
 				far.setRange(5);
 				far.setDelay(10);
 				recorder.onAreaSoundEffectPlayed(far);
+			}
+			if (i == 6 || i == 15) {
+				cannon.put("getRenderable", fake(DynamicObject.class, Map.of("getAnimFrame", 3, "getAnimation",
+					fake(Animation.class, Map.of("getId", 500 + i)))));
+			}
+			if (i == 20) {
+				recorder.onItemDespawned(new ItemDespawned(tile, bones));
 			}
 			if (i == 10) {
 				HitsplatApplied hit = new HitsplatApplied();
@@ -148,6 +159,11 @@ public class ReplayCaptureTest {
 		assertArrayEquals("the player's own tile", new int[] {-1, baseX + 20, baseY + 20}, Arrays.copyOfRange(first(rows, ReplayRecorder.TILE), 2, 5));
 		assertEquals("a tile is written when it changes", 4, rows.stream().filter(r -> r[0] == ReplayRecorder.TILE).count());
 		assertArrayEquals(new int[] {500, 601}, Arrays.copyOfRange(first(rows, ReplayRecorder.FORM), 2, 4));
+
+		assertArrayEquals("every stack of an item on a tile counts", new int[] {baseX, baseY, 0, 526, 3}, Arrays.copyOfRange(first(rows, ReplayRecorder.ITEM), 2, 7));
+		assertEquals("one stack gone leaves the other", 2, rows.stream().filter(r -> r[0] == ReplayRecorder.ITEM).reduce((a, b) -> b).get()[6]);
+		assertArrayEquals("an object's animation is written when it changes", new int[][] {{baseX, baseY, 0, 6, 10, 506, 3}, {baseX, baseY, 0, 6, 10, 515, 3}},
+			rows.stream().filter(r -> r[0] == ReplayRecorder.MOVE).map(r -> Arrays.copyOfRange(r, 2, 9)).toArray());
 
 		viewA.put("getMapRegions", new int[] {11318});
 		viewA.put("getScene", fake(Scene.class, Map.of()));

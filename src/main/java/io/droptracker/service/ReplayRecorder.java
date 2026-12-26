@@ -25,6 +25,7 @@ import net.runelite.api.events.*;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.*;
+import net.runelite.client.game.ItemManager;
 import okhttp3.*;
 import org.apache.commons.lang3.math.NumberUtils;
 
@@ -63,7 +64,7 @@ public class ReplayRecorder {
 
 	/** Row types. The server's converter reads the same numbers. */
 	static final int SCENE = 0, SELF = 1, NPC = 2, PLAYER = 3, SPOT = 4, HIT = 5, SHOT = 6, GRAPHIC = 7, OBJECT = 8, ITEM = 9,
-		VIEW = 10, CLICK = 11, SOUND = 12, FORM = 13, SCREEN = 14, SAY = 15, FLOORS = 16, TILE = 17, COST = 18;
+		VIEW = 10, CLICK = 11, SOUND = 12, FORM = 13, SCREEN = 14, SAY = 15, FLOORS = 16, TILE = 17, COST = 18, MOVE = 19;
 	/** Whose tile a {@link #TILE} row gives, unless it is an NPC's index. */
 	private static final int SELF_TILE = -1, HOVERED = -2, DESTINATION = -3;
 
@@ -82,6 +83,7 @@ public class ReplayRecorder {
 	private final ReplayMarkers markers;
 	private final DropTrackerConfig config;
 	private final ChatMessageUtil chat;
+	private final ItemManager items;
 
 	/** {@code v} is [type, time, ...]; {@code look} is set for players. */
 	@RequiredArgsConstructor
@@ -108,6 +110,8 @@ public class ReplayRecorder {
 	private NPC opponent;
 	private int[] lastView;
 	private final Map<Integer, Integer> lastTiles = new HashMap<>();
+	/** The animation each nearby object was last seen in. */
+	private final Map<Long, Integer> moves = new HashMap<>();
 	private Map<String, String> settings;
 	/** Map regions of every scene in the buffer, by load: markers are saved by region. */
 	final Map<Integer, int[]> regions = new HashMap<>();
@@ -235,6 +239,7 @@ public class ReplayRecorder {
 		opponent = null;
 		lastView = null;
 		lastTiles.clear();
+		moves.clear();
 		regions.clear();
 		lastParts = null;
 		if (screen != null) {
@@ -366,6 +371,7 @@ public class ReplayRecorder {
 				spots(player);
 			}
 		}
+		moves(view, at);
 		int cycle = client.getGameCycle();
 		for (GraphicsObject g : view.getGraphicsObjects()) {
 			LocalPoint p = g.getLocation();
@@ -423,6 +429,7 @@ public class ReplayRecorder {
 		}
 		lastView = null;
 		lastTiles.clear();
+		moves.clear();
 		lastParts = null;
 		regions.put(loads, view.getMapRegions());
 		seen.clear();
@@ -490,7 +497,7 @@ public class ReplayRecorder {
 		}
 	}
 
-	/** What the objects that depend on this player's progress (patches, doors, quest scenery) show, a few columns a tick. */
+	/** What already lies on the ground, and what objects that depend on this player's progress (patches, doors) show, a few columns a tick. */
 	private void forms() {
 		Tile[][][] tiles = scene == null ? null : scene.getTiles();
 		if (tiles == null || plane >= tiles.length) {
@@ -504,6 +511,35 @@ public class ReplayRecorder {
 					form(tile.getGroundObject());
 					for (GameObject o : tile.getGameObjects()) {
 						form(o);
+					}
+					if (tile.getGroundItems() != null) {
+						tile.getGroundItems().forEach(item -> item(tile, item, item.getQuantity()));
+					}
+				}
+			}
+		}
+	}
+
+	/** Animations the server puts on objects, such as a cannon turning; no event tells. */
+	private void moves(WorldView view, WorldPoint at) {
+		Tile[][][] tiles = scene.getTiles();
+		if (tiles == null || plane >= tiles.length) {
+			return;
+		}
+		int midX = at.getX() - view.getBaseX(), midY = at.getY() - view.getBaseY();
+		for (int x = Math.max(0, midX - FAR); x <= Math.min(midX + FAR, tiles[plane].length - 1); x++) {
+			for (int y = Math.max(0, midY - FAR); y <= Math.min(midY + FAR, tiles[plane][x].length - 1); y++) {
+				for (GameObject o : tiles[plane][x][y] == null ? new GameObject[0] : tiles[plane][x][y].getGameObjects()) {
+					if (o == null) {
+						continue;
+					}
+					DynamicObject moving = o.getRenderable() instanceof DynamicObject ? (DynamicObject) o.getRenderable() : null;
+					int id = moving == null || moving.getAnimation() == null ? -1 : moving.getAnimation().getId();
+					Integer last = moves.put(o.getHash(), id);
+					if (id != (last == null ? -1 : last)) {
+						Point corner = o.getSceneMinLocation();
+						add(new int[] {MOVE, now, view.getBaseX() + corner.getX(), view.getBaseY() + corner.getY(), plane, o.getId(),
+							o.getConfig() & 31, id, id < 0 ? 0 : moving.getAnimFrame()}, null);
 					}
 				}
 			}
@@ -784,10 +820,21 @@ public class ReplayRecorder {
 		item(e.getTile(), e.getItem(), 0);
 	}
 
+	@Subscribe
+	public void onItemQuantityChanged(ItemQuantityChanged e) {
+		item(e.getTile(), e.getItem(), e.getNewQuantity());
+	}
+
+	/** How many of an item a tile holds now, over all its stacks; with what Ground Items goes by to label it. */
 	private void item(Tile tile, TileItem item, int quantity) {
 		if (ready()) {
 			WorldPoint at = tile.getWorldLocation();
-			add(new int[] {ITEM, now, at.getX(), at.getY(), at.getPlane(), item.getId(), quantity}, null);
+			long total = quantity;
+			for (TileItem other : tile.getGroundItems() == null ? List.<TileItem>of() : tile.getGroundItems()) {
+				total += other != item && other.getId() == item.getId() ? other.getQuantity() : 0;
+			}
+			add(new int[] {ITEM, now, at.getX(), at.getY(), at.getPlane(), item.getId(), (int) Math.min(total, Integer.MAX_VALUE),
+				items == null ? 0 : (int) items.getItemPrice(item.getId()), item.getOwnership(), client.getVarbitValue(VarbitID.IRONMAN)}, null);
 		}
 	}
 
@@ -847,6 +894,8 @@ public class ReplayRecorder {
 			base.put("f" + v[2], row);
 		} else if (v[0] == OBJECT) {
 			base.put("o" + v[2] + "," + v[3] + "," + v[4] + "," + v[5] + "," + v[6], row);
+		} else if (v[0] == MOVE) {
+			base.put("m" + v[2] + "," + v[3] + "," + v[4] + "," + v[5] + "," + v[6], row);
 		} else if (v[0] == ITEM) {
 			String at = "i" + v[2] + "," + v[3] + "," + v[4] + "," + v[5];
 			if (v[6] == 0) {

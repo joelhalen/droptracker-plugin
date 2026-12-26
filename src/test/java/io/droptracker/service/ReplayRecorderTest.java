@@ -12,7 +12,7 @@ import org.junit.Test;
 public class ReplayRecorderTest {
 	private final Client client = (Client) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Client.class},
 		(proxy, method, args) -> method.getReturnType() == int.class ? 243 : null);
-	private final ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null, null, null);
+	private final ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null, null, null, null);
 
 	private static int[] at(int type, int time, int... rest) {
 		int[] v = new int[rest.length + 2];
