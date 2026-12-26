@@ -2,6 +2,7 @@ package io.droptracker.service;
 
 import java.util.*;
 import java.util.regex.Pattern;
+import io.droptracker.models.PrivacyMode;
 import javax.annotation.Nullable;
 import lombok.EqualsAndHashCode;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,9 @@ import net.runelite.api.widgets.*;
  * <p>Pictures and numbers are taken from every panel, words only from {@link #READABLE}. In the
  * chatbox only the game's own messages are kept, never what players say or type. Other players'
  * names are replaced, and nothing at all is listed while the bank PIN is on screen.
+ *
+ * <p>What that leaves out goes in {@link Part#own}, except what is being typed: the player's own clan
+ * may see what a screenshot would show it, nobody else. {@link PrivacyMode} hides the same as there.
  */
 @RequiredArgsConstructor
 class ReplayScreen {
@@ -47,6 +51,9 @@ class ReplayScreen {
 		final int[] v;
 		@Nullable
 		final String text;
+		/** The words as the player saw them, where {@link #text} differs. */
+		@Nullable
+		final String own;
 	}
 
 	private final Client client;
@@ -59,11 +66,15 @@ class ReplayScreen {
 		}
 	});
 	private final List<String> others = new ArrayList<>();
+	/** Those the game named in a message: they may be gone while it still shows. */
+	private final Set<String> named = new HashSet<>();
 	private List<Part> parts;
+	private PrivacyMode mode;
 
 	void heard(ChatMessage event) {
 		if (GAME_CHAT.contains(event.getType()) && event.getMessage() != null) {
 			said.add(plain(event.getMessage()));
+			others.stream().filter(name -> plain(event.getMessage()).contains(name.replace('\u00a0', ' '))).forEach(named::add);
 		}
 	}
 
@@ -75,10 +86,12 @@ class ReplayScreen {
 	void clear() {
 		known.clear();
 		said.clear();
+		named.clear();
 	}
 
 	/** What is on screen, in drawing order. Unchanged parts are the same objects as last time. */
-	Part[] capture() {
+	Part[] capture(PrivacyMode mode) {
+		this.mode = mode;
 		Widget[] roots = client.getWidgetRoots();
 		if (secret() || roots == null) {
 			return new Part[0];
@@ -87,6 +100,7 @@ class ReplayScreen {
 			known.clear();
 		}
 		others.clear();
+		others.addAll(named);
 		for (Player p : client.getLocalPlayer().getWorldView().players()) {
 			if (p != client.getLocalPlayer() && p.getName() != null) {
 				others.add(p.getName());
@@ -100,21 +114,26 @@ class ReplayScreen {
 		Menu menu = client.getMenu();
 		MenuEntry[] entries = menu == null ? null : menu.getMenuEntries();
 		if (entries != null && client.isMenuOpen()) {
-			StringJoiner lines = new StringJoiner("\n");
+			String[] lines = {"", ""};
 			for (int i = entries.length - 1; i >= 0; i--) {
-				lines.add(words(entries[i]));
+				lines[0] += words(entries[i], false) + (i > 0 ? "\n" : "");
+				lines[1] += words(entries[i], true) + (i > 0 ? "\n" : "");
 			}
-			add(new int[] {MENU, menu.getMenuX(), menu.getMenuY(), menu.getMenuWidth(), menu.getMenuHeight()}, lines.toString());
+			add(new int[] {MENU, menu.getMenuX(), menu.getMenuY(), menu.getMenuWidth(), menu.getMenuHeight()}, lines[0], lines[1]);
 		} else if (entries != null && entries.length > 1) {
-			add(new int[] {ACTION, 0, 0, 0, 0}, words(entries[entries.length - 1])
-				+ (entries.length > 2 ? "<col=ffffff> / " + (entries.length - 2) + " more options" : ""));
+			MenuEntry first = entries[entries.length - 1];
+			String more = entries.length > 2 ? "<col=ffffff> / " + (entries.length - 2) + " more options" : "";
+			add(new int[] {ACTION, 0, 0, 0, 0}, words(first, false) + more, words(first, true) + more);
 		}
 		return parts.toArray(new Part[0]);
 	}
 
 	/** Entries on a friend, a clan member or a chat line name people who need not be nearby, so those lose their target. */
-	private String words(MenuEntry entry) {
+	private String words(MenuEntry entry, boolean own) {
 		Widget on = entry.getWidget();
+		if (own) {
+			return entry.getOption() + " " + entry.getTarget();
+		}
 		boolean open = on == null ? !String.valueOf(entry.getType()).startsWith("RUNELITE")
 			: READABLE.contains(WidgetUtil.componentToInterface(on.getId()));
 		return anonymous(open ? entry.getOption() + " " + entry.getTarget() : String.valueOf(entry.getOption()));
@@ -122,7 +141,7 @@ class ReplayScreen {
 
 	/** The client's own order: a layer's fixed parts, those a script made, then the panel opened inside it. */
 	private void walk(@Nullable Widget w, int[] clip) {
-		if (w == null || w.isSelfHidden() || parts.size() >= MAX_PARTS) {
+		if (w == null || w.isSelfHidden() || hidden(w.getId()) || parts.size() >= MAX_PARTS) {
 			return;
 		}
 		Point at = w.getCanvasLocation();
@@ -155,11 +174,25 @@ class ReplayScreen {
 		add(new int[] {type, x, y, w.getWidth(), w.getHeight(), clip[0], clip[1], clip[2], clip[3], w.getSpriteId(), w.getItemId(),
 			w.getItemQuantity(), w.getItemQuantityMode(), w.getTextColor(), w.getOpacity(), flags, w.getFontId(),
 			w.getXTextAlignment(), w.getYTextAlignment(), w.getLineHeight(), w.getBorderType(), content, w.getModelType(),
-			w.getModelId()}, type == WidgetType.TEXT ? text(w) : null);
+			w.getModelId()}, type == WidgetType.TEXT ? text(w) : null, type == WidgetType.TEXT && !typed(w) ? w.getText() : null);
 	}
 
-	private void add(int[] v, @Nullable String text) {
-		Part part = new Part(v, text);
+	/** As in a screenshot: with split chat off, private messages are lines of the transcript. */
+	private boolean hidden(int id) {
+		return id == InterfaceID.PmChat.CONTAINER && mode.hidesDms() || id == InterfaceID.Chatbox.UNIVERSE && mode.hidesChatbox()
+			|| id == InterfaceID.Chatbox.CHATDISPLAY && (mode.hidesMessages()
+			|| mode.hidesDms() && client.getWidget(InterfaceID.PmChat.CONTAINER) == null);
+	}
+
+	/** The chatbox writes what is being typed above its lines; the bank's title repeats its search. */
+	private static boolean typed(Widget w) {
+		int group = WidgetUtil.componentToInterface(w.getId());
+		return group == InterfaceID.CHATBOX && w.getId() < InterfaceID.Chatbox.SCROLLAREA
+			|| group == InterfaceID.BANKMAIN && String.valueOf(w.getText()).startsWith("Showing items");
+	}
+
+	private void add(int[] v, @Nullable String text, @Nullable String own) {
+		Part part = new Part(v, text, own == null || own.equals(text) ? null : own);
 		Part old = known.putIfAbsent(part, part);
 		parts.add(old == null ? part : old);
 	}

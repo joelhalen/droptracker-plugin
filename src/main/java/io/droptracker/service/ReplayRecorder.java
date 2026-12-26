@@ -13,6 +13,7 @@ import java.util.*;
 import java.util.Deque;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.BiConsumer;
+import java.util.regex.*;
 import java.util.zip.GZIPOutputStream;
 import javax.annotation.Nullable;
 import javax.inject.*;
@@ -38,7 +39,7 @@ import org.apache.commons.lang3.math.NumberUtils;
  * git): without one nothing is registered, recorded or shown.
  *
  * <p>Rows are plain numbers and the server does all interpretation. Other
- * players are recorded without their names. Of the keyboard only {@link #KEYS}
+ * players' names and words are kept apart ("own"), for the player's own clan only. Of the keyboard only {@link #KEYS}
  * is read, so nothing typed (chat, a bank PIN, a password) can end up in a clip.
  * Everything that touches {@link #rows} runs on the client thread.
  */
@@ -49,9 +50,11 @@ public class ReplayRecorder {
 	static final String KEY_FILE = "/io/droptracker/replay-key.txt";
 	/** The most seconds a clip may hold before and after its moment. The converter has the same limits. */
 	public static final int MAX_BEFORE = 45, MAX_AFTER = 15;
+	/** The most seconds of a recording the player stops, a whole kill or a fight with a player. */
+	public static final int MAX_LONG = 300;
 	/** What can be clipped, in the order Extras lists it. */
 	public static final List<SubmissionType> MOMENTS = List.of(SubmissionType.DROP, SubmissionType.KILL_TIME, SubmissionType.COLLECTION_LOG,
-		SubmissionType.COMBAT_ACHIEVEMENT, SubmissionType.PET, SubmissionType.DEATH, SubmissionType.LEVEL_UP,
+		SubmissionType.COMBAT_ACHIEVEMENT, SubmissionType.PET, SubmissionType.DEATH, SubmissionType.PVP_KILL, SubmissionType.LEVEL_UP,
 		SubmissionType.EXPERIENCE_MILESTONE, SubmissionType.QUEST_COMPLETION, SubmissionType.DIARY, SubmissionType.SLAYER_TASK);
 	/** The fields that say what a moment was. Never a death's source: that can be another player. */
 	private static final List<String> NAMES = List.of("item", "pet_name", "task", "quest_name", "diary_name");
@@ -60,7 +63,8 @@ public class ReplayRecorder {
 	/** Tiles around the player: actors, then scenery and projectiles. */
 	private static final int RANGE = 12;
 	private static final int FAR = 24;
-	private static final int MAX_ROWS = 80_000;
+	private static final int MAX_ROWS = 200_000;
+	private static final Pattern BEST = Pattern.compile("(?:(\\d+):)?(\\d+):(\\d\\d)[^:]{0,40}\\(new personal best\\)");
 
 	/** Row types. The server's converter reads the same numbers. */
 	static final int SCENE = 0, SELF = 1, NPC = 2, PLAYER = 3, SPOT = 4, HIT = 5, SHOT = 6, GRAPHIC = 7, OBJECT = 8, ITEM = 9,
@@ -73,6 +77,8 @@ public class ReplayRecorder {
 		KeyCode.KC_SHIFT, KeyCode.KC_CONTROL, KeyCode.KC_ALT, KeyCode.KC_ESCAPE, KeyCode.KC_F1, KeyCode.KC_F2, KeyCode.KC_F3,
 		KeyCode.KC_F4, KeyCode.KC_F5, KeyCode.KC_F6, KeyCode.KC_F7, KeyCode.KC_F8, KeyCode.KC_F9, KeyCode.KC_F10,
 		KeyCode.KC_F11, KeyCode.KC_F12};
+
+	private static final String OFF = "Turn on Capture video clips first, under Screenshots in the plugin settings.";
 
 	private final Client client;
 	private final ClientThread clientThread;
@@ -99,6 +105,8 @@ public class ReplayRecorder {
 	/** Milliseconds kept before a moment, and recorded after it. */
 	int before = 15_000;
 	private int after;
+	/** Milliseconds in the buffer: more than {@link #before} when a clip may need to reach further back. */
+	private int keep = before;
 	private final Deque<Row> rows = new ArrayDeque<>();
 	/** State older than the buffer that still applies: the scene, and what changed in it. */
 	private final Map<String, Row> base = new LinkedHashMap<>();
@@ -108,6 +116,10 @@ public class ReplayRecorder {
 	private int loads, plane;
 	private int now, nextSelf, nextCrowd;
 	private NPC opponent;
+	/** The player last hit, and when; and since when, and until when, each player nearby was in view. */
+	private Actor foe;
+	private int foeAt;
+	private final Map<Player, int[]> sight = new WeakHashMap<>();
 	private int[] lastView;
 	private final Map<Integer, Integer> lastTiles = new HashMap<>();
 	/** The animation each nearby object was last seen in. */
@@ -183,11 +195,27 @@ public class ReplayRecorder {
 			return;
 		}
 		String[] about = about(type, webhook);
-		clientThread.invoke(() -> join(type, about[0], about[1]));
+		int took = type == SubmissionType.KILL_TIME && config.videoWholeKill() ? took(webhook) : 0;
+		clientThread.invoke(() -> join(type, about[0], about[1], took));
 	}
 
-	/** Adds a moment to the clip being recorded, or starts one with it. */
-	void join(SubmissionType type, String what, String id) {
+	/** Milliseconds from just before a kill began until its personal best was announced, or 0. */
+	static int took(CustomWebhookBody webhook) {
+		int longest = 0;
+		for (CustomWebhookBody.Embed embed : webhook.getEmbeds()) {
+			for (CustomWebhookBody.Field field : embed.getFields()) {
+				Matcher time = BEST.matcher(String.valueOf(field.getValue()));
+				while (time.find()) {
+					longest = Math.max(longest, (NumberUtils.toInt(time.group(1)) * 3600 + Integer.parseInt(time.group(2)) * 60
+						+ Integer.parseInt(time.group(3)) + 5) * 1000);
+				}
+			}
+		}
+		return longest;
+	}
+
+	/** Adds a moment to the clip being recorded, or starts one with it; {@code reach} is how far back it should go, if that fits. */
+	void join(SubmissionType type, String what, String id, int reach) {
 		if (pressedAt < 0 && !start((ok, message) -> {
 			if (!ok || config.receiveInGameMessages()) {
 				chat.sendChatMessage(ok ? "Clip saved (" + what + ")." : "Your clip was not saved (" + what + "). " + message);
@@ -198,6 +226,10 @@ public class ReplayRecorder {
 		moments.add(new Object[] {type.name(), what, id, now - pressedAt});
 		// A drop and its collection log slot share a clip, and each gets its seconds after.
 		endsAt = Math.max(endsAt, Math.min(now + after, pressedAt + MAX_AFTER * 1000));
+		reach -= now - pressedAt;
+		if (reach <= MAX_LONG * 1000 - (endsAt - pressedAt)) {
+			before = Math.max(before, reach);
+		}
 	}
 
 	/** What a moment is called, and its submission id. */
@@ -237,6 +269,8 @@ public class ReplayRecorder {
 		shots.clear();
 		scene = null;
 		opponent = null;
+		foe = null;
+		sight.clear();
 		lastView = null;
 		lastTiles.clear();
 		moves.clear();
@@ -256,9 +290,27 @@ public class ReplayRecorder {
 		clientThread.invoke(() -> {
 			if (pressedAt >= 0 || !start(callback)) {
 				finish(callback, false, pressedAt >= 0 ? "Already recording a clip."
-					: recording ? "Log in first." : "Turn on Capture video clips first, under Screenshots in the plugin settings.");
+					: recording ? "Log in first." : OFF);
 			}
 		});
+	}
+
+	/** Records until {@link #stop}, or {@link #MAX_LONG}. A clip already being recorded becomes this one. */
+	public void open(BiConsumer<Boolean, String> callback) {
+		clientThread.invoke(() -> {
+			boolean running = pressedAt >= 0;
+			if (!running && !start(callback)) {
+				finish(callback, false, recording ? "Log in first." : OFF);
+				return;
+			}
+			before = running ? before : 1000;
+			done = running ? done.andThen(callback) : callback;
+			endsAt = pressedAt + MAX_LONG * 1000;
+		});
+	}
+
+	public void stop() {
+		clientThread.invoke(() -> endsAt = now);
 	}
 
 	private boolean start(BiConsumer<Boolean, String> callback) {
@@ -321,10 +373,13 @@ public class ReplayRecorder {
 			if (pressedAt < 0 && config != null) {
 				before = millis(config.videoBefore(), MAX_BEFORE);
 				after = millis(config.videoAfter(), MAX_AFTER);
+				List<String> chosen = chosen(config);
+				keep = chosen.contains(SubmissionType.PVP_KILL.name()) || config.videoWholeKill() && chosen.contains(SubmissionType.KILL_TIME.name())
+					? MAX_LONG * 1000 : before;
 			}
 		}
 		if (crowd && screen != null) {
-			ReplayScreen.Part[] parts = screen.capture();
+			ReplayScreen.Part[] parts = screen.capture(config.privacyMode());
 			if (!Arrays.equals(parts, lastParts)) {
 				add(SCREEN, parts);
 				lastParts = parts;
@@ -364,6 +419,9 @@ public class ReplayRecorder {
 		for (Player player : view.players()) {
 			if (player != self && player.getPlayerComposition() != null && near(player, at)) {
 				int[] p = row(PLAYER, 12);
+				int[] seen = sight.computeIfAbsent(player, k -> new int[] {now, now});
+				seen[0] = now - seen[1] > 5000 ? now : seen[0];
+				seen[1] = now;
 				p[2] = player.getId();
 				actor(p, 3, player);
 				p[11] = player.getHealthRatio();
@@ -587,13 +645,29 @@ public class ReplayRecorder {
 		}
 	}
 
-	/** NPCs only: what a player says stays theirs. */
+	/** What a player says goes to the player's own clan at most, under -1 - their index. */
 	@Subscribe
 	public void onOverheadTextChanged(OverheadTextChanged event) {
-		if (event.getActor() instanceof NPC && event.getOverheadText() != null && ready()) {
-			Row row = new Row(new int[] {SAY, now, index(event.getActor())}, null);
-			row.parts = new ReplayScreen.Part[] {new ReplayScreen.Part(new int[0], event.getOverheadText())};
+		int kind = kind(event.getActor());
+		if (event.getOverheadText() != null && ready() && (kind == 1 || kind == 2 && !config.privacyMode().hidesMessages())) {
+			int index = index(event.getActor());
+			Row row = new Row(new int[] {SAY, now, kind == 1 ? index : -1 - index}, null);
+			row.parts = new ReplayScreen.Part[] {new ReplayScreen.Part(new int[0], kind == 1 ? event.getOverheadText() : "",
+				kind == 1 ? null : event.getOverheadText())};
 			add(row);
+		}
+	}
+
+	/** A player who dies soon after a hit of ours counts as our kill. Their name stays out of it. */
+	@Subscribe
+	public void onActorDeath(ActorDeath event) {
+		if (foe != null && event.getActor() == foe && now - foeAt < 10_000) {
+			int[] seen = sight.get(foe);
+			foe = null;
+			if (chosen(config).contains(SubmissionType.PVP_KILL.name())) {
+				join(SubmissionType.PVP_KILL, SubmissionType.PVP_KILL.label, "",
+					seen == null ? 0 : Math.min(now - seen[0], (MAX_LONG - MAX_AFTER) * 1000));
+			}
 		}
 	}
 
@@ -730,6 +804,10 @@ public class ReplayRecorder {
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied event) {
 		Hitsplat hit = event.getHitsplat();
+		if (hit.isMine() && kind(event.getActor()) == 2) {
+			foe = event.getActor();
+			foeAt = now;
+		}
 		if (ready()) {
 			add(new int[] {HIT, now, kind(event.getActor()), index(event.getActor()), hit.getHitsplatType(), hit.getAmount()}, null);
 		}
@@ -867,19 +945,22 @@ public class ReplayRecorder {
 
 	private void add(Row row) {
 		rows.addLast(row);
-		int start = (pressedAt >= 0 ? pressedAt : row.v[1]) - before;
+		int start = (pressedAt >= 0 ? pressedAt : row.v[1]) - Math.max(keep, before);
 		while (rows.peekFirst().v[1] < start || rows.size() > MAX_ROWS) {
-			retire(rows.removeFirst());
+			Row old = rows.removeFirst();
+			retire(old, base);
+			if (old.v[0] == SCENE) {
+				regions.keySet().removeIf(load -> load < old.v[2]);
+			}
 		}
 	}
 
-	private void retire(Row row) {
+	private static void retire(Row row, Map<String, Row> base) {
 		int[] v = row.v;
 		if (v[0] == SCENE) {
 			Row old = base.get("scene");
 			if (old == null || old.v[2] != v[2]) {
 				base.clear();
-				regions.keySet().removeIf(load -> load < v[2]);
 			}
 			base.put("scene", row);
 		} else if (v[0] == FLOORS) {
@@ -906,14 +987,46 @@ public class ReplayRecorder {
 		}
 	}
 
-	/** Everything in the buffer, oldest first, with outfits numbered. */
+	/** The clip's rows, oldest first, after what still applied when it began. */
+	private List<Row> window() {
+		Map<String, Row> state = new LinkedHashMap<>(base);
+		List<Row> all = new ArrayList<>();
+		for (Row row : rows) {
+			if (row.v[1] < pressedAt - before) {
+				retire(row, state);
+			} else {
+				all.add(row);
+			}
+		}
+		all.addAll(0, state.values());
+		return all;
+	}
+
+	private Map<String, Object> head() {
+		Map<String, Object> clip = new LinkedHashMap<>();
+		clip.put("v", 1);
+		clip.put("name", name);
+		clip.put("moments", new ArrayList<>(moments));
+		clip.put("revision", client.getRevision());
+		clip.put("world", client.getWorld());
+		clip.put("pressed", pressedAt);
+		// Less than asked for when recording started only just before.
+		clip.put("before", Math.max(0, Math.min(before, pressedAt - rows.peekFirst().v[1])));
+		clip.put("after", endsAt - pressedAt);
+		clip.put("settings", settings);
+		return clip;
+	}
+
 	Map<String, Object> export() {
+		return pack(head(), window());
+	}
+
+	/** Numbers outfits and parts of the screen. A long clip has many, so not on the client thread. */
+	private static Map<String, Object> pack(Map<String, Object> clip, List<Row> all) {
 		Map<IntBuffer, Integer> ids = new LinkedHashMap<>();
 		Map<ReplayScreen.Part, Integer> parts = new LinkedHashMap<>();
 		int[] shown = new int[0];
 		List<int[]> out = new ArrayList<>();
-		List<Row> all = new ArrayList<>(base.values());
-		all.addAll(rows);
 		for (Row row : all) {
 			int[] v = row.v;
 			if (row.look != null) {
@@ -930,27 +1043,21 @@ public class ReplayRecorder {
 		}
 		List<int[]> outfits = new ArrayList<>();
 		ids.keySet().forEach(look -> outfits.add(look.array()));
-		Map<String, Object> clip = new LinkedHashMap<>();
-		clip.put("v", 1);
-		clip.put("name", name);
-		clip.put("moments", new ArrayList<>(moments));
-		clip.put("revision", client.getRevision());
-		clip.put("world", client.getWorld());
-		clip.put("pressed", pressedAt);
-		// Less than asked for when recording started only just before.
-		clip.put("before", Math.max(0, pressedAt - rows.peekFirst().v[1]));
-		clip.put("after", endsAt - pressedAt);
 		clip.put("looks", outfits);
 		clip.put("rows", out);
 		List<int[]> values = new ArrayList<>();
 		List<String> texts = new ArrayList<>();
+		Map<Integer, String> own = new LinkedHashMap<>();
 		for (ReplayScreen.Part part : parts.keySet()) {
+			if (part.own != null) {
+				own.put(texts.size(), part.own);
+			}
 			values.add(part.v);
 			texts.add(part.text == null ? "" : part.text);
 		}
 		clip.put("parts", values);
 		clip.put("texts", texts);
-		clip.put("settings", settings);
+		clip.put("own", own);
 		return clip;
 	}
 
@@ -975,14 +1082,15 @@ public class ReplayRecorder {
 	private void send() {
 		settings = markers.settings(regions.values().stream().flatMapToInt(Arrays::stream).toArray());
 		settings.put("gpu", String.valueOf(client.isGpu()));
-		Map<String, Object> clip = export();
+		Map<String, Object> clip = head();
+		List<Row> all = window();
 		BiConsumer<Boolean, String> callback = done;
 		pressedAt = -1;
 		executor.execute(() -> {
 			try {
 				ByteArrayOutputStream bytes = new ByteArrayOutputStream();
 				try (Writer out = new OutputStreamWriter(new GZIPOutputStream(bytes), StandardCharsets.UTF_8)) {
-					gson.toJson(clip, out);
+					gson.toJson(pack(clip, all), out);
 				}
 				Request request = new Request.Builder().url(DropTrackerUrls.web("replay-lab"))
 					.header("Authorization", "Bearer " + key)

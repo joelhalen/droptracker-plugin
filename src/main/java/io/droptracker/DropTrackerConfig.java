@@ -245,7 +245,7 @@ public interface DropTrackerConfig extends Config {
     @ConfigItem(
         keyName = "privacyMode",
         name = "Privacy mode",
-        description = "<html>What a screenshot hides. Hide DMs: private messages (the whole transcript<br />"
+        description = "<html>What a screenshot or video clip hides. Hide DMs: private messages (the whole transcript<br />"
             + "when split chat is off). Hide messages + DMs: transcript and typed input.<br />"
             + "Hide entire chatbox: the chat area; fixed mode widens the game view instead.</html>",
         position = 5,
@@ -316,8 +316,10 @@ public interface DropTrackerConfig extends Config {
         warning = "<html><b>What a clip sends to the DropTracker</b><br>"
             + "While this is on, the last few seconds of your game are kept in memory. When something<br>"
             + "you chose happens, they are uploaded with your name, game screen, camera, mouse, game<br>"
-            + "sounds and RuneLite markers, and nearby players' gear without their names.<br>"
-            + "What you type, what players say and your bank PIN are left out.<br>"
+            + "sounds and RuneLite markers, and nearby players' gear.<br>"
+            + "Other players' names and chat are sent as far as Privacy mode above allows, and can only be<br>"
+            + "shown in your own clan's Discord. The website and everyone else always get them hidden.<br>"
+            + "What you are typing and your bank PIN are never recorded.<br>"
             + "The server can not be verified by the RuneLite developers. <b>Turn it on?</b></html>"
     )
     default boolean videoCapture() {
@@ -343,7 +345,12 @@ public interface DropTrackerConfig extends Config {
     /** Names of the {@code SubmissionType}s to clip, separated by commas. */
     @ConfigItem(keyName = "videoEvents", name = "Moments to clip", description = "", hidden = true)
     default String videoEvents() {
-        return "DROP,KILL_TIME,COLLECTION_LOG,COMBAT_ACHIEVEMENT,PET,DEATH";
+        return "DROP,KILL_TIME,COLLECTION_LOG,COMBAT_ACHIEVEMENT,PET,DEATH,PVP_KILL";
+    }
+
+    @ConfigItem(keyName = "videoWholeKill", name = "Whole kill for personal bests", description = "", hidden = true)
+    default boolean videoWholeKill() {
+        return true;
     }
 
     // ==================== Events ====================

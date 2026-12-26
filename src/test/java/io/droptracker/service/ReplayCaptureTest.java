@@ -92,7 +92,7 @@ public class ReplayCaptureTest {
 
 		// The clock is real, so this is a short clip: the end is forced rather than waited for.
 		ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null,
-			fake(DropTrackerConfig.class, Map.of("videoBefore", 15, "videoAfter", 5)), null, null);
+			fake(DropTrackerConfig.class, Map.of("videoBefore", 15, "videoAfter", 5, "videoEvents", "PVP_KILL")), null, null);
 		for (int i = 0; i < 30; i++) {
 			selfA.put("getAnimationFrame", i % 8);
 			npcA.put("getLocalLocation", new LocalPoint((22 * 128) + 64 + i * 4, 20 * 128 + 64));
@@ -172,20 +172,42 @@ public class ReplayCaptureTest {
 		assertEquals("markers from before a teleport are still in the clip", Set.of(9776, 11318),
 			recorder.regions.values().stream().flatMap(r -> Arrays.stream(r).boxed()).collect(java.util.stream.Collectors.toSet()));
 
-		recorder.join(SubmissionType.DROP, "Drop: Vial", "g1");
+		recorder.join(SubmissionType.DROP, "Drop: Vial", "g1", 0);
 		assertEquals("nothing is clipped while clips are off", -1, recorder.export().get("pressed"));
 		recorder.recording = true;
-		recorder.join(SubmissionType.DROP, "Drop: Vial", "g1");
+		recorder.join(SubmissionType.DROP, "Drop: Vial", "g1", 0);
 		int pressed = (int) recorder.export().get("pressed"), ends = (int) recorder.export().get("after");
 		Thread.sleep(41);
 		recorder.onClientTick(new ClientTick());
-		recorder.join(SubmissionType.PET, "Pet: Smolcano", "g2");
+		recorder.join(SubmissionType.PET, "Pet: Smolcano", "g2", 0);
 		assertEquals("a second moment joins the clip", pressed, recorder.export().get("pressed"));
 		assertTrue("and gets its own seconds after", (int) recorder.export().get("after") > ends);
 		List<?> moments = (List<?>) recorder.export().get("moments");
 		assertEquals(2, moments.size());
 		assertArrayEquals(new Object[] {"DROP", "Drop: Vial", "g1", 0}, (Object[]) moments.get(0));
 		assertTrue("only what was recorded is claimed", (int) recorder.export().get("before") < 5_000);
+
+		// A kill: hit them, then they die.
+		Player victim = fake(Player.class, Map.of("getName", "Victim", "getId", 9)), stranger = fake(Player.class, Map.of("getId", 10));
+		HitsplatApplied hit = new HitsplatApplied();
+		hit.setActor(victim);
+		hit.setHitsplat(fake(Hitsplat.class, Map.of("getAmount", 40)));
+		recorder.onHitsplatApplied(hit);
+		recorder.onActorDeath(new ActorDeath(victim));
+		hit.setHitsplat(fake(Hitsplat.class, Map.of("getAmount", 40, "isMine", true)));
+		recorder.onHitsplatApplied(hit);
+		recorder.onActorDeath(new ActorDeath(stranger));
+		assertEquals("someone else's kill, and someone else's death", 2, ((List<?>) recorder.export().get("moments")).size());
+		recorder.onActorDeath(new ActorDeath(victim));
+		moments = (List<?>) recorder.export().get("moments");
+		assertEquals(3, moments.size());
+		assertArrayEquals("without their name", new Object[] {"PVP_KILL", "PvP Kill", ""}, Arrays.copyOf((Object[]) moments.get(2), 3));
+
+		// How far back a clip goes: as far as it is asked to, unless that is too long.
+		recorder.join(SubmissionType.KILL_TIME, "Personal Best", "g3", 120_000);
+		assertEquals(120_000, recorder.before, 1000);
+		recorder.join(SubmissionType.KILL_TIME, "Personal Best", "g4", 3_600_000);
+		assertEquals("an hour does not fit", 120_000, recorder.before, 1000);
 
 		// Kept for feeding the converter by hand.
 		clip.put("pressed", rows.get(rows.size() - 1)[1]);

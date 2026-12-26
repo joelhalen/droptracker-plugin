@@ -99,4 +99,35 @@ public class ReplayRecorderTest {
 		body.getEmbeds().add(embed);
 		assertArrayEquals(new String[] {"Death", "g"}, ReplayRecorder.about(SubmissionType.DEATH, body));
 	}
+
+	private static CustomWebhookBody lines(String... lines) {
+		CustomWebhookBody body = new CustomWebhookBody();
+		CustomWebhookBody.Embed embed = new CustomWebhookBody.Embed();
+		for (int i = 0; i < lines.length; i++) {
+			embed.addField("chat_line_" + (i + 1), new com.google.gson.Gson().toJson(Map.of("m", lines[i])), true);
+		}
+		body.getEmbeds().add(embed);
+		return body;
+	}
+
+	@Test
+	public void knowsHowLongABestTook() {
+		assertEquals((62 + 5) * 1000, ReplayRecorder.took(lines("Your Zulrah kill count is: 50.",
+			"Fight duration: <col=ff0000>1:02.40</col> (new personal best).")));
+		assertEquals((3600 + 5) * 1000, ReplayRecorder.took(lines("Team size: 3 players Duration: 1:00:00 (new personal best)")));
+		assertEquals("the best of several", (372 + 5) * 1000, ReplayRecorder.took(
+			lines("Floor 5 time: 2:49.80. Personal best: 2:38.40\nOverall time: 6:12.60 (new personal best)")));
+		assertEquals("not a best", 0, ReplayRecorder.took(lines("Fight duration: 1:02. Personal best: 0:58")));
+	}
+
+	@Test
+	public void aClipLeavesTheLongerBufferAlone() {
+		recorder.add(at(ReplayRecorder.SCENE, 0, 1, 3200, 3200, 0, 0), null);
+		recorder.add(at(ReplayRecorder.SELF, 100), new int[] {1});
+		recorder.add(at(ReplayRecorder.SELF, 9_000), new int[] {1});
+		recorder.before = -9_000; // As if pressed at 0 with the clip starting at 9 s, less the -1 of an idle recorder.
+		assertEquals("scene and the last sample", 2, rows().size());
+		recorder.before = 15_000;
+		assertEquals(3, rows().size());
+	}
 }

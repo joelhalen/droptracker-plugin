@@ -3,7 +3,7 @@ package io.droptracker.ui.pages;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
-import java.util.function.Consumer;
+import java.util.function.*;
 
 import javax.swing.*;
 import javax.swing.Timer;
@@ -29,6 +29,8 @@ import net.runelite.client.ui.PluginPanel;
  */
 @RequiredArgsConstructor
 public class ExtrasPanel {
+    private static final String STOP = "Stop recording";
+
     private final DropTrackerConfig config;
     private final Client client;
     private final DeathMessageApi deathMessageApi;
@@ -56,9 +58,14 @@ public class ExtrasPanel {
             this::privacy));
         if (replayRecorder.isAvailable()) {
             page.add(DropTrackerTheme.gap(8));
-            page.add(card("Video clips", "Short 3D replays of your drops, personal bests and other moments. Turn on Capture "
+            JComponent clips = card("Video clips", "Short 3D replays of your drops, personal bests and other moments. Turn on Capture "
                 + "video clips in the plugin settings (Screenshots), then choose here how long they are and what to clip.",
-                "Clip settings", this::clipSettings, "Clip now", this::clip));
+                "Clip settings", this::clipSettings);
+            clips.add(DropTrackerTheme.gap(4));
+            clips.add(action(clips, "Video clips", "Clip now", this::clip));
+            clips.add(DropTrackerTheme.gap(4));
+            clips.add(action(clips, "Video clips", "Start recording", this::record));
+            page.add(clips);
         }
         // Spare height collects below the cards instead of inside them.
         page.add(Box.createVerticalGlue());
@@ -129,6 +136,9 @@ public class ExtrasPanel {
         form.add(after);
         form.add(new JLabel("Drops worth at least (gp)"));
         form.add(value);
+        JCheckBox whole = new JCheckBox("Up to " + ReplayRecorder.MAX_LONG / 60 + " minutes", config.videoWholeKill());
+        form.add(new JLabel("Personal bests: the whole kill"));
+        form.add(whole);
         form.add(new JLabel("Clip these:"));
         form.add(new JLabel());
         List<String> chosen = ReplayRecorder.chosen(config);
@@ -152,6 +162,7 @@ public class ExtrasPanel {
         save("videoBefore", before.getValue());
         save("videoAfter", after.getValue());
         save("videoDropValue", value.getValue());
+        save("videoWholeKill", whole.isSelected());
         save("videoEvents", String.join(",", picked));
     }
 
@@ -167,11 +178,26 @@ public class ExtrasPanel {
         String idle = button.getText();
         button.setEnabled(false);
         button.setText("Recording...");
-        replayRecorder.clip((ok, message) -> {
+        replayRecorder.clip(sent(button, idle));
+    }
+
+    private void record(JButton button) {
+        if (button.getText().equals(STOP)) {
+            button.setEnabled(false);
+            replayRecorder.stop();
+        } else {
+            String idle = button.getText();
+            button.setText(STOP);
+            replayRecorder.open(sent(button, idle));
+        }
+    }
+
+    private static BiConsumer<Boolean, String> sent(JButton button, String idle) {
+        return (ok, message) -> {
             button.setText(idle);
             button.setEnabled(true);
             JOptionPane.showMessageDialog(button, message(message), "Video clips", JOptionPane.INFORMATION_MESSAGE);
-        });
+        };
     }
 
     /** Sends the character as it looks now; the button narrates, then resets. */
@@ -202,13 +228,6 @@ public class ExtrasPanel {
         card.add(DropTrackerTheme.gap(8));
         card.add(action(card, title, button, action));
         return DropTrackerTheme.left(card);
-    }
-
-    private JComponent card(String title, String text, String button, Consumer<JButton> action, String second, Consumer<JButton> other) {
-        JComponent card = card(title, text, button, action);
-        card.add(DropTrackerTheme.gap(4));
-        card.add(action(card, title, second, other));
-        return card;
     }
 
     private JComponent action(JComponent card, String title, String button, Consumer<JButton> action) {

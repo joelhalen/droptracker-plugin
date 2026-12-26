@@ -130,7 +130,8 @@ public class ConfigSnapshotHandler extends BaseEventHandler {
         setting("Hidden", "pollUpdates", DropTrackerConfig::pollUpdates),
         setting("Hidden", "videoBefore", DropTrackerConfig::videoBefore),
         setting("Hidden", "videoAfter", DropTrackerConfig::videoAfter),
-        setting("Hidden", "videoDropValue", DropTrackerConfig::videoDropValue)
+        setting("Hidden", "videoDropValue", DropTrackerConfig::videoDropValue),
+        setting("Hidden", "videoWholeKill", DropTrackerConfig::videoWholeKill)
     );
 
     @Inject

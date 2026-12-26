@@ -13,6 +13,8 @@ public enum SubmissionType {
     ADVENTURE_LOG("Adventure Log", "LOG"),
     PET("Pet", "PET"),
     DEATH("Death", "SUB"),
+    /** Only ever clipped, never submitted. */
+    PVP_KILL("PvP Kill", "PVP"),
     DIARY("Achievement Diary", "SUB"),
     SLAYER_TASK("Slayer Task", "SLAY"),
     CLAN_BROADCAST,

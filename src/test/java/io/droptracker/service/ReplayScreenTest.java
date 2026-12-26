@@ -2,6 +2,7 @@ package io.droptracker.service;
 
 import static org.junit.Assert.*;
 
+import io.droptracker.models.PrivacyMode;
 import java.util.*;
 import java.util.stream.*;
 import net.runelite.api.*;
@@ -14,6 +15,7 @@ import org.junit.Test;
 /** What may and may not leave the player's screen. */
 public class ReplayScreenTest {
 	private final Map<String, Object> client = new HashMap<>();
+	private PrivacyMode mode = PrivacyMode.NONE;
 	private final ReplayScreen screen = new ReplayScreen(ReplayCaptureTest.fake(Client.class, client));
 
 	private static Widget widget(int group, int type, Map<String, Object> more) {
@@ -26,7 +28,7 @@ public class ReplayScreenTest {
 	private List<String> show(int group, String... texts) {
 		Widget[] lines = Arrays.stream(texts).map(t -> widget(group, WidgetType.TEXT, Map.of("getText", t))).toArray(Widget[]::new);
 		client.put("getWidgetRoots", new Widget[] {widget(group, WidgetType.LAYER, Map.of("getDynamicChildren", lines))});
-		return Arrays.stream(screen.capture()).map(p -> p.text).collect(Collectors.toList());
+		return Arrays.stream(screen.capture(mode)).map(p -> p.text).collect(Collectors.toList());
 	}
 
 	private void world() {
@@ -78,7 +80,7 @@ public class ReplayScreenTest {
 			ReplayCaptureTest.fake(MenuEntry.class, Map.of("getOption", "Message", "getTarget", "Alice", "getWidget", friend, "getType", MenuAction.CC_OP)),
 			ReplayCaptureTest.fake(MenuEntry.class, Map.of("getOption", "Follow", "getTarget", "Iron\u00a0Bob", "getType", MenuAction.PLAYER_THIRD_OPTION)),
 			ReplayCaptureTest.fake(MenuEntry.class, Map.of("getOption", "Attack", "getTarget", "Zulrah", "getType", MenuAction.NPC_SECOND_OPTION))})));
-		assertEquals("Attack Zulrah\nFollow Player\nMessage\nLookup", screen.capture()[0].text);
+		assertEquals("Attack Zulrah\nFollow Player\nMessage\nLookup", screen.capture(mode)[0].text);
 	}
 
 	@Test
@@ -96,9 +98,63 @@ public class ReplayScreenTest {
 		Widget scrolled = widget(InterfaceID.INVENTORY, WidgetType.GRAPHIC, Map.of("getCanvasLocation", new Point(10, 400)));
 		client.put("getWidgetRoots", new Widget[] {widget(InterfaceID.INVENTORY, WidgetType.LAYER, Map.of("getStaticChildren",
 			new Widget[] {item, gone, scrolled}))});
-		ReplayScreen.Part[] parts = screen.capture();
+		ReplayScreen.Part[] parts = screen.capture(mode);
 		assertEquals(1, parts.length);
 		assertEquals(4151, parts[0].v[10]);
-		assertSame("an unchanged part is the same object", parts[0], screen.capture()[0]);
+		assertSame("an unchanged part is the same object", parts[0], screen.capture(mode)[0]);
+	}
+
+	private String own(int id, String text) {
+		client.put("getWidgetRoots", new Widget[] {widget(0, WidgetType.TEXT, Map.of("getId", id, "getText", text))});
+		ReplayScreen.Part[] parts = screen.capture(mode);
+		return parts.length == 0 ? "hidden" : parts[0].own;
+	}
+
+	/** The only place other people's words may go, and never what is being typed. */
+	@Test
+	public void keepsWordsApartForTheOwnClan() {
+		world();
+		assertEquals("Iron Bob: hi", own(InterfaceID.Chatbox.LINE0, "Iron Bob: hi"));
+		assertEquals("From Iron Bob: 99", own(InterfaceID.PmChat.PM1, "From Iron Bob: 99"));
+		assertEquals("Iron Bob, level 90", own(InterfaceID.HPBAR_HUD << 16, "Iron Bob, level 90"));
+		assertNull("the same for everyone", own(InterfaceID.STATS << 16, "99"));
+		assertNull("chat input", own(InterfaceID.Chatbox.INPUT, "Me: hunter2*"));
+		assertNull("an amount or a name asked for", own(InterfaceID.Chatbox.MES_TEXT2, "hunter2*"));
+		assertNull("the bank's search", own(InterfaceID.BANKMAIN << 16, "Showing items: hunter2"));
+	}
+
+	@Test
+	public void hidesWhatScreenshotsHide() {
+		world();
+		int[] ids = {InterfaceID.PmChat.CONTAINER, InterfaceID.Chatbox.CHATDISPLAY, InterfaceID.Chatbox.UNIVERSE};
+		for (PrivacyMode m : PrivacyMode.values()) {
+			mode = m;
+			StringBuilder seen = new StringBuilder();
+			for (int id : ids) {
+				seen.append("hidden".equals(own(id, "words")) ? 0 : 1);
+			}
+			// The stand-in client has one answer for every widget, so split chat reads as on.
+			client.put("getWidget", widget(0, WidgetType.LAYER, Map.of("isHidden", true)));
+			assertEquals(m.name(), m == PrivacyMode.NONE ? "111" : m == PrivacyMode.HIDE_DMS ? "011"
+				: m == PrivacyMode.HIDE_MESSAGES_AND_DMS ? "001" : "000", seen.toString());
+		}
+		mode = PrivacyMode.HIDE_DMS;
+		client.remove("getWidget");
+		assertEquals("with split chat off, private messages are in the transcript", "hidden", own(InterfaceID.Chatbox.CHATDISPLAY, "words"));
+	}
+
+	/** A player who was killed is gone while the message about it still shows. */
+	@Test
+	public void aNameTheGameMentionedStaysHidden() {
+		world();
+		show(InterfaceID.STATS);
+		ChatMessage kill = new ChatMessage();
+		kill.setType(ChatMessageType.GAMEMESSAGE);
+		kill.setMessage("You have defeated Iron\u00a0Bob!");
+		screen.heard(kill);
+		Player self = (Player) client.get("getLocalPlayer");
+		client.put("getLocalPlayer", ReplayCaptureTest.fake(Player.class, Map.of("getName", "Me", "getWorldView",
+			ReplayCaptureTest.fake(WorldView.class, Map.of("players", ReplayCaptureTest.indexed(self))))));
+		assertEquals(List.of("You have defeated Player!"), show(InterfaceID.CHATBOX, "You have defeated Iron Bob!"));
 	}
 }
