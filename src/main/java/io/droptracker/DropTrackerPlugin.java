@@ -211,7 +211,7 @@ public class DropTrackerPlugin extends Plugin {
 	@Inject
 	private ClientThread clientThread;
 
-	public String pluginVersion = "6.1.42";
+	public String pluginVersion = "6.1.43";
 	// Add a new flag to track when we need to update on next available tick
 	private boolean needsPanelUpdateOnLogin = false;
 
@@ -402,6 +402,18 @@ public class DropTrackerPlugin extends Plugin {
 	public void onConfigChanged(ConfigChanged configChanged) {
 		configSnapshotHandler.onConfigChanged(configChanged.getGroup(), configChanged.getKey());
 		if (configChanged.getGroup().equalsIgnoreCase(DropTrackerConfig.GROUP)) {
+			replayRecorder.refresh();
+			if (configChanged.getKey().equals("videoCapture") && config.videoCapture()) {
+				String info = replayRecorder.turnedOn();
+				// Waits for the login when it was turned on at the login screen.
+				clientThread.invokeLater(() -> {
+					if (client.getGameState() != GameState.LOGGED_IN) {
+						return !config.videoCapture();
+					}
+					chatMessageUtil.sendChatMessage(info);
+					return true;
+				});
+			}
 			if (configChanged.getKey().equals("useApi")) {
 				// Recreate the side panel which will reset the callback
 				if (panel != null) {
@@ -444,6 +456,11 @@ public class DropTrackerPlugin extends Plugin {
 				}
 			}
 		}
+	}
+
+	@Subscribe
+	public void onProfileChanged(net.runelite.client.events.ProfileChanged event) {
+		replayRecorder.refresh();
 	}
 
 	@Subscribe

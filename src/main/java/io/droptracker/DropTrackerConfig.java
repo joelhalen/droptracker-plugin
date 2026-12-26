@@ -306,6 +306,46 @@ public interface DropTrackerConfig extends Config {
         return true;
     }
 
+    @ConfigItem(
+        keyName = "videoCapture",
+        name = "Capture video clips",
+        description = "<html>Save a short 3D replay of your drops, personal bests and other moments.<br />"
+            + "Choose the length and which moments in the side panel, under Extras. Needs Use API.</html>",
+        position = 9,
+        section = screenshotSection,
+        warning = "<html><b>What a clip sends to the DropTracker</b><br>"
+            + "While this is on, the last few seconds of your game are kept in memory. When something<br>"
+            + "you chose happens, they are uploaded with your name, game screen, camera, mouse, game<br>"
+            + "sounds and RuneLite markers, and nearby players' gear without their names.<br>"
+            + "What you type, what players say and your bank PIN are left out.<br>"
+            + "The server can not be verified by the RuneLite developers. <b>Turn it on?</b></html>"
+    )
+    default boolean videoCapture() {
+        return false;
+    }
+
+    /* The clip options below are edited in the side panel (Extras). */
+    @ConfigItem(keyName = "videoBefore", name = "Seconds before", description = "", hidden = true)
+    default int videoBefore() {
+        return 15;
+    }
+
+    @ConfigItem(keyName = "videoAfter", name = "Seconds after", description = "", hidden = true)
+    default int videoAfter() {
+        return 5;
+    }
+
+    @ConfigItem(keyName = "videoDropValue", name = "Drops worth at least", description = "", hidden = true)
+    default int videoDropValue() {
+        return 1_000_000;
+    }
+
+    /** Names of the {@code SubmissionType}s to clip, separated by commas. */
+    @ConfigItem(keyName = "videoEvents", name = "Moments to clip", description = "", hidden = true)
+    default String videoEvents() {
+        return "DROP,KILL_TIME,COLLECTION_LOG,COMBAT_ACHIEVEMENT,PET,DEATH";
+    }
+
     // ==================== Events ====================
 
     @ConfigSection(

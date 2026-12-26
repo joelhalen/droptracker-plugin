@@ -100,6 +100,7 @@ public class ConfigSnapshotHandler extends BaseEventHandler {
         setting("Screenshots", "compressImages", DropTrackerConfig::compressImages),
         setting("Screenshots", "screenshotCompressionKb", DropTrackerConfig::imageCompressionThresholdKb),
         setting("Screenshots", "xpMilestoneScreenshots", DropTrackerConfig::xpMilestoneScreenshots),
+        setting("Screenshots", "videoCapture", DropTrackerConfig::videoCapture),
 
         setting("Events", "eventNotifications", DropTrackerConfig::eventNotifications),
         setting("Events", "eventDisplayMode", DropTrackerConfig::eventDisplayMode),
@@ -126,7 +127,10 @@ public class ConfigSnapshotHandler extends BaseEventHandler {
         setting("Hidden", "trackTrawling", DropTrackerConfig::trackTrawling),
         setting("Hidden", "sendLoadoutWithPbs", DropTrackerConfig::sendLoadoutWithPbs),
         setting("Hidden", "eventImportantPopupsOnly", DropTrackerConfig::eventImportantPopupsOnly),
-        setting("Hidden", "pollUpdates", DropTrackerConfig::pollUpdates)
+        setting("Hidden", "pollUpdates", DropTrackerConfig::pollUpdates),
+        setting("Hidden", "videoBefore", DropTrackerConfig::videoBefore),
+        setting("Hidden", "videoAfter", DropTrackerConfig::videoAfter),
+        setting("Hidden", "videoDropValue", DropTrackerConfig::videoDropValue)
     );
 
     @Inject

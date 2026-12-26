@@ -3,6 +3,8 @@ package io.droptracker.service;
 import static org.junit.Assert.*;
 
 import com.google.gson.Gson;
+import io.droptracker.DropTrackerConfig;
+import io.droptracker.models.submissions.SubmissionType;
 import java.io.*;
 import java.lang.reflect.Proxy;
 import java.nio.file.*;
@@ -85,7 +87,8 @@ public class ReplayCaptureTest {
 		clientA.put("getPreferences", fake(Preferences.class, Map.of("getSoundEffectVolume", 100, "getAreaSoundEffectVolume", 60)));
 
 		// The clock is real, so this is a short clip: the end is forced rather than waited for.
-		ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null);
+		ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null,
+			fake(DropTrackerConfig.class, Map.of("videoBefore", 15, "videoAfter", 5)), null);
 		for (int i = 0; i < 30; i++) {
 			selfA.put("getAnimationFrame", i % 8);
 			npcA.put("getLocalLocation", new LocalPoint((22 * 128) + 64 + i * 4, 20 * 128 + 64));
@@ -152,6 +155,21 @@ public class ReplayCaptureTest {
 		recorder.onClientTick(new ClientTick());
 		assertEquals("markers from before a teleport are still in the clip", Set.of(9776, 11318),
 			recorder.regions.values().stream().flatMap(r -> Arrays.stream(r).boxed()).collect(java.util.stream.Collectors.toSet()));
+
+		recorder.join(SubmissionType.DROP, "Drop: Vial", "g1");
+		assertEquals("nothing is clipped while clips are off", -1, recorder.export().get("pressed"));
+		recorder.recording = true;
+		recorder.join(SubmissionType.DROP, "Drop: Vial", "g1");
+		int pressed = (int) recorder.export().get("pressed"), ends = (int) recorder.export().get("after");
+		Thread.sleep(41);
+		recorder.onClientTick(new ClientTick());
+		recorder.join(SubmissionType.PET, "Pet: Smolcano", "g2");
+		assertEquals("a second moment joins the clip", pressed, recorder.export().get("pressed"));
+		assertTrue("and gets its own seconds after", (int) recorder.export().get("after") > ends);
+		List<?> moments = (List<?>) recorder.export().get("moments");
+		assertEquals(2, moments.size());
+		assertArrayEquals(new Object[] {"DROP", "Drop: Vial", "g1", 0}, (Object[]) moments.get(0));
+		assertTrue("only what was recorded is claimed", (int) recorder.export().get("before") < 5_000);
 
 		// Kept for feeding the converter by hand.
 		clip.put("pressed", rows.get(rows.size() - 1)[1]);

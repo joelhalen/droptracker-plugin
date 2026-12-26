@@ -11,12 +11,14 @@ import javax.swing.border.EmptyBorder;
 
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.DeathMessageApi;
+import io.droptracker.models.submissions.SubmissionType;
 import io.droptracker.service.PlayerModelService;
 import io.droptracker.service.ReplayRecorder;
 import io.droptracker.ui.DropTrackerTheme;
 import io.droptracker.ui.components.DeathMessageDialog;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.Client;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
 
@@ -32,14 +34,15 @@ public class ExtrasPanel {
     private final DeathMessageApi deathMessageApi;
     private final PlayerModelService playerModelService;
     private final ReplayRecorder replayRecorder;
+    private final ConfigManager configManager;
 
     public JPanel create() {
         JPanel page = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
         page.setBorder(new EmptyBorder(8, 0, 8, 0));
         page.add(DropTrackerTheme.left(DropTrackerTheme.label("Extras", FontManager.getRunescapeBoldFont(), DropTrackerTheme.GOLD)));
         page.add(DropTrackerTheme.gap(4));
-        page.add(wrapped("Set these up once. They're saved to your account on the DropTracker, not in your "
-            + "plugin settings, so they follow you to every clan.", 60));
+        page.add(wrapped("Set these up once. Your messages, character and privacy are saved to your account on "
+            + "the DropTracker, so they follow you to every clan.", 60));
         page.add(DropTrackerTheme.gap(10));
         page.add(card("Your messages", "What your clans' Discord says when you die, log a collection log slot, "
             + "get a drop or set a personal best. Add a few and one is picked at random.", "Edit messages",
@@ -53,12 +56,9 @@ public class ExtrasPanel {
             this::privacy));
         if (replayRecorder.isAvailable()) {
             page.add(DropTrackerTheme.gap(8));
-            page.add(card("Replay clip (test)", "Saves the last " + ReplayRecorder.BEFORE_MS / 1000 + " seconds and the next "
-                + ReplayRecorder.AFTER_MS / 1000 + " as a 3D replay, and sends it to the DropTracker team. It includes your name, screen, "
-                + "camera, mouse, game sounds and RuneLite tile, NPC and object markers with their labels, and nearby players' "
-                + "gear but not their names. What you type, what players "
-                + "say and your bank PIN are left out.", "Clip that",
-                this::clip));
+            page.add(card("Video clips", "Short 3D replays of your drops, personal bests and other moments. Turn on Capture "
+                + "video clips in the plugin settings (Screenshots), then choose here how long they are and what to clip.",
+                "Clip settings", this::clipSettings, "Clip now", this::clip));
         }
         // Spare height collects below the cards instead of inside them.
         page.add(Box.createVerticalGlue());
@@ -117,6 +117,52 @@ public class ExtrasPanel {
         return label;
     }
 
+    /** Length and moments of video clips. Saved with the plugin's settings. */
+    private void clipSettings(JButton button) {
+        JSpinner before = number(config.videoBefore(), 1, ReplayRecorder.MAX_BEFORE, 5);
+        JSpinner after = number(config.videoAfter(), 1, ReplayRecorder.MAX_AFTER, 1);
+        JSpinner value = number(config.videoDropValue(), 0, Integer.MAX_VALUE, 100_000);
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 4));
+        form.add(new JLabel("Seconds before"));
+        form.add(before);
+        form.add(new JLabel("Seconds after"));
+        form.add(after);
+        form.add(new JLabel("Drops worth at least (gp)"));
+        form.add(value);
+        form.add(new JLabel("Clip these:"));
+        form.add(new JLabel());
+        List<String> chosen = ReplayRecorder.chosen(config);
+        Map<SubmissionType, JCheckBox> boxes = new LinkedHashMap<>();
+        for (SubmissionType type : ReplayRecorder.MOMENTS) {
+            JCheckBox box = new JCheckBox(type == SubmissionType.LEVEL_UP ? "Level ups (from " + config.minLevelToScreenshot() + ")"
+                : type.label, chosen.contains(type.name()));
+            boxes.put(type, box);
+            form.add(box);
+        }
+        if (JOptionPane.showConfirmDialog(button, form, "Video clips", JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        List<String> picked = new ArrayList<>();
+        boxes.forEach((type, box) -> {
+            if (box.isSelected()) {
+                picked.add(type.name());
+            }
+        });
+        save("videoBefore", before.getValue());
+        save("videoAfter", after.getValue());
+        save("videoDropValue", value.getValue());
+        save("videoEvents", String.join(",", picked));
+    }
+
+    private void save(String key, Object value) {
+        configManager.setConfiguration(DropTrackerConfig.GROUP, key, value.toString());
+    }
+
+    private static JSpinner number(int value, int min, int max, int step) {
+        return new JSpinner(new SpinnerNumberModel(Math.max(min, Math.min(max, value)), min, max, step));
+    }
+
     private void clip(JButton button) {
         String idle = button.getText();
         button.setEnabled(false);
@@ -124,7 +170,7 @@ public class ExtrasPanel {
         replayRecorder.clip((ok, message) -> {
             button.setText(idle);
             button.setEnabled(true);
-            JOptionPane.showMessageDialog(button, message(message), "Replay clip", JOptionPane.INFORMATION_MESSAGE);
+            JOptionPane.showMessageDialog(button, message(message), "Video clips", JOptionPane.INFORMATION_MESSAGE);
         });
     }
 
@@ -154,6 +200,18 @@ public class ExtrasPanel {
         card.add(DropTrackerTheme.left(DropTrackerTheme.label(title, FontManager.getRunescapeFont(), DropTrackerTheme.TEXT)));
         card.add(wrapped(text, 80));
         card.add(DropTrackerTheme.gap(8));
+        card.add(action(card, title, button, action));
+        return DropTrackerTheme.left(card);
+    }
+
+    private JComponent card(String title, String text, String button, Consumer<JButton> action, String second, Consumer<JButton> other) {
+        JComponent card = card(title, text, button, action);
+        card.add(DropTrackerTheme.gap(4));
+        card.add(action(card, title, second, other));
+        return card;
+    }
+
+    private JComponent action(JComponent card, String title, String button, Consumer<JButton> action) {
         JButton open = DropTrackerTheme.button(button);
         open.addActionListener(e -> {
             String name = config.lastAccountName();
@@ -165,8 +223,7 @@ public class ExtrasPanel {
             action.accept(open);
         });
         open.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
-        card.add(DropTrackerTheme.left(open));
-        return DropTrackerTheme.left(card);
+        return DropTrackerTheme.left(open);
     }
 
     /**

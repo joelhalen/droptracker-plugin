@@ -1,7 +1,11 @@
 package io.droptracker.service;
 
 import com.google.gson.Gson;
+import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.DropTrackerUrls;
+import io.droptracker.models.CustomWebhookBody;
+import io.droptracker.models.submissions.SubmissionType;
+import io.droptracker.util.ChatMessageUtil;
 import java.io.*;
 import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
@@ -22,10 +26,12 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.*;
 import okhttp3.*;
+import org.apache.commons.lang3.math.NumberUtils;
 
 /**
- * Test build only: keeps the last seconds of what the client drew around the
- * player, and sends them when the player presses the button in Extras.
+ * Test build only: while "Capture video clips" is on, keeps the last seconds of
+ * what the client drew around the player, and sends them when something the
+ * player chose happens or they press the button in Extras.
  *
  * <p>Inert unless the jar carries a replay key ({@link #KEY_FILE}, never in
  * git): without one nothing is registered, recorded or shown.
@@ -40,8 +46,14 @@ import okhttp3.*;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class ReplayRecorder {
 	static final String KEY_FILE = "/io/droptracker/replay-key.txt";
-	public static final int BEFORE_MS = 25_000;
-	public static final int AFTER_MS = 5_000;
+	/** The most seconds a clip may hold before and after its moment. The converter has the same limits. */
+	public static final int MAX_BEFORE = 45, MAX_AFTER = 15;
+	/** What can be clipped, in the order Extras lists it. */
+	public static final List<SubmissionType> MOMENTS = List.of(SubmissionType.DROP, SubmissionType.KILL_TIME, SubmissionType.COLLECTION_LOG,
+		SubmissionType.COMBAT_ACHIEVEMENT, SubmissionType.PET, SubmissionType.DEATH, SubmissionType.LEVEL_UP,
+		SubmissionType.EXPERIENCE_MILESTONE, SubmissionType.QUEST_COMPLETION, SubmissionType.DIARY, SubmissionType.SLAYER_TASK);
+	/** The fields that say what a moment was. Never a death's source: that can be another player. */
+	private static final List<String> NAMES = List.of("item", "pet_name", "task", "quest_name", "diary_name");
 	private static final int SELF_MS = 40;
 	private static final int CROWD_MS = 100;
 	/** Tiles around the player: actors, then scenery and projectiles. */
@@ -68,6 +80,8 @@ public class ReplayRecorder {
 	private final OkHttpClient http;
 	private final Gson gson;
 	private final ReplayMarkers markers;
+	private final DropTrackerConfig config;
+	private final ChatMessageUtil chat;
 
 	/** {@code v} is [type, time, ...]; {@code look} is set for players. */
 	@RequiredArgsConstructor
@@ -79,6 +93,10 @@ public class ReplayRecorder {
 	}
 
 	private String key;
+	boolean recording;
+	/** Milliseconds kept before a moment, and recorded after it. */
+	int before = 15_000;
+	private int after;
 	private final Deque<Row> rows = new ArrayDeque<>();
 	/** State older than the buffer that still applies: the scene, and what changed in it. */
 	private final Map<String, Row> base = new LinkedHashMap<>();
@@ -100,7 +118,9 @@ public class ReplayRecorder {
 	private ReplayScreen screen;
 	private ReplayScreen.Part[] lastParts;
 
-	private int pressedAt = -1;
+	private int pressedAt = -1, endsAt;
+	/** What this clip shows: type, name, submission id, and milliseconds after the clip's moment. */
+	private final List<Object[]> moments = new ArrayList<>();
 	private String name;
 	private BiConsumer<Boolean, String> done;
 
@@ -117,15 +137,93 @@ public class ReplayRecorder {
 		}
 		if (key != null) {
 			screen = new ReplayScreen(client);
-			eventBus.register(this);
+		}
+		refresh();
+	}
+
+	/** Follows the settings: nothing is recorded while clips are off. */
+	public synchronized void refresh() {
+		if (key != null) {
+			record(config.videoCapture() && config.useApi());
 		}
 	}
 
-	public void shutDown() {
-		if (key != null) {
+	private void record(boolean on) {
+		if (on == recording) {
+			return;
+		}
+		recording = on;
+		if (on) {
+			eventBus.register(this);
+		} else {
 			eventBus.unregister(this);
 			clientThread.invoke(this::clear);
 		}
+	}
+
+	/** What to tell a player who just turned clips on. */
+	public String turnedOn() {
+		return key == null ? "Video clips aren't available in this version of the plugin yet."
+			: !config.useApi() ? "Video clips need the DropTracker API. Turn on Use API under Advanced in the plugin settings."
+			: "Video clips are on. Choose their length and which moments to clip in the DropTracker side panel, under Extras."
+				+ (config.showSidePanel() ? "" : " The side panel is hidden: turn it on under Advanced.");
+	}
+
+	public static List<String> chosen(DropTrackerConfig config) {
+		return Arrays.asList(config.videoEvents().split(","));
+	}
+
+	/** Something happened that is being submitted; clips it if the player wants that. */
+	void moment(SubmissionType type, CustomWebhookBody webhook, long value) {
+		if (!recording || !chosen(config).contains(type.name()) || type == SubmissionType.DROP && value < config.videoDropValue()) {
+			return;
+		}
+		String[] about = about(type, webhook);
+		clientThread.invoke(() -> join(type, about[0], about[1]));
+	}
+
+	/** Adds a moment to the clip being recorded, or starts one with it. */
+	void join(SubmissionType type, String what, String id) {
+		if (pressedAt < 0 && !start((ok, message) -> {
+			if (!ok || config.receiveInGameMessages()) {
+				chat.sendChatMessage(ok ? "Clip saved (" + what + ")." : "Your clip was not saved (" + what + "). " + message);
+			}
+		})) {
+			return;
+		}
+		moments.add(new Object[] {type.name(), what, id, now - pressedAt});
+		// A drop and its collection log slot share a clip, and each gets its seconds after.
+		endsAt = Math.max(endsAt, Math.min(now + after, pressedAt + MAX_AFTER * 1000));
+	}
+
+	/** What a moment is called, and its submission id. */
+	static String[] about(SubmissionType type, CustomWebhookBody webhook) {
+		String title = "", guid = "";
+		long best = -1;
+		for (CustomWebhookBody.Embed embed : webhook.getEmbeds()) {
+			String shown = "", id = "";
+			long worth = 1;
+			for (CustomWebhookBody.Field field : embed.getFields()) {
+				if (NAMES.contains(field.getName())) {
+					shown = field.getValue();
+				} else if ("guid".equals(field.getName())) {
+					id = field.getValue();
+				} else if (type == SubmissionType.DROP && List.of("value", "quantity").contains(field.getName())) {
+					worth *= Math.max(1, NumberUtils.toLong(field.getValue()));
+				}
+			}
+			// A kill's loot arrives together: name the clip after the best of it.
+			if (worth > best) {
+				best = worth;
+				title = shown;
+				guid = id;
+			}
+		}
+		return new String[] {title.isEmpty() ? type.label : type.label + ": " + title, guid};
+	}
+
+	public synchronized void shutDown() {
+		record(false);
 	}
 
 	private void clear() {
@@ -142,23 +240,39 @@ public class ReplayRecorder {
 		if (screen != null) {
 			screen.clear();
 		}
-		pressedAt = -1;
+		if (pressedAt >= 0) {
+			pressedAt = -1;
+			finish(done, false, "Recording was stopped.");
+		}
 	}
 
-	/** Keeps recording for {@link #AFTER_MS}, then sends. The callback runs on the EDT. */
+	/** Records the seconds after too, then sends. The callback runs on the EDT. */
 	public void clip(BiConsumer<Boolean, String> callback) {
 		clientThread.invoke(() -> {
-			Player self = client.getLocalPlayer();
-			if (pressedAt >= 0 || rows.isEmpty() || self == null || client.getGameState() != GameState.LOGGED_IN) {
-				finish(callback, false, pressedAt >= 0 ? "Already recording a clip" : "Log in first");
-				return;
+			if (pressedAt >= 0 || !start(callback)) {
+				finish(callback, false, pressedAt >= 0 ? "Already recording a clip."
+					: recording ? "Log in first." : "Turn on Capture video clips first, under Screenshots in the plugin settings.");
 			}
-			seen.clear();
-			column = 0;
-			pressedAt = now;
-			name = self.getName();
-			done = callback;
 		});
+	}
+
+	private boolean start(BiConsumer<Boolean, String> callback) {
+		Player self = client.getLocalPlayer();
+		if (!recording || rows.isEmpty() || self == null || client.getGameState() != GameState.LOGGED_IN) {
+			return false;
+		}
+		seen.clear();
+		column = 0;
+		pressedAt = now;
+		endsAt = now + after;
+		moments.clear();
+		name = self.getName();
+		done = callback;
+		return true;
+	}
+
+	private static int millis(int seconds, int max) {
+		return Math.max(1, Math.min(max, seconds)) * 1000;
 	}
 
 	private static void finish(BiConsumer<Boolean, String> callback, boolean ok, String message) {
@@ -180,7 +294,7 @@ public class ReplayRecorder {
 
 	private void tick() {
 		now = (int) (System.nanoTime() / 1_000_000L & Integer.MAX_VALUE);
-		if (pressedAt >= 0 && now - pressedAt >= AFTER_MS) {
+		if (pressedAt >= 0 && now >= endsAt) {
 			send();
 		}
 		if (markers != null) {
@@ -199,6 +313,10 @@ public class ReplayRecorder {
 		boolean crowd = now >= nextCrowd || nextCrowd - now > CROWD_MS;
 		if (crowd) {
 			nextCrowd = now + CROWD_MS;
+			if (pressedAt < 0 && config != null) {
+				before = millis(config.videoBefore(), MAX_BEFORE);
+				after = millis(config.videoAfter(), MAX_AFTER);
+			}
 		}
 		if (crowd && screen != null) {
 			ReplayScreen.Part[] parts = screen.capture();
@@ -702,7 +820,7 @@ public class ReplayRecorder {
 
 	private void add(Row row) {
 		rows.addLast(row);
-		int start = (pressedAt >= 0 ? pressedAt : row.v[1]) - BEFORE_MS;
+		int start = (pressedAt >= 0 ? pressedAt : row.v[1]) - before;
 		while (rows.peekFirst().v[1] < start || rows.size() > MAX_ROWS) {
 			retire(rows.removeFirst());
 		}
@@ -766,9 +884,13 @@ public class ReplayRecorder {
 		Map<String, Object> clip = new LinkedHashMap<>();
 		clip.put("v", 1);
 		clip.put("name", name);
+		clip.put("moments", new ArrayList<>(moments));
 		clip.put("revision", client.getRevision());
 		clip.put("world", client.getWorld());
 		clip.put("pressed", pressedAt);
+		// Less than asked for when recording started only just before.
+		clip.put("before", Math.max(0, pressedAt - rows.peekFirst().v[1]));
+		clip.put("after", endsAt - pressedAt);
 		clip.put("looks", outfits);
 		clip.put("rows", out);
 		List<int[]> values = new ArrayList<>();
@@ -819,8 +941,8 @@ public class ReplayRecorder {
 				try (Response response = http.newCall(request).execute()) {
 					finish(callback, response.isSuccessful(), response.isSuccessful()
 						? "Sent (" + bytes.size() / 1024 + " KB). Thank you! The DropTracker team can watch it in a moment."
-						: response.code() == 429 ? "A few clips are still waiting. Try again in a minute."
-						: "The server refused the clip (" + response.code() + ")");
+						: response.code() == 429 ? "Too many clips are waiting on the server."
+						: "The server refused it (" + response.code() + ").");
 				}
 			} catch (Exception e) {
 				log.debug("Replay upload failed", e);

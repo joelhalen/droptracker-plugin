@@ -34,7 +34,9 @@ public class DropTrackerConfigKeyNamesTest {
         // Screenshots
         "screenshots", "screenshotValue", "screenshotUntradeables",
         "minLevelToScreenshot", "privacyMode", "compressImages",
-        "screenshotCompressionKb", "xpMilestoneScreenshots",
+        "screenshotCompressionKb", "xpMilestoneScreenshots", "videoCapture",
+        // Set in the side panel (Extras)
+        "videoBefore", "videoAfter", "videoDropValue", "videoEvents",
         // Events
         "eventNotifications", "eventDisplayMode", "eventTaskProgressNotifications",
         "eventHudDetail", "eventTeamIndicators", "eventTeamIndicatorColorNames",

@@ -43,6 +43,7 @@ public class SubmissionManager {
     private final UrlManager urlManager;
     private final ScreenshotPrivacyService screenshotPrivacy;
     private final NearbyPlayerTracker nearbyPlayerTracker;
+    private final ReplayRecorder replayRecorder;
 
     /** Thread-safe list of submissions the player has received which qualified for notifications */
     @Getter
@@ -170,6 +171,10 @@ public class SubmissionManager {
                 break;
         }
 
+        if (type != SubmissionType.LEVEL_UP || maxNewLevelIn(webhook) >= config.minLevelToScreenshot()) {
+            replayRecorder.moment(type, webhook, 0);
+        }
+
         // Create ValidSubmission if the event qualifies for any group
         ValidSubmission submission = createSubmissionIfQualified(webhook, type, requiredScreenshot, 0, 0);
         debugLogEventFlow("qualification", type, "screenshot=" + requiredScreenshot);
@@ -238,6 +243,8 @@ public class SubmissionManager {
         debugLogEventFlow("received", SubmissionType.DROP, "total=" + totalValue + ", single=" + singleValue
                 + ", modified=" + valueModified + ", screenshot=" + requiredScreenshot
                 + ", threshold=" + config.screenshotValue() + ", privacy=" + config.privacyMode());
+
+        replayRecorder.moment(SubmissionType.DROP, customWebhookBody, totalValue);
 
         // Create ValidSubmission if the drop qualifies for any group
         ValidSubmission submission = createSubmissionIfQualified(customWebhookBody, SubmissionType.DROP, requiredScreenshot, totalValue, singleValue);

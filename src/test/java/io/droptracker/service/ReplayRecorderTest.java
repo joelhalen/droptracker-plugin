@@ -2,6 +2,8 @@ package io.droptracker.service;
 
 import static org.junit.Assert.*;
 
+import io.droptracker.models.CustomWebhookBody;
+import io.droptracker.models.submissions.SubmissionType;
 import java.lang.reflect.Proxy;
 import java.util.*;
 import net.runelite.api.Client;
@@ -10,7 +12,7 @@ import org.junit.Test;
 public class ReplayRecorderTest {
 	private final Client client = (Client) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {Client.class},
 		(proxy, method, args) -> method.getReturnType() == int.class ? 243 : null);
-	private final ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null);
+	private final ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null, null, null);
 
 	private static int[] at(int type, int time, int... rest) {
 		int[] v = new int[rest.length + 2];
@@ -42,12 +44,12 @@ public class ReplayRecorderTest {
 		recorder.add(at(ReplayRecorder.ITEM, 7, 3201, 3201, 0, 526, 1), null);
 		recorder.add(at(ReplayRecorder.ITEM, 8, 3201, 3201, 0, 526, 0), null);
 		recorder.add(at(ReplayRecorder.SELF, 9), new int[] {1});
-		recorder.add(at(ReplayRecorder.SELF, ReplayRecorder.BEFORE_MS + 100), new int[] {1});
+		recorder.add(at(ReplayRecorder.SELF, 15_000 + 100), new int[] {1});
 		List<int[]> rows = rows();
 		assertEquals("scene, the object's latest state, the recent sample", 3, rows.size());
 		assertEquals(ReplayRecorder.SCENE, rows.get(0)[0]);
 		assertEquals(-1, rows.get(1)[8]);
-		assertEquals(ReplayRecorder.BEFORE_MS + 100, rows.get(2)[1]);
+		assertEquals(15_000 + 100, rows.get(2)[1]);
 	}
 
 	@Test
@@ -55,7 +57,7 @@ public class ReplayRecorderTest {
 		recorder.add(at(ReplayRecorder.SCENE, 0, 1, 3200, 3200, 0, 0), null);
 		recorder.add(at(ReplayRecorder.ITEM, 1, 3201, 3201, 0, 526, 1), null);
 		recorder.add(at(ReplayRecorder.SCENE, 2, 2, 3300, 3300, 0, 0), null);
-		recorder.add(at(ReplayRecorder.SELF, ReplayRecorder.BEFORE_MS + 100), null);
+		recorder.add(at(ReplayRecorder.SELF, 15_000 + 100), null);
 		List<int[]> rows = rows();
 		assertEquals(2, rows.size());
 		assertEquals(3300, rows.get(0)[3]);
@@ -71,5 +73,30 @@ public class ReplayRecorderTest {
 		assertEquals(1, rows.get(1)[2]);
 		assertEquals(0, rows.get(2)[2]);
 		assertEquals(2, ((List<?>) recorder.export().get("looks")).size());
+	}
+
+	@Test
+	public void aClipIsNamedAfterTheBestDrop() {
+		CustomWebhookBody body = new CustomWebhookBody();
+		for (String[] drop : new String[][] {{"Bones", "80", "1", "a"}, {"Coins", "1", "9000", "b"}, {"Rune arrow", "60", "100", "c"}}) {
+			CustomWebhookBody.Embed embed = new CustomWebhookBody.Embed();
+			embed.addField("guid", drop[3], true);
+			embed.addField("item", drop[0], true);
+			embed.addField("value", drop[1], true);
+			embed.addField("quantity", drop[2], true);
+			embed.addField("source", "Goblin", true);
+			body.getEmbeds().add(embed);
+		}
+		assertArrayEquals(new String[] {"Drop: Coins", "b"}, ReplayRecorder.about(SubmissionType.DROP, body));
+	}
+
+	@Test
+	public void aKillersNameIsNeverUsed() {
+		CustomWebhookBody body = new CustomWebhookBody();
+		CustomWebhookBody.Embed embed = new CustomWebhookBody.Embed();
+		embed.addField("guid", "g", true);
+		embed.addField("source", "Some player", true);
+		body.getEmbeds().add(embed);
+		assertArrayEquals(new String[] {"Death", "g"}, ReplayRecorder.about(SubmissionType.DEATH, body));
 	}
 }
