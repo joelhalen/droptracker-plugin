@@ -12,19 +12,34 @@ Track your drops, compete in leaderboards, and share achievements with your clan
 ![image](https://i.imgur.com/4AcNxp8.png)
 
 
-## Features
+## What we offer
 ### RuneLite plugin:
-**Tracked events:**
-- **Loot** (non-PvP sources)
-- **Collection log** slot unlocks
-- **Combat achievements**
-- **Personal bests** (PBs)
-- **Quest completions**
-- **Pets**
-- **Experience / level-ups**
-- **Deaths**
-- **Slayer Tasks**
-- **Achievement Diaries**
+  **Tracked events:**
+  - **Sync clan chat with Discord**
+  - **Loot** (non-PvP sources)
+  - **Collection log** slot unlocks
+  - **Combat achievements**
+  - **Personal bests** (PBs)
+  - **Quest completions**
+  - **Pets**
+  - **Experience / level-ups**
+  - **Deaths**
+  - **Slayer Tasks**
+  - **Achievement Diaries**
+### Discord Bot / Website
+  **Features**:
+  - **Automatic** event management
+  - **Sync Discord roles** to your clan members
+  - **Clan Coffer** tracking + a dedicated **Clan Bank**
+  - **Monthly Recaps** + **Annual Wrapped**
+  - **Hall of Fame** - a leaderboard of your group's best-ranking personal bests
+  - **Audit Logs** - see who changed what in your group + event(s), and when.
+  - **Clan Log** - track what items your clan has ever received towards a shared [Clan Log](https://www.droptracker.io/groups/pegasus-pvm/log)
+  - **Configurable Points** - award points to your members
+    - **Engagement rewards**: Award members for time spent in voice chat with others, and for general discord activity
+    - **Achievements**: Automatically award points based on achievements + drops your players receive, even optionally splitting them amongst participating members.
+    - **View Leaderboards**: Send an always-up-to-date message with a points leaderboard to your Discord, or view it any time on our site.
+  - 
 
 ![image](https://i.imgur.com/UIEN02S.png)
 
