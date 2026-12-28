@@ -64,7 +64,7 @@ public class SubmissionManager {
     @Setter
     private boolean updatesEnabled = true;
     @Inject
-    private ScheduledExecutorService executor;
+    ScheduledExecutorService executor;
 
     /** Total GP value of drops submitted this session */
     @Getter
@@ -78,6 +78,11 @@ public class SubmissionManager {
     private static final String PERSISTENCE_DIR = "droptracker";
     private static final String PERSISTENCE_FILE_PREFIX = "submissions_";
     private static final int MAX_PERSISTED_SUBMISSIONS = 50;
+
+    /** Whose submissions are listed, and whether the ones saved earlier have been
+     *  read back: until then a save would overwrite them. */
+    private volatile String listedAccount;
+    private volatile boolean savedOnesRead;
 
     /** Pending webhooks that arrived before group configs were loaded */
     private final List<PendingEvent> pendingEvents = new CopyOnWriteArrayList<>();
@@ -1049,46 +1054,6 @@ public class SubmissionManager {
     // ========== Persistence ==========
 
     /**
-     * Load persisted submissions from disk for the given account hash.
-     */
-    public void loadSubmissions(String accountHash) {
-        if (accountHash == null || accountHash.isEmpty() || "-1".equals(accountHash)) {
-            return;
-        }
-
-        Path filePath = getSubmissionFilePath(accountHash);
-        if (!Files.exists(filePath)) {
-            return;
-        }
-
-        executor.submit(() -> {
-            try {
-                String json = new String(Files.readAllBytes(filePath), StandardCharsets.UTF_8);
-                Type listType = new TypeToken<List<ValidSubmission>>() {}.getType();
-                List<ValidSubmission> loaded = gson.fromJson(json, listType);
-                if (loaded != null && !loaded.isEmpty()) {
-                    // Only load submissions that are still actionable (not yet processed, or recently processed)
-                    for (ValidSubmission s : loaded) {
-                        // Fix null status from old persistence format
-                        if (s.getStatus() == null) {
-                            s.markAsFailed("Unknown state after restart");
-                        }
-                        // Don't re-add if we already have it in memory (by UUID)
-                        if (s.getUuid() != null && findByUuid(s.getUuid()) != null) {
-                            continue;
-                        }
-                        validSubmissions.add(s);
-                    }
-                    debugLogEventFlow("persistence", null, "loaded " + loaded.size() + " for " + accountHash);
-                    notifyUpdateCallback();
-                }
-            } catch (Exception e) {
-                log.debug("Failed to load persisted submissions: {}", e.getMessage());
-            }
-        });
-    }
-
-    /**
      * Save current submissions to disk. This is debounced to avoid excessive I/O.
      */
     private void schedulePersistence() {
@@ -1104,21 +1069,22 @@ public class SubmissionManager {
     }
 
     private void persistSubmissions() {
-        String accountHash = client != null ? String.valueOf(client.getAccountHash()) : null;
-        if (accountHash == null || "-1".equals(accountHash)) {
-            return;
+        // In this order: a switch marks the new list as unread before it names the account.
+        String account = listedAccount;
+        if (savedOnesRead && account != null) {
+            writeSubmissions(account, new ArrayList<>(validSubmissions));
         }
+    }
 
+    private void writeSubmissions(String accountHash, List<ValidSubmission> submissions) {
         try {
             Path filePath = getSubmissionFilePath(accountHash);
             Files.createDirectories(filePath.getParent());
 
-            // Only persist submissions that have webhook data (can be retried) or are recent
             List<ValidSubmission> toSave = new ArrayList<>();
-            for (ValidSubmission s : validSubmissions) {
-                toSave.add(s);
-                if (toSave.size() >= MAX_PERSISTED_SUBMISSIONS) {
-                    break;
+            for (ValidSubmission s : submissions) {
+                if (toSave.size() < MAX_PERSISTED_SUBMISSIONS && !belongsToAnother(s, accountHash)) {
+                    toSave.add(s);
                 }
             }
 
@@ -1130,7 +1096,82 @@ public class SubmissionManager {
         }
     }
 
-    private Path getSubmissionFilePath(String accountHash) {
+    /**
+     * Makes the list that of the given account: saves and puts away the previous
+     * account's submissions, then reads this one's back from disk. Does nothing
+     * for the account already listed, so a relog or hop keeps the list as it is.
+     */
+    public void loadSubmissions(String accountHash) {
+        if (accountHash == null || accountHash.isEmpty() || "-1".equals(accountHash) || accountHash.equals(listedAccount)) {
+            return;
+        }
+
+        if (listedAccount != null) {
+            // Waiting for group configs, which are now this account's.
+            pendingEvents.clear();
+        }
+        String previous = savedOnesRead ? listedAccount : null;
+        List<ValidSubmission> theirs = new ArrayList<>(validSubmissions);
+        synchronized (validSubmissions) {
+            savedOnesRead = false;
+            listedAccount = accountHash;
+            // What this account got in the moment before this call stays.
+            validSubmissions.removeIf(s -> !accountHash.equals(s.getAccountHash()));
+        }
+        notifyUpdateCallback();
+
+        executor.submit(() -> {
+            if (previous != null) {
+                writeSubmissions(previous, theirs);
+            }
+            readSubmissions(accountHash);
+        });
+    }
+
+    private void readSubmissions(String accountHash) {
+        List<ValidSubmission> loaded = null;
+        try {
+            Path filePath = getSubmissionFilePath(accountHash);
+            if (Files.exists(filePath)) {
+                String json = new String(Files.readAllBytes(filePath), StandardCharsets.UTF_8);
+                Type listType = new TypeToken<List<ValidSubmission>>() {}.getType();
+                loaded = gson.fromJson(json, listType);
+            }
+        } catch (Exception e) {
+            log.debug("Failed to load persisted submissions: {}", e.getMessage());
+        }
+
+        synchronized (validSubmissions) {
+            if (!accountHash.equals(listedAccount)) {
+                return; // Switched again in the meantime.
+            }
+            List<ValidSubmission> kept = new ArrayList<>();
+            for (ValidSubmission s : loaded != null ? loaded : Collections.<ValidSubmission>emptyList()) {
+                // Older versions could save another account's submissions in this file.
+                if (s == null || belongsToAnother(s, accountHash) || findByUuid(s.getUuid()) != null) {
+                    continue;
+                }
+                // Fix null status from old persistence format
+                if (s.getStatus() == null) {
+                    s.markAsFailed("Unknown state after restart");
+                }
+                kept.add(s);
+            }
+            validSubmissions.addAll(0, kept);
+            savedOnesRead = true;
+        }
+        debugLogEventFlow("persistence", null, "listing " + validSubmissions.size() + " for " + accountHash);
+        submissionsChanged();
+    }
+
+    /** False when it is not known whose it is: older files can hold a player name in place of the hash. */
+    private static boolean belongsToAnother(ValidSubmission s, String accountHash) {
+        String owner = s.getAccountHash();
+        return owner != null && owner.matches("-?\\d+") && !owner.equals(accountHash);
+    }
+
+    @VisibleForTesting
+    Path getSubmissionFilePath(String accountHash) {
         return RuneLite.RUNELITE_DIR.toPath().resolve(PERSISTENCE_DIR).resolve(PERSISTENCE_FILE_PREFIX + accountHash + ".json");
     }
 
