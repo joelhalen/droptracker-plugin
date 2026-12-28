@@ -5,6 +5,7 @@
  */
 package io.droptracker.service;
 
+import static io.droptracker.models.submissions.SubmissionType.*;
 import lombok.Getter;
 
 import lombok.RequiredArgsConstructor;
@@ -289,7 +290,7 @@ public class ClanRelayService {
         if (!config.clanChatSync()) {
             return;
         }
-        PendingLine line = new PendingLine(SubmissionType.CLAN_BROADCAST, null, message);
+        PendingLine line = new PendingLine(CLAN_BROADCAST, null, message);
         // The game's own text, tags included: the server cleans it too, so a
         // Jagex markup change no longer needs a plugin release to be read.
         if (raw != null && !raw.equals(message)) {
@@ -344,7 +345,7 @@ public class ClanRelayService {
         if (!config.clanChatSync() || ChatMessageUtil.isDiscordBridgeSender(sender)) {
             return;
         }
-        PendingLine line = new PendingLine(SubmissionType.CLAN_CHAT, sender, message);
+        PendingLine line = new PendingLine(CLAN_CHAT, sender, message);
         line.accountType = accountTypeFromName(senderName);
         // A muted player's own line is printed only on their screen; the
         // server tells those apart by who else reports them.
@@ -399,7 +400,7 @@ public class ClanRelayService {
         if (currentClanName == null || line.message == null || line.message.trim().isEmpty()) {
             return;
         }
-        if (!clanOptedIn(line.type == SubmissionType.CLAN_CHAT)) {
+        if (!clanOptedIn(line.type == CLAN_CHAT)) {
             return;
         }
         if (queue.size() >= MAX_QUEUED_LINES) {
@@ -434,8 +435,8 @@ public class ClanRelayService {
             }
             // One webhook per submission type so SubmissionManager's per-type
             // dispatch stays uniform; a mixed 2s window is two payloads.
-            sendBatch(lines, SubmissionType.CLAN_BROADCAST);
-            sendBatch(lines, SubmissionType.CLAN_CHAT);
+            sendBatch(lines, CLAN_BROADCAST);
+            sendBatch(lines, CLAN_CHAT);
         } catch (Exception e) {
             log.debug("Clan relay flush failed: {}", e.getMessage());
         } finally {
@@ -474,7 +475,7 @@ public class ClanRelayService {
             }
             CustomWebhookBody.Embed embed = new CustomWebhookBody.Embed();
             embed.setTitle("Clan relay");
-            embed.addField("type", type == SubmissionType.CLAN_BROADCAST ? "clan_broadcast" : "clan_chat", true);
+            embed.addField("type", type == CLAN_BROADCAST ? "clan_broadcast" : "clan_chat", true);
             embed.addField("clan_name", line.clanName, true);
             embed.addField("message", line.message, false);
             if (line.raw != null) {

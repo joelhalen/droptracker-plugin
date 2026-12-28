@@ -1,5 +1,6 @@
 package io.droptracker.events;
 
+import static net.runelite.api.gameval.VarbitID.*;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import java.util.*;
@@ -165,11 +166,11 @@ public class SlayerHandler extends BaseEventHandler {
             || varp == VarPlayerID.SLAYER_TARGET
             || varp == VarPlayerID.SLAYER_AREA
             || varp == VarPlayerID.SLAYER_COUNT_ORIGINAL
-            || varbit == VarbitID.SLAYER_TARGET_BOSSID
-            || varbit == VarbitID.SLAYER_MASTER
-            || varbit == VarbitID.SLAYER_MODIFIER_ID
-            || varbit == VarbitID.SLAYER_MODIFIER_VALUE
-            || varbit == VarbitID.SLAYER_MODIFIER_NEGATIVE) {
+            || varbit == SLAYER_TARGET_BOSSID
+            || varbit == SLAYER_MASTER
+            || varbit == SLAYER_MODIFIER_ID
+            || varbit == SLAYER_MODIFIER_VALUE
+            || varbit == SLAYER_MODIFIER_NEGATIVE) {
             afterVarps(this::refreshTask);
         }
     }
@@ -261,12 +262,12 @@ public class SlayerHandler extends BaseEventHandler {
 
     private LiveTask readTask() {
         int taskId = client.getVarpValue(VarPlayerID.SLAYER_TARGET);
-        int bossId = taskId == BOSS_TASK_ID ? client.getVarbitValue(VarbitID.SLAYER_TARGET_BOSSID) : 0;
+        int bossId = taskId == BOSS_TASK_ID ? client.getVarbitValue(SLAYER_TARGET_BOSSID) : 0;
 
         int initial = client.getVarpValue(VarPlayerID.SLAYER_COUNT_ORIGINAL);
-        if (client.getVarbitValue(VarbitID.SLAYER_MODIFIER_ID) == MODIFIER_QUANTITY_CHANGE) {
-            int change = client.getVarbitValue(VarbitID.SLAYER_MODIFIER_VALUE);
-            initial += client.getVarbitValue(VarbitID.SLAYER_MODIFIER_NEGATIVE) == 1 ? -change : change;
+        if (client.getVarbitValue(SLAYER_MODIFIER_ID) == MODIFIER_QUANTITY_CHANGE) {
+            int change = client.getVarbitValue(SLAYER_MODIFIER_VALUE);
+            initial += client.getVarbitValue(SLAYER_MODIFIER_NEGATIVE) == 1 ? -change : change;
         }
 
         return new LiveTask(
@@ -275,7 +276,7 @@ public class SlayerHandler extends BaseEventHandler {
             lookUpTaskName(taskId, bossId),
             client.getVarpValue(VarPlayerID.SLAYER_AREA),
             initial,
-            client.getVarbitValue(VarbitID.SLAYER_MASTER));
+            client.getVarbitValue(SLAYER_MASTER));
     }
 
     /**
@@ -336,7 +337,7 @@ public class SlayerHandler extends BaseEventHandler {
         }
         Integer pointsTotal = streak != null ? streak.getPointsTotal() : null;
         if (pointsTotal == null) {
-            pointsTotal = client.getVarbitValue(VarbitID.SLAYER_POINTS);
+            pointsTotal = client.getVarbitValue(SLAYER_POINTS);
         }
 
         String message = streak != null ? line.getRaw() + " " + streak.getRaw() : line.getRaw();
@@ -362,11 +363,11 @@ public class SlayerHandler extends BaseEventHandler {
     private int readStreak(int masterId) {
         switch (masterId) {
             case KRYSTILIA:
-                return client.getVarbitValue(VarbitID.SLAYER_WILDERNESS_TASKS_COMPLETED);
+                return client.getVarbitValue(SLAYER_WILDERNESS_TASKS_COMPLETED);
             case MORTIMER:
                 return client.getVarpValue(VarPlayerID.SLAYER_MORTIMER_TASKS_COMPLETED);
             default:
-                return client.getVarbitValue(VarbitID.SLAYER_TASKS_COMPLETED);
+                return client.getVarbitValue(SLAYER_TASKS_COMPLETED);
         }
     }
 

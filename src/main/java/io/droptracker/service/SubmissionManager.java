@@ -1,5 +1,6 @@
 package io.droptracker.service;
 
+import static io.droptracker.models.submissions.SubmissionType.*;
 import com.google.gson.Gson;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
@@ -99,7 +100,7 @@ public class SubmissionManager {
         debugLogEventFlow("received", type, "useApi=" + config.useApi() + ", privacy=" + privacyMode);
 
         // Check if the user has this event type enabled locally
-        if (type != SubmissionType.DROP && !tracks(config, type)) {
+        if (type != DROP && !tracks(config, type)) {
             debugLogEventFlow("skipped", type, "embeds off");
             return;
         }
@@ -170,7 +171,7 @@ public class SubmissionManager {
                 break;
         }
 
-        if (type != SubmissionType.LEVEL_UP || maxNewLevelIn(webhook) >= config.videoMinLevel()) {
+        if (type != LEVEL_UP || maxNewLevelIn(webhook) >= config.videoMinLevel()) {
             replayRecorder.moment(type, webhook);
         }
 
@@ -193,20 +194,20 @@ public class SubmissionManager {
      */
     /** The per-type embed switches in the plugin config. */
     private static final Map<SubmissionType, Predicate<DropTrackerConfig>> EMBED_TOGGLES = Map.of(
-        SubmissionType.KILL_TIME, DropTrackerConfig::pbEmbeds,
-        SubmissionType.COLLECTION_LOG, DropTrackerConfig::clogEmbeds,
-        SubmissionType.COMBAT_ACHIEVEMENT, DropTrackerConfig::caEmbeds,
-        SubmissionType.LEVEL_UP, DropTrackerConfig::levelEmbed,
-        SubmissionType.QUEST_COMPLETION, DropTrackerConfig::questsEmbed,
-        SubmissionType.PET, DropTrackerConfig::petEmbeds,
-        SubmissionType.DEATH, DropTrackerConfig::deathEmbeds,
-        SubmissionType.DIARY, DropTrackerConfig::diaryEmbeds,
-        SubmissionType.SLAYER_TASK, DropTrackerConfig::slayerEmbeds,
-        SubmissionType.EXPERIENCE_MILESTONE, DropTrackerConfig::xpMilestoneEmbeds);
+        KILL_TIME, DropTrackerConfig::pbEmbeds,
+        COLLECTION_LOG, DropTrackerConfig::clogEmbeds,
+        COMBAT_ACHIEVEMENT, DropTrackerConfig::caEmbeds,
+        LEVEL_UP, DropTrackerConfig::levelEmbed,
+        QUEST_COMPLETION, DropTrackerConfig::questsEmbed,
+        PET, DropTrackerConfig::petEmbeds,
+        DEATH, DropTrackerConfig::deathEmbeds,
+        DIARY, DropTrackerConfig::diaryEmbeds,
+        SLAYER_TASK, DropTrackerConfig::slayerEmbeds,
+        EXPERIENCE_MILESTONE, DropTrackerConfig::xpMilestoneEmbeds);
 
     /** Whether the player has this kind of submission turned on under Tracking. */
     public static boolean tracks(DropTrackerConfig config, SubmissionType type) {
-        Predicate<DropTrackerConfig> on = type == SubmissionType.DROP ? DropTrackerConfig::lootEmbeds : EMBED_TOGGLES.get(type);
+        Predicate<DropTrackerConfig> on = type == DROP ? DropTrackerConfig::lootEmbeds : EMBED_TOGGLES.get(type);
         return on == null || on.test(config);
     }
 
@@ -234,27 +235,27 @@ public class SubmissionManager {
      */
     public void sendDataToDropTracker(CustomWebhookBody customWebhookBody, long totalValue, long singleValue, boolean valueModified) {
         if (hasUnidentifiedEmbed(customWebhookBody)) {
-            debugLogEventFlow("skipped", SubmissionType.DROP, "no player_name");
+            debugLogEventFlow("skipped", DROP, "no player_name");
             return;
         }
         if (!config.lootEmbeds()) {
-            debugLogEventFlow("skipped", SubmissionType.DROP, "embeds off");
+            debugLogEventFlow("skipped", DROP, "embeds off");
             return;
         }
 
         addParticipantsField(customWebhookBody);
 
         boolean requiredScreenshot = (config.screenshots() && totalValue > config.screenshotValue()) || valueModified;
-        debugLogEventFlow("received", SubmissionType.DROP, "total=" + totalValue + ", single=" + singleValue
+        debugLogEventFlow("received", DROP, "total=" + totalValue + ", single=" + singleValue
                 + ", modified=" + valueModified + ", screenshot=" + requiredScreenshot
                 + ", threshold=" + config.screenshotValue() + ", privacy=" + config.privacyMode());
 
         if (totalValue >= config.videoDropValue() || valueModified && config.videoUntradeables()) {
-            replayRecorder.moment(SubmissionType.DROP, customWebhookBody);
+            replayRecorder.moment(DROP, customWebhookBody);
         }
 
         // Create ValidSubmission if the drop qualifies for any group
-        ValidSubmission submission = createSubmissionIfQualified(customWebhookBody, SubmissionType.DROP, requiredScreenshot, totalValue, singleValue);
+        ValidSubmission submission = createSubmissionIfQualified(customWebhookBody, DROP, requiredScreenshot, totalValue, singleValue);
 
         // Update session value statistics
         this.sessionTotalValue += totalValue;

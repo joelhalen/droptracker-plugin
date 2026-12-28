@@ -1,5 +1,6 @@
 package io.droptracker.ui.pages;
 
+import static java.awt.BorderLayout.*;
 import static io.droptracker.ui.DropTrackerTheme.*;
 import lombok.RequiredArgsConstructor;
 import io.droptracker.DropTrackerConfig;
@@ -76,7 +77,7 @@ public class ActivityPanel {
 
         JPanel wrapperPanel = new JPanel(new BorderLayout());
         wrapperPanel.setBackground(SURFACE_0);
-        wrapperPanel.add(activityRoot, BorderLayout.CENTER);
+        wrapperPanel.add(activityRoot, CENTER);
         return wrapperPanel;
     }
 
@@ -209,7 +210,7 @@ public class ActivityPanel {
         JLabel typeLabel = label(submission.getTypeShortLabel(), FontManager.getRunescapeSmallFont(), typeColor(submission.getTypeShortLabel()));
         typeLabel.setHorizontalAlignment(SwingConstants.CENTER);
         typeLabel.setPreferredSize(new Dimension(32, 32));
-        row.add(typeLabel, BorderLayout.WEST);
+        row.add(typeLabel, WEST);
 
         // Name + timestamp
         JPanel textPanel = vbox(SURFACE_2);
@@ -231,7 +232,7 @@ public class ActivityPanel {
 
         textPanel.add(nameLabel);
         textPanel.add(metaRow);
-        row.add(textPanel, BorderLayout.CENTER);
+        row.add(textPanel, CENTER);
 
         // Actions: retry for failed submissions, dismiss for everything
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 2, 0));
@@ -258,7 +259,7 @@ public class ActivityPanel {
         });
         actions.add(dismissButton);
 
-        row.add(actions, BorderLayout.EAST);
+        row.add(actions, EAST);
 
         row.setToolTipText(buildSubmissionTooltip(submission));
         return row;
@@ -415,8 +416,8 @@ public class ActivityPanel {
         final ImageIcon collapsedIcon = PanelElements.getCollapsedIcon();
         final JLabel toggleIcon = new JLabel(expandedIcon);
 
-        headerPanel.add(titleLabel, BorderLayout.WEST);
-        headerPanel.add(toggleIcon, BorderLayout.EAST);
+        headerPanel.add(titleLabel, WEST);
+        headerPanel.add(toggleIcon, EAST);
 
         final boolean[] isCollapsed = {false};
 
@@ -505,8 +506,8 @@ public class ActivityPanel {
         final ImageIcon collapsedIcon = PanelElements.getCollapsedIcon();
         final JLabel toggleIcon = new JLabel(isCollapsed ? collapsedIcon : expandedIcon);
 
-        headerPanel.add(titleLabel, BorderLayout.WEST);
-        headerPanel.add(toggleIcon, BorderLayout.EAST);
+        headerPanel.add(titleLabel, WEST);
+        headerPanel.add(toggleIcon, EAST);
 
         content.setVisible(!isCollapsed);
 

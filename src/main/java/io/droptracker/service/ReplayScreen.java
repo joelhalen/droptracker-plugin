@@ -1,5 +1,6 @@
 package io.droptracker.service;
 
+import static net.runelite.api.gameval.InterfaceID.*;
 import java.util.*;
 import java.util.regex.Pattern;
 import io.droptracker.models.PrivacyMode;
@@ -10,7 +11,6 @@ import net.runelite.api.*;
 import net.runelite.api.Menu;
 import net.runelite.api.Point;
 import net.runelite.api.events.ChatMessage;
-import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.*;
 
 /**
@@ -31,12 +31,12 @@ class ReplayScreen {
 	private static final int VIEWPORT = 1337;
 
 	/** Panels whose words cannot come from another player. */
-	private static final Set<Integer> READABLE = Set.of(InterfaceID.TOPLEVEL, InterfaceID.TOPLEVEL_OSRS_STRETCH,
-		InterfaceID.TOPLEVEL_PRE_EOC, InterfaceID.ORBS, InterfaceID.INVENTORY, InterfaceID.PRAYERBOOK,
-		InterfaceID.MAGIC_SPELLBOOK, InterfaceID.WORNITEMS, InterfaceID.COMBAT_INTERFACE, InterfaceID.STATS,
-		InterfaceID.XP_DROPS, InterfaceID.HPBAR_HUD, InterfaceID.BUFF_BAR, InterfaceID.MESSAGEBOX, InterfaceID.OBJECTBOX,
-		InterfaceID.CHAT_LEFT, InterfaceID.CHAT_RIGHT, InterfaceID.CHATMENU, InterfaceID.BANKMAIN, InterfaceID.BANKSIDE,
-		InterfaceID.QUESTLIST, InterfaceID.SIDE_JOURNAL, InterfaceID.EMOTE, InterfaceID.MUSIC);
+	private static final Set<Integer> READABLE = Set.of(TOPLEVEL, TOPLEVEL_OSRS_STRETCH,
+		TOPLEVEL_PRE_EOC, ORBS, INVENTORY, PRAYERBOOK,
+		MAGIC_SPELLBOOK, WORNITEMS, COMBAT_INTERFACE, STATS,
+		XP_DROPS, HPBAR_HUD, BUFF_BAR, MESSAGEBOX, OBJECTBOX,
+		CHAT_LEFT, CHAT_RIGHT, CHATMENU, BANKMAIN, BANKSIDE,
+		QUESTLIST, SIDE_JOURNAL, EMOTE, MUSIC);
 	private static final Set<String> CHAT_TABS = Set.of("All", "Game", "Public", "Private", "Channel", "Clan", "Trade", "Group",
 		"On", "Off", "Friends", "Hide", "Filtered", "Autochat", "Report");
 	private static final EnumSet<ChatMessageType> GAME_CHAT = EnumSet.of(ChatMessageType.GAMEMESSAGE, ChatMessageType.ENGINE,
@@ -79,7 +79,7 @@ class ReplayScreen {
 	}
 
 	boolean secret() {
-		Widget pin = client.getWidget(InterfaceID.BANKPIN_KEYPAD, 0);
+		Widget pin = client.getWidget(BANKPIN_KEYPAD, 0);
 		return pin != null && !pin.isHidden();
 	}
 
@@ -180,14 +180,14 @@ class ReplayScreen {
 
 	/** As in a screenshot: with split chat off, private messages are lines of the transcript. */
 	private boolean hidden(int id) {
-		return id == InterfaceID.PmChat.CONTAINER && mode.hidesDms() || id == InterfaceID.Chatbox.UNIVERSE && mode.hidesChatbox()
-			|| id == InterfaceID.Chatbox.CHATDISPLAY && (mode.hidesMessages()
-			|| mode.hidesDms() && client.getWidget(InterfaceID.PmChat.CONTAINER) == null);
+		return id == PmChat.CONTAINER && mode.hidesDms() || id == Chatbox.UNIVERSE && mode.hidesChatbox()
+			|| id == Chatbox.CHATDISPLAY && (mode.hidesMessages()
+			|| mode.hidesDms() && client.getWidget(PmChat.CONTAINER) == null);
 	}
 
 	/** Where withheld words are what someone said or typed: the chatbox, private messages, and the bank's title, which repeats its search. */
 	private static boolean spoken(Widget w) {
-		return Set.of(InterfaceID.CHATBOX, InterfaceID.PM_CHAT, InterfaceID.BANKMAIN).contains(WidgetUtil.componentToInterface(w.getId()));
+		return Set.of(CHATBOX, PM_CHAT, BANKMAIN).contains(WidgetUtil.componentToInterface(w.getId()));
 	}
 
 	private void add(int[] v, @Nullable String text, @Nullable String own) {
@@ -203,14 +203,14 @@ class ReplayScreen {
 		}
 		int group = WidgetUtil.componentToInterface(w.getId());
 		String text = plain(raw);
-		if (group == InterfaceID.BANKMAIN && text.startsWith("Showing items")) {
+		if (group == BANKMAIN && text.startsWith("Showing items")) {
 			return WITHHELD; // Repeats what was typed into the search.
 		}
-		if (!LETTER.matcher(text).find() && group != InterfaceID.CHATBOX && group != InterfaceID.PM_CHAT || READABLE.contains(group)) {
+		if (!LETTER.matcher(text).find() && group != CHATBOX && group != PM_CHAT || READABLE.contains(group)) {
 			return anonymous(raw);
 		}
 		// A timestamp may stand before the message.
-		return group == InterfaceID.CHATBOX && (CHAT_TABS.contains(text) || said.contains(text)
+		return group == CHATBOX && (CHAT_TABS.contains(text) || said.contains(text)
 			|| said.contains(text.replaceFirst("^\\[[0-9: ]+(AM|PM)?] ?", ""))) ? anonymous(raw) : WITHHELD;
 	}
 

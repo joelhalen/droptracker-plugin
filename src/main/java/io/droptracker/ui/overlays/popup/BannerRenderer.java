@@ -1,5 +1,6 @@
 package io.droptracker.ui.overlays.popup;
 
+import static io.droptracker.ui.overlays.popup.PopupPaint.*;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import io.droptracker.models.EventPopupCard;
@@ -39,42 +40,42 @@ class BannerRenderer implements PopupRenderer {
 
     @Override
     public int draw(Graphics2D g, Toast toast, int x, int top, int w, long now) {
-        EventPopupCard card = PopupPaint.cardOf(toast);
-        Color accent = PopupPaint.accent(card.getKind());
+        EventPopupCard card = cardOf(toast);
+        Color accent = accent(card.getKind());
         long age = now - toast.getCreatedAt();
 
         Composite previousComposite = g.getComposite();
         AffineTransform previousTransform = g.getTransform();
-        float slide = PopupPaint.easeOutCubic(PopupPaint.phase(age, 0, SLIDE_MS));
-        PopupPaint.setAlpha(g, PopupPaint.fadeOut(toast, now, FADE_MS) * slide);
+        float slide = easeOutCubic(phase(age, 0, SLIDE_MS));
+        setAlpha(g, fadeOut(toast, now, FADE_MS) * slide);
         g.translate(0, Math.round((slide - 1f) * HEIGHT * 0.6f));
 
         /* ---- body ---- */
-        g.setPaint(new GradientPaint(x, 0, PopupPaint.alpha(PopupPaint.mix(accent, PopupPaint.INK, 0.72f), 240),
-            x + w, 0, PopupPaint.alpha(PopupPaint.INK, 225)));
+        g.setPaint(new GradientPaint(x, 0, alpha(mix(accent, INK, 0.72f), 240),
+            x + w, 0, alpha(INK, 225)));
         g.fillRect(x, top, w, HEIGHT);
-        g.setColor(PopupPaint.INK);
+        g.setColor(INK);
         g.drawRect(x, top, w - 1, HEIGHT - 1);
         g.setColor(accent);
         g.drawLine(x + 1, top + 1, x + w - 2, top + 1);
 
         /* ---- icon block ---- */
-        g.setColor(PopupPaint.mix(accent, PopupPaint.INK, 0.55f));
+        g.setColor(mix(accent, INK, 0.55f));
         g.fillRect(x + 1, top + 2, BLOCK - 1, HEIGHT - 3);
         g.setColor(accent);
         g.drawLine(x + BLOCK, top + 2, x + BLOCK, top + HEIGHT - 2);
         BufferedImage sprite = icons.forToast(toast);
         if (sprite != null) {
-            PopupPaint.drawSprite(g, sprite, x + 4, top + 5, BLOCK - 8);
+            drawSprite(g, sprite, x + 4, top + 5, BLOCK - 8);
         } else {
             // No item: the kind's emblem, so the block never sits empty.
             PopupGlyphs.draw(g, card.getKind(), x + 9, top + 9, BLOCK - 18,
-                PopupPaint.mix(accent, Color.WHITE, 0.25f));
+                mix(accent, Color.WHITE, 0.25f));
         }
 
         /* ---- right column ---- */
-        FontMetrics smallFm = g.getFontMetrics(PopupPaint.small());
-        FontMetrics boldFm = g.getFontMetrics(PopupPaint.bold());
+        FontMetrics smallFm = g.getFontMetrics(small());
+        FontMetrics boldFm = g.getFontMetrics(bold());
         int right = x + w - 8;
         String value = card.getRightValue();
         String label = card.getRightLabel() != null ? trimColon(card.getRightLabel()) : null;
@@ -91,49 +92,49 @@ class BannerRenderer implements PopupRenderer {
         /* ---- text ---- */
         int textX = x + BLOCK + 8;
         int textWidth = right - (column > 0 ? column + 10 : 0) - textX;
-        g.setFont(PopupPaint.small());
+        g.setFont(small());
         int captionY = top + 4 + smallFm.getAscent();
-        String captionText = PopupPaint.ellipsize(card.getCaption().toUpperCase(Locale.ROOT),
+        String captionText = ellipsize(card.getCaption().toUpperCase(Locale.ROOT),
             smallFm, textWidth);
-        PopupPaint.shadowed(g, captionText, textX, captionY, accent);
+        shadowed(g, captionText, textX, captionY, accent);
         // Who did it, after the caption when it fits: "TASK COMPLETE - Zezima".
         String who = card.getLeftValue();
         int whoX = textX + smallFm.stringWidth(captionText) + 6;
         int whoRoom = textX + textWidth - whoX;
         if (who != null && whoRoom > smallFm.stringWidth("- ") + 20) {
-            PopupPaint.shadowed(g, PopupPaint.ellipsize("- " + who, smallFm, whoRoom), whoX, captionY,
-                PopupPaint.TEXT_MUTED);
+            shadowed(g, ellipsize("- " + who, smallFm, whoRoom), whoX, captionY,
+                TEXT_MUTED);
         }
-        g.setFont(PopupPaint.bold());
+        g.setFont(bold());
         int headlineY = top + HEIGHT - 8 - boldFm.getDescent();
-        PopupPaint.shadowed(g, PopupPaint.ellipsize(card.getHeadline(), boldFm, textWidth),
-            textX, headlineY, PopupPaint.TEXT);
+        shadowed(g, ellipsize(card.getHeadline(), boldFm, textWidth),
+            textX, headlineY, TEXT);
 
         if (label != null) {
-            g.setFont(PopupPaint.small());
-            PopupPaint.shadowedRight(g, PopupPaint.ellipsize(label, smallFm, 110), right, captionY,
-                PopupPaint.TEXT_MUTED);
+            g.setFont(small());
+            shadowedRight(g, ellipsize(label, smallFm, 110), right, captionY,
+                TEXT_MUTED);
         }
         if (value != null) {
-            g.setFont(PopupPaint.bold());
-            PopupPaint.shadowedRight(g, PopupPaint.ellipsize(value, boldFm, 110), right, headlineY,
-                PopupPaint.VALUE);
+            g.setFont(bold());
+            shadowedRight(g, ellipsize(value, boldFm, 110), right, headlineY,
+                VALUE);
         }
 
         /* ---- bottom line: progress, else time left ---- */
         int lineX = x + BLOCK + 1;
         int lineW = w - BLOCK - 2;
         int lineY = top + HEIGHT - 3;
-        g.setColor(PopupPaint.alpha(PopupPaint.INK, 200));
+        g.setColor(alpha(INK, 200));
         g.fillRect(lineX, lineY, lineW, 2);
         float fraction = card.fraction();
         if (fraction >= 0f) {
-            float grow = PopupPaint.easeOutCubic(PopupPaint.phase(age, 150, 600));
+            float grow = easeOutCubic(phase(age, 150, 600));
             g.setColor(accent);
             g.fillRect(lineX, lineY, Math.round(lineW * fraction * grow), 2);
         } else {
-            float left = PopupPaint.clamp01(toast.remainingMs(now) / (float) toast.lifetimeMs());
-            g.setColor(PopupPaint.alpha(accent, 150));
+            float left = clamp01(toast.remainingMs(now) / (float) toast.lifetimeMs());
+            g.setColor(alpha(accent, 150));
             g.fillRect(lineX, lineY, Math.round(lineW * left), 2);
         }
 

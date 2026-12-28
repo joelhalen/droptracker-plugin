@@ -1,6 +1,7 @@
 package io.droptracker.service;
 /* Author: https://github.com/pajlads/DinkPlugin */
 
+import static net.runelite.http.api.loottracker.LootRecordType.*;
 import com.google.common.cache.*;
 import com.google.gson.*;
 
@@ -101,14 +102,14 @@ public class KCService {
             return;
         }
         if (name != null) {
-            this.incrementKills(LootRecordType.NPC, name, event.getItems());
+            this.incrementKills(NPC, name, event.getItems());
         }
     }
 
     public void onPlayerKill(PlayerLootReceived event) {
         String name = event.getPlayer().getName();
         if (name != null) {
-            this.incrementKills(LootRecordType.PLAYER, name, event.getItems());
+            this.incrementKills(PLAYER, name, event.getItems());
         }
     }
 
@@ -133,7 +134,7 @@ public class KCService {
     }
     public void onServerNpcLoot(ServerNpcLoot event) {
         /* Currently only called for Yama events */
-        this.incrementKills(LootRecordType.NPC, event.getComposition().getName(), event.getItems());
+        this.incrementKills(NPC, event.getComposition().getName(), event.getItems());
     }
 
     public void onGameMessage(String message) {
@@ -156,13 +157,13 @@ public class KCService {
                 raidLootDeduplicator.onRaidCompletion(boss);
             }
 
-            String cacheKey = getCacheKey(LootRecordType.UNKNOWN, boss);
+            String cacheKey = getCacheKey(UNKNOWN, boss);
             noteAnnounced(cacheKey, kc, System.currentTimeMillis());
 
             if (boss.equals(NpcUtilities.GAUNTLET_BOSS) || boss.equals(NpcUtilities.CG_BOSS) || boss.startsWith(NpcUtilities.TOA) || boss.startsWith(NpcUtilities.TOB) || boss.startsWith(NpcUtilities.COX) || boss.startsWith(NpcUtilities.TFA)) {
                 // populate lastDrop to workaround loot tracker quirks
                 // (RuneLite fires LootReceived with "The Gauntlet" for both regular and corrupted)
-                plugin.lastDrop = new Drop(boss, LootRecordType.EVENT, Collections.emptyList());
+                plugin.lastDrop = new Drop(boss, EVENT, Collections.emptyList());
 
                 if (!isPluginDisabled(RL_LOOT_PLUGIN_NAME)) {   
                     // onLoot will already increment kc, no need to schedule task below.

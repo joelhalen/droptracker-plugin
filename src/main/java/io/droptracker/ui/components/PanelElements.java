@@ -1,5 +1,6 @@
 package io.droptracker.ui.components;
 
+import static java.awt.BorderLayout.*;
 import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.*;
 import io.droptracker.api.*;
@@ -365,7 +366,7 @@ public class PanelElements {
 
         // Start with default welcome text
         JTextArea textArea = collapsibleSubText("Welcome to the DropTracker!");
-        contentPanel.add(textArea, BorderLayout.CENTER);
+        contentPanel.add(textArea, CENTER);
 
         /* getLatestWelcomeString method contains a check for whether config enabled API connections */
         api.getLatestWelcomeString(welcomeText -> {
@@ -391,7 +392,7 @@ public class PanelElements {
         // Start with default or fallback text
         String initialText = (config != null && config.useApi()) ? "Loading updates..." : defaultUpdateText;
         JTextArea textArea = collapsibleSubText(initialText);
-        contentPanel.add(textArea, BorderLayout.CENTER);
+        contentPanel.add(textArea, CENTER);
 
         /* getLatestUpdateString method contains a check for whether config enabled API connections */
         api.getLatestUpdateString(updateText -> {
@@ -455,13 +456,13 @@ public class PanelElements {
 
         JLabel toggleIcon = new JLabel(EXPANDED_ICON);
 
-        headerPanel.add(titleLabel, BorderLayout.WEST);
-        headerPanel.add(toggleIcon, BorderLayout.EAST);
+        headerPanel.add(titleLabel, WEST);
+        headerPanel.add(toggleIcon, EAST);
 
         JPanel contentWrapper = new JPanel(new BorderLayout());
         contentWrapper.setBackground(SURFACE_1);
         contentWrapper.setBorder(new EmptyBorder(4, 6, 6, 6));
-        contentWrapper.add(content, BorderLayout.CENTER);
+        contentWrapper.add(content, CENTER);
 
         final boolean[] isCollapsed = {false};
         headerPanel.addMouseListener(new MouseAdapter() {

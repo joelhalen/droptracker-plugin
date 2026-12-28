@@ -1,5 +1,6 @@
 package io.droptracker.events;
 
+import static net.runelite.http.api.loottracker.LootRecordType.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.*;
@@ -74,7 +75,7 @@ public class DropHandler extends BaseEventHandler {
 		}
 		NPC npc = event.getNpc();
 		Collection<ItemStack> items = event.getItems();
-		processDropEvent(npc.getName(), "npc", LootRecordType.NPC, items);
+		processDropEvent(npc.getName(), "npc", NPC, items);
 	}
 
 	public void onPlayerLootReceived(PlayerLootReceived playerLootReceived) {
@@ -82,7 +83,7 @@ public class DropHandler extends BaseEventHandler {
 			return;
 		}
 		Player victim = playerLootReceived.getPlayer();
-		processDropEvent(victim.getName(), "pvp", LootRecordType.PLAYER, playerLootReceived.getItems(), pvpContext(victim));
+		processDropEvent(victim.getName(), "pvp", PLAYER, playerLootReceived.getItems(), pvpContext(victim));
 	}
 
 	/**
@@ -96,7 +97,7 @@ public class DropHandler extends BaseEventHandler {
 			return;
 		}
 		for (List<ItemStack> key : unsentLootKeys()) {
-			processDropEvent(LOOT_CHEST, "pvp", LootRecordType.EVENT, key);
+			processDropEvent(LOOT_CHEST, "pvp", EVENT, key);
 		}
 	}
 
@@ -150,7 +151,7 @@ public class DropHandler extends BaseEventHandler {
 		}
 		var comp = event.getComposition();
 		log.debug("onServerNpcLoot: processing {} (npcId={})", comp.getName(), comp.getId());
-		processDropEvent(comp.getName(), "npc", LootRecordType.NPC, event.getItems());
+		processDropEvent(comp.getName(), "npc", NPC, event.getItems());
 	}
 
 	public void onLootReceived(LootReceived lootReceived) {
@@ -163,16 +164,16 @@ public class DropHandler extends BaseEventHandler {
 		}
 		/* A select few npc loot sources will arrive here, instead of npclootreceived events */
 		String npcName = NpcUtilities.getStandardizedSource(lootReceived, plugin);
-		if (lootReceived.getType() == LootRecordType.NPC && NpcUtilities.SPECIAL_NPC_NAMES.contains(npcName)) {
+		if (lootReceived.getType() == NPC && NpcUtilities.SPECIAL_NPC_NAMES.contains(npcName)) {
 			// Remap sub-NPC names to the canonical encounter name. processDropEvent
 			// also canonicalises, but doing it here keeps the pre-canonical name
 			// out of downstream logic and mirrors the historical behaviour.
 			npcName = NpcUtilities.canonicalizeSpecialSource(npcName);
 
-			processDropEvent(npcName, "npc", LootRecordType.NPC, lootReceived.getItems());
+			processDropEvent(npcName, "npc", NPC, lootReceived.getItems());
 			return;
 		}
-		if (lootReceived.getType() != LootRecordType.EVENT && lootReceived.getType() != LootRecordType.PICKPOCKET) {
+		if (lootReceived.getType() != EVENT && lootReceived.getType() != PICKPOCKET) {
 			return;
 		}
 		processDropEvent(npcName, "other", lootReceived.getType(), lootReceived.getItems());
@@ -188,7 +189,7 @@ public class DropHandler extends BaseEventHandler {
 		if (!plugin.isTracking || items.isEmpty()) {
 			return;
 		}
-		processDropEvent(sourceName, "other", LootRecordType.EVENT, items);
+		processDropEvent(sourceName, "other", EVENT, items);
 	}
 
     private void processDropEvent(String rawNpcName, String sourceType, LootRecordType lootRecordType, Collection<ItemStack> items) {

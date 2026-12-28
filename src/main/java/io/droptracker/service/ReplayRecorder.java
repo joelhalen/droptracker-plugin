@@ -1,5 +1,7 @@
 package io.droptracker.service;
 
+import static net.runelite.api.KeyCode.*;
+import static io.droptracker.models.submissions.SubmissionType.*;
 import com.google.gson.Gson;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.DropTrackerApi;
@@ -50,9 +52,9 @@ public class ReplayRecorder {
 	/** The most seconds of a recording the player stops, a whole kill or a fight with a player. */
 	public static final int MAX_LONG = 300;
 	/** What can be clipped, in the order the Recorder tab lists it. */
-	public static final List<SubmissionType> MOMENTS = List.of(SubmissionType.DROP, SubmissionType.KILL_TIME, SubmissionType.BOSS_KILL, SubmissionType.COLLECTION_LOG,
-		SubmissionType.COMBAT_ACHIEVEMENT, SubmissionType.PET, SubmissionType.DEATH, SubmissionType.PVP_KILL, SubmissionType.LEVEL_UP,
-		SubmissionType.EXPERIENCE_MILESTONE, SubmissionType.QUEST_COMPLETION, SubmissionType.DIARY, SubmissionType.SLAYER_TASK);
+	public static final List<SubmissionType> MOMENTS = List.of(DROP, KILL_TIME, BOSS_KILL, COLLECTION_LOG,
+		COMBAT_ACHIEVEMENT, PET, DEATH, PVP_KILL, LEVEL_UP,
+		EXPERIENCE_MILESTONE, QUEST_COMPLETION, DIARY, SLAYER_TASK);
 	/** The fields that say what a moment was. Never a death's source: that can be another player. */
 	private static final List<String> NAMES = List.of("item", "pet_name", "task", "quest_name", "diary_name");
 	private static final int SELF_MS = 40;
@@ -73,10 +75,10 @@ public class ReplayRecorder {
 	private static final int SELF_TILE = -1, HOVERED = -2, DESTINATION = -3;
 
 	/** Bit n of a view's keys is entry n here. The replay page has the same list. */
-	private static final int[] KEYS = {KeyCode.KC_LEFT, KeyCode.KC_RIGHT, KeyCode.KC_UP, KeyCode.KC_DOWN,
-		KeyCode.KC_SHIFT, KeyCode.KC_CONTROL, KeyCode.KC_ALT, KeyCode.KC_ESCAPE, KeyCode.KC_F1, KeyCode.KC_F2, KeyCode.KC_F3,
-		KeyCode.KC_F4, KeyCode.KC_F5, KeyCode.KC_F6, KeyCode.KC_F7, KeyCode.KC_F8, KeyCode.KC_F9, KeyCode.KC_F10,
-		KeyCode.KC_F11, KeyCode.KC_F12};
+	private static final int[] KEYS = {KeyCode.KC_LEFT, KC_RIGHT, KC_UP, KC_DOWN,
+		KC_SHIFT, KC_CONTROL, KC_ALT, KC_ESCAPE, KC_F1, KC_F2, KC_F3,
+		KC_F4, KC_F5, KC_F6, KC_F7, KC_F8, KC_F9, KC_F10,
+		KC_F11, KC_F12};
 
 	/** Changes to the world: kept while paused, so that the clip goes on with what is there by then. */
 	private static final Set<Integer> LASTING = Set.of(SCENE, FLOORS, FORM, OBJECT, MOVE, ITEM);
@@ -208,8 +210,8 @@ public class ReplayRecorder {
 
 	/** Whether clips of this kind go back to the start of the kill or fight. */
 	private static boolean whole(DropTrackerConfig config, SubmissionType type) {
-		return type == SubmissionType.KILL_TIME ? config.videoWholeKill() : type == SubmissionType.BOSS_KILL ? config.videoWholeBoss()
-			: type == SubmissionType.PVP_KILL && config.videoWholePvp();
+		return type == KILL_TIME ? config.videoWholeKill() : type == BOSS_KILL ? config.videoWholeBoss()
+			: type == PVP_KILL && config.videoWholePvp();
 	}
 
 	/** Something happened that is being submitted; clips it if the player wants that. */
@@ -218,7 +220,7 @@ public class ReplayRecorder {
 			return;
 		}
 		String[] about = about(type, webhook);
-		int took = type == SubmissionType.KILL_TIME ? took(webhook) : 0;
+		int took = type == KILL_TIME ? took(webhook) : 0;
 		clientThread.invoke(() -> join(type, about[0], about[1], took));
 	}
 
@@ -292,7 +294,7 @@ public class ReplayRecorder {
 			}
 		}
 		int[] fight = body == null ? null : fights.remove(body);
-		join(SubmissionType.BOSS_KILL, SubmissionType.BOSS_KILL.label + ": " + boss, "",
+		join(BOSS_KILL, BOSS_KILL.label + ": " + boss, "",
 			killTook > 0 ? killTook : fight == null ? 0 : now - fight[0] + 2000);
 		killTook = 0;
 	}
@@ -317,7 +319,7 @@ public class ReplayRecorder {
 					shown = field.getValue();
 				} else if ("guid".equals(field.getName())) {
 					id = field.getValue();
-				} else if (type == SubmissionType.DROP && List.of("value", "quantity").contains(field.getName())) {
+				} else if (type == DROP && List.of("value", "quantity").contains(field.getName())) {
 					worth *= Math.max(1, NumberUtils.toLong(field.getValue()));
 				}
 			}
@@ -777,7 +779,7 @@ public class ReplayRecorder {
 				killTook = now - tookAt > 2000 ? took : Math.max(killTook, took);
 				tookAt = now;
 			}
-			if (boss != null && chosen(config).contains(SubmissionType.BOSS_KILL.name())) {
+			if (boss != null && chosen(config).contains(BOSS_KILL.name())) {
 				killTook = now - tookAt > 2000 ? 0 : killTook;
 				kill = boss;
 				killAt = now;
@@ -801,8 +803,8 @@ public class ReplayRecorder {
 		if (foe != null && event.getActor() == foe && now - foeAt < 10_000) {
 			int[] seen = sight.get(foe);
 			foe = null;
-			if (chosen(config).contains(SubmissionType.PVP_KILL.name())) {
-				join(SubmissionType.PVP_KILL, SubmissionType.PVP_KILL.label, "",
+			if (chosen(config).contains(PVP_KILL.name())) {
+				join(PVP_KILL, PVP_KILL.label, "",
 					seen == null ? 0 : Math.min(now - seen[0], (MAX_LONG - MAX_AFTER) * 1000));
 			}
 		}

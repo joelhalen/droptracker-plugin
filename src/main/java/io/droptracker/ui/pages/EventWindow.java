@@ -1,5 +1,6 @@
 package io.droptracker.ui.pages;
 
+import static java.awt.BorderLayout.*;
 import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.api.DropTrackerUrls;
 import io.droptracker.models.api.EventView;
@@ -58,7 +59,7 @@ public class EventWindow extends JPanel {
         JPanel title = vbox(SURFACE_1);
         title.add(name);
         title.add(subtitle);
-        header.add(title, BorderLayout.CENTER);
+        header.add(title, CENTER);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         actions.setOpaque(false);
@@ -87,10 +88,10 @@ public class EventWindow extends JPanel {
         web.setToolTipText("Open this event on droptracker.io");
         web.addActionListener(e -> LinkBrowser.browse(DropTrackerUrls.web("events", String.valueOf(eventId)).toString()));
         actions.add(web);
-        header.add(actions, BorderLayout.EAST);
+        header.add(actions, EAST);
         tabs.setOpaque(false);
-        header.add(tabs, BorderLayout.SOUTH);
-        add(header, BorderLayout.NORTH);
+        header.add(tabs, SOUTH);
+        add(header, NORTH);
 
         column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
         column.setBackground(SURFACE_0);
@@ -98,7 +99,7 @@ public class EventWindow extends JPanel {
         scroll.setBorder(null);
         scroll.getViewport().setBackground(SURFACE_0);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
-        add(scroll, BorderLayout.CENTER);
+        add(scroll, CENTER);
     }
 
     /** Opens an event (0: the first the account may open), or brings the window forward. EDT. */
@@ -350,14 +351,14 @@ public class EventWindow extends JPanel {
             JLabel icon = new JLabel();
             icon.setPreferredSize(new Dimension(28, 28));
             panel.applyTaskIcon(icon, i.getIconItemId(), null, 28);
-            card.add(icon, BorderLayout.WEST);
+            card.add(icon, WEST);
 
             JPanel body = vbox(SURFACE_1);
             JPanel top = new JPanel(new BorderLayout(6, 0));
             top.setOpaque(false);
-            top.add(label(i.getLabel(), FontManager.getRunescapeBoldFont(), TEXT), BorderLayout.CENTER);
+            top.add(label(i.getLabel(), FontManager.getRunescapeBoldFont(), TEXT), CENTER);
             if (i.getPoints() != null) {
-                top.add(chip(i.getPoints(), GOLD), BorderLayout.EAST);
+                top.add(chip(i.getPoints(), GOLD), EAST);
             }
             body.add(fit(top));
             if (i.getDetail() != null) {
@@ -372,12 +373,12 @@ public class EventWindow extends JPanel {
                     bar.isHighlight() ? GOLD_BRIGHT : TEXT_MUTED);
                 team.setPreferredSize(new Dimension(130, 14));
                 team.setToolTipText(PanelElements.tip(bar.getLabel()));
-                line.add(team, BorderLayout.WEST);
+                line.add(team, WEST);
                 line.add(EventsPanel.progressBar(bar.getHave(), bar.getNeed(), bar.getText(),
-                    bar.getColor() != null ? parse(bar.getColor()) : GREEN), BorderLayout.CENTER);
+                    bar.getColor() != null ? parse(bar.getColor()) : GREEN), CENTER);
                 body.add(line);
             }
-            card.add(body, BorderLayout.CENTER);
+            card.add(body, CENTER);
             if (i.getPage() != null) {
                 String link = i.getPage();
                 card.setToolTipText(PanelElements.tip((i.getTip() != null ? i.getTip() + " " : "") + "Click to see what counts and who has it."));

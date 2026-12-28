@@ -1,5 +1,6 @@
 package io.droptracker.ui.components;
 
+import static io.droptracker.util.DeathMessageRules.*;
 import static io.droptracker.ui.DropTrackerTheme.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -14,7 +15,6 @@ import javax.swing.text.BadLocationException;
 
 import io.droptracker.api.*;
 import io.droptracker.models.api.DeathMessages;
-import io.droptracker.util.DeathMessageRules;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.LinkBrowser;
 
@@ -59,9 +59,9 @@ public class DeathMessageEditor extends JPanel {
     private List<String> savedMessages = new ArrayList<>();
     private Map<String, String> samples = new HashMap<>();
     private String type = TYPES[0];
-    private List<String> shownTokens = DeathMessageRules.TOKENS;
-    private Map<String, String> aliases = DeathMessageRules.ALIASES;
-    private Set<String> allowed = DeathMessageRules.allowed(shownTokens, aliases);
+    private List<String> shownTokens = TOKENS;
+    private Map<String, String> aliases = ALIASES;
+    private Set<String> allowed = allowed(shownTokens, aliases);
     private boolean busy;
     private boolean closed;
 
@@ -141,9 +141,9 @@ public class DeathMessageEditor extends JPanel {
         add(row(groupsLabel));
         add(gap(6));
 
-        JPanel rows = new JPanel(new GridLayout(DeathMessageRules.MAX_MESSAGES, 1, 0, 4));
+        JPanel rows = new JPanel(new GridLayout(MAX_MESSAGES, 1, 0, 4));
         rows.setBackground(SURFACE_0);
-        for (int i = 0; i < DeathMessageRules.MAX_MESSAGES; i++) {
+        for (int i = 0; i < MAX_MESSAGES; i++) {
             JTextField field = new JTextField();
             // A fixed width: a text field's preferred width follows its text,
             // so a long message would otherwise widen the whole window.
@@ -167,7 +167,7 @@ public class DeathMessageEditor extends JPanel {
         JLabel tokensTitle = label("Click a placeholder to add it:", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         add(row(tokensTitle));
         tokenPanel.setBackground(SURFACE_0);
-        setTokens(DeathMessageRules.TOKENS);
+        setTokens(TOKENS);
         add(row(tokenPanel));
         add(gap(6));
 
@@ -201,12 +201,12 @@ public class DeathMessageEditor extends JPanel {
 
     private void save() {
         List<String> rows = rows();
-        String issue = DeathMessageRules.listIssue(rows, allowed, shownTokens);
+        String issue = listIssue(rows, allowed, shownTokens);
         if (issue != null) {
             showStatus(issue, RED);
             return;
         }
-        List<String> messages = DeathMessageRules.normalize(rows);
+        List<String> messages = normalize(rows);
         busy = true;
         setEditable(false);
         showStatus("Saving...", TEXT_MUTED);
@@ -234,7 +234,7 @@ public class DeathMessageEditor extends JPanel {
         if (loaded.getPlayerName() != null) {
             playerName = loaded.getPlayerName();
         }
-        savedMessages = new ArrayList<>(DeathMessageRules.normalize(loaded.getMessages()));
+        savedMessages = new ArrayList<>(normalize(loaded.getMessages()));
         for (int i = 0; i < fields.size(); i++) {
             fields.get(i).setText(i < savedMessages.size() ? savedMessages.get(i) : "");
         }
@@ -247,9 +247,9 @@ public class DeathMessageEditor extends JPanel {
             tokens.add(token.getToken());
             samples.put(token.getToken(), token.getSample() == null ? "" : token.getSample());
         }
-        shownTokens = tokens.isEmpty() ? DeathMessageRules.TOKENS : tokens;
-        aliases = loaded.getAliases().isEmpty() && TYPES[0].equals(type) ? DeathMessageRules.ALIASES : loaded.getAliases();
-        allowed = DeathMessageRules.allowed(shownTokens, aliases);
+        shownTokens = tokens.isEmpty() ? TOKENS : tokens;
+        aliases = loaded.getAliases().isEmpty() && TYPES[0].equals(type) ? ALIASES : loaded.getAliases();
+        allowed = allowed(shownTokens, aliases);
         setTokens(shownTokens);
         groupsLabel.setText(groupsText(loaded.getGroups()));
         onResize.run();
@@ -261,14 +261,14 @@ public class DeathMessageEditor extends JPanel {
             return;
         }
         List<String> rows = rows();
-        String issue = DeathMessageRules.listIssue(rows, allowed, shownTokens);
-        boolean changed = !DeathMessageRules.normalize(rows).equals(savedMessages);
+        String issue = listIssue(rows, allowed, shownTokens);
+        boolean changed = !normalize(rows).equals(savedMessages);
         saveButton.setEnabled(issue == null && changed && hash != -1 && fields.get(0).isEditable());
 
         String source = lastFocused != null && !lastFocused.getText().trim().isEmpty()
             ? lastFocused.getText() : firstNonBlank(rows);
         if (issue == null && source != null) {
-            previewLabel.setText(html("Example: " + escape(DeathMessageRules.preview(source, samples, aliases, playerName))));
+            previewLabel.setText(html("Example: " + escape(preview(source, samples, aliases, playerName))));
         } else {
             previewLabel.setText(" ");
         }

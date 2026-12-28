@@ -1,5 +1,6 @@
 package io.droptracker.ui.components;
 
+import static java.awt.BorderLayout.*;
 import static io.droptracker.ui.DropTrackerTheme.*;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -66,14 +67,14 @@ public class LeaderboardComponents {
         searchButton.setMargin(new Insets(5, 5, 5, 5));
         searchButton.addActionListener(e -> searchAction.run());
         
-        searchPanel.add(searchField, BorderLayout.CENTER);
-        searchPanel.add(searchButton, BorderLayout.EAST);
+        searchPanel.add(searchField, CENTER);
+        searchPanel.add(searchButton, EAST);
         
         titleAndSearchPanel.add(titleLabel);
         titleAndSearchPanel.add(gap(10));
         titleAndSearchPanel.add(searchPanel);
         
-        headerPanel.add(titleAndSearchPanel, BorderLayout.CENTER);
+        headerPanel.add(titleAndSearchPanel, CENTER);
         
         return new HeaderResult(headerPanel, searchField);
     }
@@ -158,11 +159,11 @@ public class LeaderboardComponents {
         lootHeader.setHorizontalAlignment(JLabel.RIGHT);
         lootHeader.setPreferredSize(new Dimension(50, 25));
         
-        nameAndLootHeader.add(nameHeader, BorderLayout.CENTER);
-        nameAndLootHeader.add(lootHeader, BorderLayout.EAST);
+        nameAndLootHeader.add(nameHeader, CENTER);
+        nameAndLootHeader.add(lootHeader, EAST);
         
-        headerRow.add(rankHeader, BorderLayout.WEST);
-        headerRow.add(nameAndLootHeader, BorderLayout.CENTER);
+        headerRow.add(rankHeader, WEST);
+        headerRow.add(nameAndLootHeader, CENTER);
         
         return headerRow;
     }
@@ -220,11 +221,11 @@ public class LeaderboardComponents {
         lootLabel.setHorizontalAlignment(JLabel.RIGHT);
         lootLabel.setPreferredSize(new Dimension(50, 25));
         
-        nameAndLootData.add(nameButton, BorderLayout.CENTER);
-        nameAndLootData.add(lootLabel, BorderLayout.EAST);
+        nameAndLootData.add(nameButton, CENTER);
+        nameAndLootData.add(lootLabel, EAST);
         
-        dataRow.add(rankLabel, BorderLayout.WEST);
-        dataRow.add(nameAndLootData, BorderLayout.CENTER);
+        dataRow.add(rankLabel, WEST);
+        dataRow.add(nameAndLootData, CENTER);
         
         return dataRow;
     }

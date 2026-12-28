@@ -1,5 +1,6 @@
 package io.droptracker.ui.pages;
 
+import static io.droptracker.models.submissions.SubmissionType.*;
 import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.models.submissions.SubmissionType;
@@ -113,16 +114,16 @@ public class RecorderPanel {
         card.add(off);
 
         JPanel more = vbox(SURFACE_1);
-        if (type == SubmissionType.DROP) {
+        if (type == DROP) {
             more.add(line("Worth at least (gp)", number(config.videoDropValue(), 0, Integer.MAX_VALUE, 100_000, v -> save("videoDropValue", v))));
             more.add(check("Notable untradeables", config.videoUntradeables(), on -> save("videoUntradeables", on)));
-        } else if (type == SubmissionType.LEVEL_UP) {
+        } else if (type == LEVEL_UP) {
             more.add(line("From level", number(config.videoMinLevel(), 1, 99, 1, v -> save("videoMinLevel", v))));
-        } else if (type == SubmissionType.KILL_TIME) {
+        } else if (type == KILL_TIME) {
             more.add(check("The whole kill", config.videoWholeKill(), on -> save("videoWholeKill", on)));
-        } else if (type == SubmissionType.BOSS_KILL) {
+        } else if (type == BOSS_KILL) {
             more.add(check("The whole kill", config.videoWholeBoss(), on -> save("videoWholeBoss", on)));
-        } else if (type == SubmissionType.PVP_KILL) {
+        } else if (type == PVP_KILL) {
             more.add(check("The whole fight", config.videoWholePvp(), on -> save("videoWholePvp", on)));
         }
         int[] length = ReplayRecorder.length(config, type);

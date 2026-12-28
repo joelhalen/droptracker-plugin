@@ -1,5 +1,6 @@
 package io.droptracker.ui.overlays.popup;
 
+import static io.droptracker.ui.overlays.popup.PopupPaint.*;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import io.droptracker.models.EventPopupCard;
@@ -55,15 +56,15 @@ class ShowcaseRenderer implements PopupRenderer {
 
     @Override
     public int draw(Graphics2D g, Toast toast, int x, int top, int w, long now) {
-        EventPopupCard card = PopupPaint.cardOf(toast);
+        EventPopupCard card = cardOf(toast);
         long age = now - toast.getCreatedAt();
-        Color accent = PopupPaint.accent(card.getKind());
+        Color accent = accent(card.getKind());
 
         /* ---- fonts and metrics ---- */
-        Font captionFont = PopupPaint.bold();
-        Font labelFont = PopupPaint.small();
-        Font valueFont = PopupPaint.bold();
-        Font detailFont = PopupPaint.small();
+        Font captionFont = bold();
+        Font labelFont = small();
+        Font valueFont = bold();
+        Font detailFont = small();
         FontMetrics captionFm = g.getFontMetrics(captionFont);
         FontMetrics labelFm = g.getFontMetrics(labelFont);
         FontMetrics valueFm = g.getFontMetrics(valueFont);
@@ -76,12 +77,12 @@ class ShowcaseRenderer implements PopupRenderer {
         int corner = Math.max(moreText != null ? detailFm.stringWidth(moreText) : 0,
             note != null ? detailFm.stringWidth(note) : 0);
         int captionRoom = innerWidth - (corner > 0 ? 2 * (corner + 6) : 0);
-        String caption = PopupPaint.ellipsize(card.getCaption(), captionFm, captionRoom);
-        Font headlineFont = PopupPaint.fitBold(g, card.getHeadline(), innerWidth, 25f, 16f);
+        String caption = ellipsize(card.getCaption(), captionFm, captionRoom);
+        Font headlineFont = fitBold(g, card.getHeadline(), innerWidth, 25f, 16f);
         FontMetrics headlineFm = g.getFontMetrics(headlineFont);
-        String headline = PopupPaint.ellipsize(card.getHeadline(), headlineFm, innerWidth);
+        String headline = ellipsize(card.getHeadline(), headlineFm, innerWidth);
         List<String> detail = card.getDetail() != null
-            ? PopupPaint.wrap(card.getDetail(), detailFm, innerWidth,
+            ? wrap(card.getDetail(), detailFm, innerWidth,
                 card.getKind() == EventPopupCard.Kind.DIGEST ? 3 : 1)
             : Collections.emptyList();
 
@@ -113,12 +114,12 @@ class ShowcaseRenderer implements PopupRenderer {
         Composite previousComposite = g.getComposite();
         AffineTransform previousTransform = g.getTransform();
         Shape previousClip = g.getClip();
-        float fade = PopupPaint.fadeOut(toast, now, FADE_MS);
+        float fade = fadeOut(toast, now, FADE_MS);
 
         /* ---- panel: folds open around its middle ---- */
-        float fold = PopupPaint.easeOutBack(PopupPaint.phase(age, 0, FOLD_MS), 1.2f);
-        float foldIn = PopupPaint.phase(age, 0, FOLD_MS / 2);
-        PopupPaint.setAlpha(g, fade * foldIn);
+        float fold = easeOutBack(phase(age, 0, FOLD_MS), 1.2f);
+        float foldIn = phase(age, 0, FOLD_MS / 2);
+        setAlpha(g, fade * foldIn);
         int midY = top + panelH / 2;
         g.translate(0, midY);
         g.scale(1.0, Math.max(fold, 0.01f));
@@ -127,22 +128,22 @@ class ShowcaseRenderer implements PopupRenderer {
         paintPanel(g, x, top, w, panelH, accent);
 
         g.setFont(captionFont);
-        PopupPaint.shadowedCentered(g, caption, x + w / 2, captionY, PopupPaint.OSRS_ORANGE);
+        shadowedCentered(g, caption, x + w / 2, captionY, OSRS_ORANGE);
         g.setFont(detailFont);
         int cornerY = top + 7 + detailFm.getAscent();
         if (note != null) {
-            PopupPaint.shadowed(g, note, x + PAD - 3, cornerY, PopupPaint.TEXT_MUTED);
+            shadowed(g, note, x + PAD - 3, cornerY, TEXT_MUTED);
         }
         if (moreText != null) {
-            PopupPaint.shadowedRight(g, moreText, x + w - PAD + 3, cornerY, accent);
+            shadowedRight(g, moreText, x + w - PAD + 3, cornerY, accent);
         }
         g.setFont(headlineFont);
-        PopupPaint.shadowedCentered(g, headline, x + w / 2, headlineY,
-            PopupPaint.mix(accent, Color.WHITE, 0.12f));
+        shadowedCentered(g, headline, x + w / 2, headlineY,
+            mix(accent, Color.WHITE, 0.12f));
         g.setFont(detailFont);
         int lineY = detailY;
         for (String line : detail) {
-            PopupPaint.shadowedCentered(g, line, x + w / 2, lineY, PopupPaint.TEXT_MUTED);
+            shadowedCentered(g, line, x + w / 2, lineY, TEXT_MUTED);
             lineY += detailFm.getHeight();
         }
 
@@ -168,10 +169,10 @@ class ShowcaseRenderer implements PopupRenderer {
         g.setClip(previousClip);
 
         /* ---- icon: pops in once the panel is open ---- */
-        float t = PopupPaint.phase(age, ICON_DELAY_MS, ICON_POP_MS);
+        float t = phase(age, ICON_DELAY_MS, ICON_POP_MS);
         if (t > 0f) {
-            float scale = 0.4f + 0.6f * PopupPaint.easeOutBack(t, 1.9f);
-            PopupPaint.setAlpha(g, fade * Math.min(1f, t * 2f));
+            float scale = 0.4f + 0.6f * easeOutBack(t, 1.9f);
+            setAlpha(g, fade * Math.min(1f, t * 2f));
             int boxX = x + (w - BOX) / 2;
             double cx = boxX + BOX / 2.0;
             double cy = boxTop + BOX / 2.0;
@@ -180,7 +181,7 @@ class ShowcaseRenderer implements PopupRenderer {
             g.translate(-cx, -cy);
             paintIconBox(g, boxX, boxTop, BOX, accent);
             if (sprite != null) {
-                PopupPaint.drawSprite(g, sprite, boxX + 6, boxTop + 6, BOX - 12);
+                drawSprite(g, sprite, boxX + 6, boxTop + 6, BOX - 12);
             } else {
                 // No item or task icon: the kind's emblem, so the box never sits empty.
                 int glyph = BOX * 11 / 20;
@@ -206,37 +207,37 @@ class ShowcaseRenderer implements PopupRenderer {
         int labelY = rowTop + labelFm.getAscent();
         int valueY = labelY + labelFm.getDescent() + valueFm.getAscent();
         g.setFont(labelFont);
-        String l = PopupPaint.ellipsize(label, labelFm, width);
+        String l = ellipsize(label, labelFm, width);
         g.setFont(valueFont);
-        String v = PopupPaint.ellipsize(value, valueFm, width);
+        String v = ellipsize(value, valueFm, width);
         g.setFont(labelFont);
         if (right) {
-            PopupPaint.shadowedRight(g, l, anchorX, labelY, PopupPaint.TEXT_MUTED);
+            shadowedRight(g, l, anchorX, labelY, TEXT_MUTED);
         } else {
-            PopupPaint.shadowed(g, l, anchorX, labelY, PopupPaint.TEXT_MUTED);
+            shadowed(g, l, anchorX, labelY, TEXT_MUTED);
         }
         g.setFont(valueFont);
         if (right) {
-            PopupPaint.shadowedRight(g, v, anchorX, valueY, PopupPaint.VALUE);
+            shadowedRight(g, v, anchorX, valueY, VALUE);
         } else {
-            PopupPaint.shadowed(g, v, anchorX, valueY, PopupPaint.VALUE);
+            shadowed(g, v, anchorX, valueY, VALUE);
         }
     }
 
     /* ---------------- pieces ---------------- */
 
     private void paintPanel(Graphics2D g, int x, int y, int w, int h, Color accent) {
-        Color face = PopupPaint.mix(accent, PopupPaint.INK, 0.80f);
-        Color faceLow = PopupPaint.mix(accent, PopupPaint.INK, 0.87f);
-        g.setPaint(new GradientPaint(0, y, PopupPaint.alpha(face, 242), 0, y + h,
-            PopupPaint.alpha(faceLow, 242)));
+        Color face = mix(accent, INK, 0.80f);
+        Color faceLow = mix(accent, INK, 0.87f);
+        g.setPaint(new GradientPaint(0, y, alpha(face, 242), 0, y + h,
+            alpha(faceLow, 242)));
         g.fillRect(x, y, w, h);
-        g.setColor(PopupPaint.INK);
+        g.setColor(INK);
         g.drawRect(x, y, w - 1, h - 1);
         g.setColor(accent);
         g.drawRect(x + 1, y + 1, w - 3, h - 3);
         g.drawRect(x + 2, y + 2, w - 5, h - 5);
-        g.setColor(PopupPaint.mix(accent, PopupPaint.INK, 0.55f));
+        g.setColor(mix(accent, INK, 0.55f));
         g.drawRect(x + 3, y + 3, w - 7, h - 7);
     }
 
@@ -247,22 +248,22 @@ class ShowcaseRenderer implements PopupRenderer {
         int left = x + inset;
         int barW = w - inset * 2;
         Color fill = accent;
-        g.setColor(PopupPaint.mix(accent, PopupPaint.INK, 0.65f));
+        g.setColor(mix(accent, INK, 0.65f));
         g.fillRect(left, y, barW, h);
         float fraction = card.fraction();
         if (fraction < 0f) {
             fraction = 1f; // no progress to show: a full rule, drawn in
         }
-        float grow = PopupPaint.easeOutCubic(PopupPaint.phase(age, BAR_DELAY_MS, BAR_FILL_MS));
+        float grow = easeOutCubic(phase(age, BAR_DELAY_MS, BAR_FILL_MS));
         int filled = Math.round(barW * fraction * grow);
-        g.setColor(card.fraction() < 0f ? PopupPaint.alpha(fill, 150) : fill);
+        g.setColor(card.fraction() < 0f ? alpha(fill, 150) : fill);
         g.fillRect(left, y, filled, h);
     }
 
     private void paintIconBox(Graphics2D g, int x, int y, int box, Color accent) {
-        g.setColor(PopupPaint.mix(accent, PopupPaint.INK, 0.84f));
+        g.setColor(mix(accent, INK, 0.84f));
         g.fillRect(x, y, box, box);
-        g.setColor(PopupPaint.INK);
+        g.setColor(INK);
         g.drawRect(x, y, box - 1, box - 1);
         g.setColor(accent);
         g.drawRect(x + 1, y + 1, box - 3, box - 3);
@@ -286,7 +287,7 @@ class ShowcaseRenderer implements PopupRenderer {
 
     /** One soft light band across the face, for the moments worth a second look. */
     private static void paintSweep(Graphics2D g, int x, int y, int w, int h, long age) {
-        float t = PopupPaint.phase(age, SWEEP_DELAY_MS, SWEEP_MS);
+        float t = phase(age, SWEEP_DELAY_MS, SWEEP_MS);
         if (t <= 0f || t >= 1f) {
             return;
         }

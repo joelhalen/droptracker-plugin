@@ -1,4 +1,6 @@
 package io.droptracker.service;
+import static net.runelite.api.Varbits.*;
+import static net.runelite.api.gameval.VarbitID.*;
 import lombok.Getter;
 
 import lombok.RequiredArgsConstructor;
@@ -416,16 +418,16 @@ public class NearbyPlayerTracker
             return RAID_TOB;
         }
         // ToA: 0=outside, 1=in party (lobby), 2=inside raid
-        if (client.getVarbitValue(VarbitID.TOA_CLIENT_PARTYSTATUS) >= 2)
+        if (client.getVarbitValue(TOA_CLIENT_PARTYSTATUS) >= 2)
         {
             return RAID_TOA;
         }
-        if (client.getVarbitValue(VarbitID.RAIDS_CLIENT_INDUNGEON) == 1)
+        if (client.getVarbitValue(RAIDS_CLIENT_INDUNGEON) == 1)
         {
             return RAID_COX;
         }
         // The Fractured Archive copies ToA's party varbits: 2=inside raid.
-        if (client.getVarbitValue(VarbitID.TFA_CLIENT_PARTYSTATUS) >= 2)
+        if (client.getVarbitValue(TFA_CLIENT_PARTYSTATUS) >= 2)
         {
             return RAID_TFA;
         }
@@ -752,19 +754,19 @@ public class NearbyPlayerTracker
     }
 
     @SuppressWarnings("deprecation")
-    private static final int THEATRE_OF_BLOOD_STATE = Varbits.THEATRE_OF_BLOOD;
+    private static final int THEATRE_OF_BLOOD_STATE = THEATRE_OF_BLOOD;
 
     @SuppressWarnings("deprecation")
     private int getToaTeamCount()
     {
-        return Math.min(client.getVarbitValue(Varbits.TOA_MEMBER_0_HEALTH), 1) +
-            Math.min(client.getVarbitValue(Varbits.TOA_MEMBER_1_HEALTH), 1) +
-            Math.min(client.getVarbitValue(Varbits.TOA_MEMBER_2_HEALTH), 1) +
-            Math.min(client.getVarbitValue(Varbits.TOA_MEMBER_3_HEALTH), 1) +
-            Math.min(client.getVarbitValue(Varbits.TOA_MEMBER_4_HEALTH), 1) +
-            Math.min(client.getVarbitValue(Varbits.TOA_MEMBER_5_HEALTH), 1) +
-            Math.min(client.getVarbitValue(Varbits.TOA_MEMBER_6_HEALTH), 1) +
-            Math.min(client.getVarbitValue(Varbits.TOA_MEMBER_7_HEALTH), 1);
+        return Math.min(client.getVarbitValue(TOA_MEMBER_0_HEALTH), 1) +
+            Math.min(client.getVarbitValue(TOA_MEMBER_1_HEALTH), 1) +
+            Math.min(client.getVarbitValue(TOA_MEMBER_2_HEALTH), 1) +
+            Math.min(client.getVarbitValue(TOA_MEMBER_3_HEALTH), 1) +
+            Math.min(client.getVarbitValue(TOA_MEMBER_4_HEALTH), 1) +
+            Math.min(client.getVarbitValue(TOA_MEMBER_5_HEALTH), 1) +
+            Math.min(client.getVarbitValue(TOA_MEMBER_6_HEALTH), 1) +
+            Math.min(client.getVarbitValue(TOA_MEMBER_7_HEALTH), 1);
     }
 
     /**
@@ -774,33 +776,33 @@ public class NearbyPlayerTracker
      */
     private int getTfaTeamCount()
     {
-        return Math.min(client.getVarbitValue(VarbitID.TFA_CLIENT_P0), 1) +
-            Math.min(client.getVarbitValue(VarbitID.TFA_CLIENT_P1), 1) +
-            Math.min(client.getVarbitValue(VarbitID.TFA_CLIENT_P2), 1) +
-            Math.min(client.getVarbitValue(VarbitID.TFA_CLIENT_P3), 1) +
-            Math.min(client.getVarbitValue(VarbitID.TFA_CLIENT_P4), 1) +
-            Math.min(client.getVarbitValue(VarbitID.TFA_CLIENT_P5), 1) +
-            Math.min(client.getVarbitValue(VarbitID.TFA_CLIENT_P6), 1) +
-            Math.min(client.getVarbitValue(VarbitID.TFA_CLIENT_P7), 1);
+        return Math.min(client.getVarbitValue(TFA_CLIENT_P0), 1) +
+            Math.min(client.getVarbitValue(TFA_CLIENT_P1), 1) +
+            Math.min(client.getVarbitValue(TFA_CLIENT_P2), 1) +
+            Math.min(client.getVarbitValue(TFA_CLIENT_P3), 1) +
+            Math.min(client.getVarbitValue(TFA_CLIENT_P4), 1) +
+            Math.min(client.getVarbitValue(TFA_CLIENT_P5), 1) +
+            Math.min(client.getVarbitValue(TFA_CLIENT_P6), 1) +
+            Math.min(client.getVarbitValue(TFA_CLIENT_P7), 1);
     }
 
     @SuppressWarnings("deprecation")
     private int getTobTeamCount()
     {
-        return Math.min(client.getVarbitValue(Varbits.THEATRE_OF_BLOOD_ORB1), 1) +
-            Math.min(client.getVarbitValue(Varbits.THEATRE_OF_BLOOD_ORB2), 1) +
-            Math.min(client.getVarbitValue(Varbits.THEATRE_OF_BLOOD_ORB3), 1) +
-            Math.min(client.getVarbitValue(Varbits.THEATRE_OF_BLOOD_ORB4), 1) +
-            Math.min(client.getVarbitValue(Varbits.THEATRE_OF_BLOOD_ORB5), 1);
+        return Math.min(client.getVarbitValue(THEATRE_OF_BLOOD_ORB1), 1) +
+            Math.min(client.getVarbitValue(THEATRE_OF_BLOOD_ORB2), 1) +
+            Math.min(client.getVarbitValue(THEATRE_OF_BLOOD_ORB3), 1) +
+            Math.min(client.getVarbitValue(THEATRE_OF_BLOOD_ORB4), 1) +
+            Math.min(client.getVarbitValue(THEATRE_OF_BLOOD_ORB5), 1);
     }
 
     private int getCoxTeamCount()
     {
-        if (client.getVarbitValue(VarbitID.RAIDS_CLIENT_INDUNGEON) == 0)
+        if (client.getVarbitValue(RAIDS_CLIENT_INDUNGEON) == 0)
         {
             return 0;
         }
-        return Math.max(client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSIZE), 1);
+        return Math.max(client.getVarbitValue(RAIDS_CLIENT_PARTYSIZE), 1);
     }
 
     private String normalizePlayerName(String rawName)

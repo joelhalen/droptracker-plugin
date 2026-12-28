@@ -1,5 +1,6 @@
 package io.droptracker.ui;
 
+import static java.awt.BorderLayout.*;
 import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.api.*;
 import io.droptracker.*;
@@ -177,8 +178,8 @@ public class DropTrackerPanel extends PluginPanel {
 			tabbedPane.addTab("Home", homeComponent);
 		}
 
-		add(headerPanel, BorderLayout.NORTH);
-		add(tabbedPane, BorderLayout.CENTER);
+		add(headerPanel, NORTH);
+		add(tabbedPane, CENTER);
 		tabbedPane.setSelectedComponent(homeComponent);
 
 		// Populate the connection indicator once everything is wired up
@@ -208,7 +209,7 @@ public class DropTrackerPanel extends PluginPanel {
 		topRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 48));
 
 		JLabel logoLabel = new JLabel(LOGO_GIF);
-		topRow.add(logoLabel, BorderLayout.WEST);
+		topRow.add(logoLabel, WEST);
 
 		JPanel titleCol = vbox(SURFACE_1);
 
@@ -222,7 +223,7 @@ public class DropTrackerPanel extends PluginPanel {
 		titleCol.add(titleLabel);
 		titleCol.add(versionLabel);
 		titleCol.add(Box.createVerticalGlue());
-		topRow.add(titleCol, BorderLayout.CENTER);
+		topRow.add(titleCol, CENTER);
 
 		JButton docsButton = button("?");
 		docsButton.setToolTipText("Open the DropTracker documentation");
@@ -241,7 +242,7 @@ public class DropTrackerPanel extends PluginPanel {
 		refreshWrap.setBackground(SURFACE_1);
 		refreshWrap.add(docsButton);
 		refreshWrap.add(refreshButton);
-		topRow.add(refreshWrap, BorderLayout.EAST);
+		topRow.add(refreshWrap, EAST);
 
 		header.add(topRow);
 		header.add(gap(4));
@@ -264,7 +265,7 @@ public class DropTrackerPanel extends PluginPanel {
 			accountLabel.setToolTipText("<html>Claim your in-game name in our Discord to register.<br/>"
 				+ "Join via the <b>Join Discord</b> button on the Home tab.</html>");
 		}
-		statusRow.add(accountLabel, BorderLayout.WEST);
+		statusRow.add(accountLabel, WEST);
 
 		JPanel connectionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 3, 0));
 		connectionPanel.setBackground(SURFACE_1);
@@ -272,7 +273,7 @@ public class DropTrackerPanel extends PluginPanel {
 		statusTextLabel = label("…", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
 		connectionPanel.add(statusDotLabel);
 		connectionPanel.add(statusTextLabel);
-		statusRow.add(connectionPanel, BorderLayout.EAST);
+		statusRow.add(connectionPanel, EAST);
 
 		header.add(statusRow);
 

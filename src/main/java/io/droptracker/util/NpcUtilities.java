@@ -1,5 +1,6 @@
 package io.droptracker.util;
 
+import static net.runelite.api.gameval.NpcID.*;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.regex.*;
@@ -61,31 +62,31 @@ public class NpcUtilities {
 
     /* Use a list for all special npc names, since Sailing added a number of them */
     public static final Set<Integer> SERVER_LOOT_NPC_IDS = Set.of(
-                NpcID.YAMA,
-                NpcID.HESPORI,
-                NpcID.SAILING_BULL_SHARK_DEAD,
-                NpcID.SAILING_HAMMERHEAD_SHARK_DEAD,
-                NpcID.SAILING_TIGER_SHARK_DEAD,
-                NpcID.SAILING_GREAT_WHITE_SHARK_DEAD,
-                NpcID.SAILING_NARWHAL_DEAD,
-                NpcID.SAILING_ORCA_DEAD,
-                NpcID.SAILING_PYGMY_KRAKEN_DEAD,
-                NpcID.SAILING_SPINED_KRAKEN_DEAD,
-                NpcID.SAILING_ARMOURED_KRAKEN_DEAD,
-                NpcID.SAILING_VAMPYRE_KRAKEN_DEAD,
-                NpcID.SAILING_EAGLE_RAY_DEAD,
-                NpcID.SAILING_BUTTERFLY_RAY_DEAD,
-                NpcID.SAILING_STINGRAY_DEAD,
-                NpcID.SAILING_MANTA_RAY_DEAD,
-                NpcID.SAILING_OSPREY_DEAD,
-                NpcID.SAILING_ALBATROSS_DEAD,
-                NpcID.SAILING_FRIGATEBIRD_DEAD,
-                NpcID.SAILING_TERN_DEAD,
-                NpcID.SAILING_SEA_MOGRE_DEAD,
-                NpcID.SAILING_DOLPHIN_DEAD,
-                NpcID.SAILING_VEILED_KRAKEN_DEAD,
-                NpcID.MAGGOT_KING,
-                NpcID.MAGGOT_KING_CORPSE,
+                YAMA,
+                HESPORI,
+                SAILING_BULL_SHARK_DEAD,
+                SAILING_HAMMERHEAD_SHARK_DEAD,
+                SAILING_TIGER_SHARK_DEAD,
+                SAILING_GREAT_WHITE_SHARK_DEAD,
+                SAILING_NARWHAL_DEAD,
+                SAILING_ORCA_DEAD,
+                SAILING_PYGMY_KRAKEN_DEAD,
+                SAILING_SPINED_KRAKEN_DEAD,
+                SAILING_ARMOURED_KRAKEN_DEAD,
+                SAILING_VAMPYRE_KRAKEN_DEAD,
+                SAILING_EAGLE_RAY_DEAD,
+                SAILING_BUTTERFLY_RAY_DEAD,
+                SAILING_STINGRAY_DEAD,
+                SAILING_MANTA_RAY_DEAD,
+                SAILING_OSPREY_DEAD,
+                SAILING_ALBATROSS_DEAD,
+                SAILING_FRIGATEBIRD_DEAD,
+                SAILING_TERN_DEAD,
+                SAILING_SEA_MOGRE_DEAD,
+                SAILING_DOLPHIN_DEAD,
+                SAILING_VEILED_KRAKEN_DEAD,
+                MAGGOT_KING,
+                MAGGOT_KING_CORPSE,
                 // Mad Angel awards loot server-side, so nothing spawns on the
                 // death tile for LootManager to scrape and NpcLootReceived
                 // never fires — kills were tracked (166 PBs landed on release

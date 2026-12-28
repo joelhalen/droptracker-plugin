@@ -1,5 +1,7 @@
 package io.droptracker.events;
 
+import static net.runelite.api.Varbits.*;
+import static net.runelite.api.gameval.VarbitID.*;
 import com.google.gson.Gson;
 import com.google.inject.Inject;
 import io.droptracker.models.CustomWebhookBody;
@@ -8,7 +10,6 @@ import io.droptracker.service.*;
 import io.droptracker.util.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
-import net.runelite.api.gameval.VarbitID;
 
 import java.util.*;
 import java.util.regex.*;
@@ -172,14 +173,14 @@ public class PbHandler extends BaseEventHandler {
     @SuppressWarnings("deprecation")
     private int[] party() {
         return new int[] {
-            raidSize(NearbyPlayerTracker.RAID_TOB, Varbits.THEATRE_OF_BLOOD_ORB1, Varbits.THEATRE_OF_BLOOD_ORB2,
-                Varbits.THEATRE_OF_BLOOD_ORB3, Varbits.THEATRE_OF_BLOOD_ORB4, Varbits.THEATRE_OF_BLOOD_ORB5),
-            raidSize(NearbyPlayerTracker.RAID_TOA, Varbits.TOA_MEMBER_0_HEALTH, Varbits.TOA_MEMBER_1_HEALTH,
-                Varbits.TOA_MEMBER_2_HEALTH, Varbits.TOA_MEMBER_3_HEALTH, Varbits.TOA_MEMBER_4_HEALTH,
-                Varbits.TOA_MEMBER_5_HEALTH, Varbits.TOA_MEMBER_6_HEALTH, Varbits.TOA_MEMBER_7_HEALTH),
-            raidSize(NearbyPlayerTracker.RAID_TFA, VarbitID.TFA_CLIENT_P0, VarbitID.TFA_CLIENT_P1,
-                VarbitID.TFA_CLIENT_P2, VarbitID.TFA_CLIENT_P3, VarbitID.TFA_CLIENT_P4,
-                VarbitID.TFA_CLIENT_P5, VarbitID.TFA_CLIENT_P6, VarbitID.TFA_CLIENT_P7),
+            raidSize(NearbyPlayerTracker.RAID_TOB, THEATRE_OF_BLOOD_ORB1, THEATRE_OF_BLOOD_ORB2,
+                THEATRE_OF_BLOOD_ORB3, THEATRE_OF_BLOOD_ORB4, THEATRE_OF_BLOOD_ORB5),
+            raidSize(NearbyPlayerTracker.RAID_TOA, TOA_MEMBER_0_HEALTH, TOA_MEMBER_1_HEALTH,
+                TOA_MEMBER_2_HEALTH, TOA_MEMBER_3_HEALTH, TOA_MEMBER_4_HEALTH,
+                TOA_MEMBER_5_HEALTH, TOA_MEMBER_6_HEALTH, TOA_MEMBER_7_HEALTH),
+            raidSize(NearbyPlayerTracker.RAID_TFA, TFA_CLIENT_P0, TFA_CLIENT_P1,
+                TFA_CLIENT_P2, TFA_CLIENT_P3, TFA_CLIENT_P4,
+                TFA_CLIENT_P5, TFA_CLIENT_P6, TFA_CLIENT_P7),
             client.getPlayers().size()
         };
     }
