@@ -1,5 +1,6 @@
 package io.droptracker.ui.components;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.*;
@@ -13,7 +14,6 @@ import javax.swing.text.BadLocationException;
 
 import io.droptracker.api.*;
 import io.droptracker.models.api.DeathMessages;
-import io.droptracker.ui.DropTrackerTheme;
 import io.droptracker.util.DeathMessageRules;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.util.LinkBrowser;
@@ -85,12 +85,12 @@ public class DeathMessageEditor extends JPanel {
         playerName = playerNameSupplier.get();
         if (hash == -1) {
             showStatus("Log in first: your messages belong to the account you're playing.",
-                DropTrackerTheme.EMBER);
+                EMBER);
             return;
         }
         busy = true;
         setEditable(false);
-        showStatus("Loading...", DropTrackerTheme.TEXT_MUTED);
+        showStatus("Loading...", TEXT_MUTED);
         String requested = type;
         api.fetch(playerName, hash, requested, result -> {
             if (closed || !requested.equals(type)) {
@@ -98,12 +98,12 @@ public class DeathMessageEditor extends JPanel {
             }
             busy = false;
             if (result.messages == null) {
-                showStatus(result.error, DropTrackerTheme.RED);
+                showStatus(result.error, RED);
                 return;
             }
             apply(result.messages);
             setEditable(true);
-            showStatus(" ", DropTrackerTheme.TEXT_MUTED);
+            showStatus(" ", TEXT_MUTED);
             refresh();
         });
     }
@@ -115,17 +115,17 @@ public class DeathMessageEditor extends JPanel {
 
     private void build() {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBackground(DropTrackerTheme.SURFACE_0);
+        setBackground(SURFACE_0);
         setBorder(new EmptyBorder(10, 12, 10, 12));
 
-        JLabel title = DropTrackerTheme.label("Your messages", FontManager.getRunescapeBoldFont(), DropTrackerTheme.GOLD);
+        JLabel title = label("Your messages", FontManager.getRunescapeBoldFont(), GOLD);
         add(row(title));
 
         add(row(wrapped(
             "Write what your clan sees for your deaths, collection logs, drops and personal bests. One of "
                 + "your messages is picked at random each time, in every clan whose leaders let members write "
                 + "their own. Also on the DropTracker website and /settings in Discord.")));
-        add(DropTrackerTheme.gap(6));
+        add(gap(6));
         typeBox.addActionListener(e -> {
             String picked = TYPES[Math.max(0, typeBox.getSelectedIndex())];
             if (!picked.equals(type)) {
@@ -134,22 +134,22 @@ public class DeathMessageEditor extends JPanel {
             }
         });
         add(row(typeBox));
-        add(DropTrackerTheme.gap(6));
+        add(gap(6));
 
         groupsLabel.setFont(FontManager.getRunescapeSmallFont());
-        groupsLabel.setForeground(DropTrackerTheme.TEXT_MUTED);
+        groupsLabel.setForeground(TEXT_MUTED);
         add(row(groupsLabel));
-        add(DropTrackerTheme.gap(6));
+        add(gap(6));
 
         JPanel rows = new JPanel(new GridLayout(DeathMessageRules.MAX_MESSAGES, 1, 0, 4));
-        rows.setBackground(DropTrackerTheme.SURFACE_0);
+        rows.setBackground(SURFACE_0);
         for (int i = 0; i < DeathMessageRules.MAX_MESSAGES; i++) {
             JTextField field = new JTextField();
             // A fixed width: a text field's preferred width follows its text,
             // so a long message would otherwise widen the whole window.
             field.setPreferredSize(new Dimension(WIDTH - 24, field.getPreferredSize().height));
             field.setToolTipText("Message " + (i + 1) + " - leave blank if you don't need it");
-            DropTrackerTheme.listen(field, this::refresh);
+            listen(field, this::refresh);
             field.addFocusListener(new FocusAdapter() {
                 @Override
                 public void focusGained(FocusEvent e) {
@@ -162,35 +162,35 @@ public class DeathMessageEditor extends JPanel {
         }
         lastFocused = fields.get(0);
         add(row(rows));
-        add(DropTrackerTheme.gap(6));
+        add(gap(6));
 
-        JLabel tokensTitle = DropTrackerTheme.label("Click a placeholder to add it:", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel tokensTitle = label("Click a placeholder to add it:", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         add(row(tokensTitle));
-        tokenPanel.setBackground(DropTrackerTheme.SURFACE_0);
+        tokenPanel.setBackground(SURFACE_0);
         setTokens(DeathMessageRules.TOKENS);
         add(row(tokenPanel));
-        add(DropTrackerTheme.gap(6));
+        add(gap(6));
 
         previewLabel.setFont(FontManager.getRunescapeSmallFont());
-        previewLabel.setForeground(DropTrackerTheme.TEXT);
+        previewLabel.setForeground(TEXT);
         add(row(previewLabel));
         statusLabel.setFont(FontManager.getRunescapeSmallFont());
         add(row(statusLabel));
-        add(DropTrackerTheme.gap(8));
+        add(gap(8));
 
         JPanel buttons = new JPanel(new BorderLayout());
-        buttons.setBackground(DropTrackerTheme.SURFACE_0);
+        buttons.setBackground(SURFACE_0);
         JPanel leftButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        leftButtons.setBackground(DropTrackerTheme.SURFACE_0);
-        DropTrackerTheme.styleButton(saveButton);
+        leftButtons.setBackground(SURFACE_0);
+        styleButton(saveButton);
         saveButton.addActionListener(e -> save());
-        JButton close = DropTrackerTheme.button("Close");
+        JButton close = button("Close");
         close.addActionListener(e -> onClose.run());
         leftButtons.add(saveButton);
         leftButtons.add(Box.createRigidArea(new Dimension(6, 0)));
         leftButtons.add(close);
         buttons.add(leftButtons, BorderLayout.WEST);
-        JButton website = DropTrackerTheme.button("Open website");
+        JButton website = button("Open website");
         website.setToolTipText("Edit your messages on the DropTracker website");
         website.addActionListener(e -> LinkBrowser.browse(DropTrackerUrls.web("settings").toString()));
         buttons.add(website, BorderLayout.EAST);
@@ -203,13 +203,13 @@ public class DeathMessageEditor extends JPanel {
         List<String> rows = rows();
         String issue = DeathMessageRules.listIssue(rows, allowed, shownTokens);
         if (issue != null) {
-            showStatus(issue, DropTrackerTheme.RED);
+            showStatus(issue, RED);
             return;
         }
         List<String> messages = DeathMessageRules.normalize(rows);
         busy = true;
         setEditable(false);
-        showStatus("Saving...", DropTrackerTheme.TEXT_MUTED);
+        showStatus("Saving...", TEXT_MUTED);
         String requested = type;
         api.save(playerName, hash, requested, messages, result -> {
             busy = false;
@@ -219,13 +219,13 @@ public class DeathMessageEditor extends JPanel {
             setEditable(true);
             if (result.messages == null) {
                 refresh();
-                showStatus(result.error, DropTrackerTheme.RED);
+                showStatus(result.error, RED);
                 return;
             }
             apply(result.messages);
             refresh();
             showStatus(messages.isEmpty() ? "Cleared. Your clans will use their own message."
-                : "Saved.", DropTrackerTheme.GREEN);
+                : "Saved.", GREEN);
         });
     }
 
@@ -273,11 +273,11 @@ public class DeathMessageEditor extends JPanel {
             previewLabel.setText(" ");
         }
         if (issue != null) {
-            showStatus(issue, DropTrackerTheme.RED);
+            showStatus(issue, RED);
         } else if (changed) {
-            showStatus("Unsaved changes.", DropTrackerTheme.TEXT_MUTED);
-        } else if (DropTrackerTheme.RED.equals(statusLabel.getForeground())) {
-            showStatus(" ", DropTrackerTheme.TEXT_MUTED);
+            showStatus("Unsaved changes.", TEXT_MUTED);
+        } else if (RED.equals(statusLabel.getForeground())) {
+            showStatus(" ", TEXT_MUTED);
         }
     }
 
@@ -301,7 +301,7 @@ public class DeathMessageEditor extends JPanel {
         tokenPanel.removeAll();
         boolean editable = !fields.isEmpty() && fields.get(0).isEditable();
         for (String token : tokens) {
-            JButton button = DropTrackerTheme.button(token);
+            JButton button = button(token);
             button.setEnabled(editable);
             button.addActionListener(e -> insertToken(token));
             tokenPanel.add(button);
@@ -375,11 +375,11 @@ public class DeathMessageEditor extends JPanel {
             }
             String name = escape(group.getName() == null ? "Group " + group.getId() : group.getName());
             if (group.isBlocked()) {
-                sb.append(colored(name + " (blocked by its leaders)", DropTrackerTheme.RED));
+                sb.append(colored(name + " (blocked by its leaders)", RED));
             } else if (group.isAllowed()) {
-                sb.append(colored(name, DropTrackerTheme.GREEN));
+                sb.append(colored(name, GREEN));
             } else {
-                sb.append(colored(name + " (not switched on)", DropTrackerTheme.TEXT_MUTED));
+                sb.append(colored(name + " (not switched on)", TEXT_MUTED));
             }
         }
         return html(sb.toString());
@@ -417,7 +417,7 @@ public class DeathMessageEditor extends JPanel {
         area.setOpaque(false);
         area.setEditable(false);
         area.setFocusable(false);
-        area.setForeground(DropTrackerTheme.TEXT_MUTED);
+        area.setForeground(TEXT_MUTED);
         area.setFont(FontManager.getRunescapeSmallFont());
         area.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
         area.setSize(new Dimension(WIDTH - 24, Short.MAX_VALUE));
@@ -426,7 +426,7 @@ public class DeathMessageEditor extends JPanel {
 
     private static JPanel row(Component component) {
         JPanel wrap = new JPanel(new BorderLayout());
-        wrap.setBackground(DropTrackerTheme.SURFACE_0);
+        wrap.setBackground(SURFACE_0);
         wrap.add(component, BorderLayout.CENTER);
         wrap.setAlignmentX(Component.LEFT_ALIGNMENT);
         wrap.setMaximumSize(new Dimension(WIDTH, Integer.MAX_VALUE));

@@ -1,9 +1,9 @@
 package io.droptracker.ui.components;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.*;
 import io.droptracker.api.*;
 import io.droptracker.models.submissions.RecentSubmission;
-import io.droptracker.ui.DropTrackerTheme;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.client.game.ItemManager;
@@ -104,13 +104,13 @@ public class PanelElements {
         Image boardIcon = ImageUtil.loadImageResource(DropTrackerPlugin.class, "util/board.png");
         Image extLinkIcon = ImageUtil.loadImageResource(DropTrackerPlugin.class, "util/external-link.png");
         Image boardResized = boardIcon.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
-        Image extRecolored = ImageUtil.recolorImage(extLinkIcon, DropTrackerTheme.TEXT_MUTED);
+        Image extRecolored = ImageUtil.recolorImage(extLinkIcon, TEXT_MUTED);
         Image extLinkResized = extRecolored.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
 
         Image collapsedResized = collapsedImg.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
         Image expandedResized = expandedImg.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
-        Image collapsedRecolored = ImageUtil.recolorImage(collapsedResized, DropTrackerTheme.TEXT_MUTED);
-        Image expandedRecolored = ImageUtil.recolorImage(expandedResized, DropTrackerTheme.TEXT_MUTED);
+        Image collapsedRecolored = ImageUtil.recolorImage(collapsedResized, TEXT_MUTED);
+        Image expandedRecolored = ImageUtil.recolorImage(expandedResized, TEXT_MUTED);
         COLLAPSED_ICON = new ImageIcon(collapsedRecolored);
         EXPANDED_ICON = new ImageIcon(expandedRecolored);
         BOARD_ICON = new ImageIcon(boardResized);
@@ -203,21 +203,21 @@ public class PanelElements {
 
         // Add styling with border and background
         container.setOpaque(true);
-        container.setBackground(DropTrackerTheme.SURFACE_2);
-        container.setBorder(new StrokeBorder(new BasicStroke(1), DropTrackerTheme.SURFACE_3));
+        container.setBackground(SURFACE_2);
+        container.setBorder(new StrokeBorder(new BasicStroke(1), SURFACE_3));
 
         // Add hover effect
         if (withEffects) {
             container.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseEntered(MouseEvent e) {
-                    container.setBackground(DropTrackerTheme.SURFACE_3);
+                    container.setBackground(SURFACE_3);
                     container.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
                 }
 
                 @Override
                 public void mouseExited(MouseEvent e) {
-                    container.setBackground(DropTrackerTheme.SURFACE_2);
+                    container.setBackground(SURFACE_2);
                     container.setCursor(Cursor.getDefaultCursor());
                 }
             });
@@ -234,11 +234,11 @@ public class PanelElements {
 
     /** Fills a fresh image dialog with a click-to-close loading message. */
     private static JLabel showLoading(JDialog imageDialog, JFrame parentFrame, String text) {
-        JLabel loadingLabel = DropTrackerTheme.label(text, FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT);
+        JLabel loadingLabel = label(text, FontManager.getRunescapeBoldFont(), TEXT);
         loadingLabel.setHorizontalAlignment(JLabel.CENTER);
         loadingLabel.setVerticalAlignment(JLabel.CENTER);
         loadingLabel.setPreferredSize(new Dimension(400, 300));
-        loadingLabel.setBackground(DropTrackerTheme.SURFACE_1);
+        loadingLabel.setBackground(SURFACE_1);
         loadingLabel.setOpaque(true);
         addCloseListener(loadingLabel, imageDialog);
 
@@ -256,7 +256,7 @@ public class PanelElements {
             displayImageInDialog(imageDialog, image, parentFrame);
         } else {
             loadingLabel.setText(failure);
-            loadingLabel.setForeground(DropTrackerTheme.RED);
+            loadingLabel.setForeground(RED);
         }
         imageDialog.revalidate();
         imageDialog.repaint();
@@ -328,7 +328,7 @@ public class PanelElements {
     private static void loadUrlImage(@Nullable HttpUrl imageUrl, JDialog imageDialog, JLabel loadingLabel, JFrame parentFrame) {
         if (imageUrl == null) {
             loadingLabel.setText("No image URL available");
-            loadingLabel.setForeground(DropTrackerTheme.RED);
+            loadingLabel.setForeground(RED);
             return;
         }
 
@@ -342,13 +342,13 @@ public class PanelElements {
      * Sized by the surrounding grid; intended for 2-column stat grids.
      */
     public static JPanel createStatBox(String label, String value) {
-        JPanel box = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_2);
-        box.setBorder(DropTrackerTheme.cardBorder(5, 5, 5, 5));
+        JPanel box = vbox(SURFACE_2);
+        box.setBorder(cardBorder(5, 5, 5, 5));
 
-        JLabel nameLabel = DropTrackerTheme.label(label, FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel nameLabel = label(label, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         nameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel valueLabel = DropTrackerTheme.label(value, FontManager.getRunescapeBoldFont(), DropTrackerTheme.GOLD);
+        JLabel valueLabel = label(value, FontManager.getRunescapeBoldFont(), GOLD);
         valueLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         // Long values are cut to the tile; the tooltip has them whole.
         valueLabel.setToolTipText(tip(value));
@@ -361,7 +361,7 @@ public class PanelElements {
 
     public static JPanel getLatestWelcomeContent(DropTrackerApi api) {
         JPanel contentPanel = new JPanel(new BorderLayout());
-        contentPanel.setBackground(DropTrackerTheme.SURFACE_1);
+        contentPanel.setBackground(SURFACE_1);
 
         // Start with default welcome text
         JTextArea textArea = collapsibleSubText("Welcome to the DropTracker!");
@@ -381,7 +381,7 @@ public class PanelElements {
 
     public static JPanel getLatestUpdateContent(DropTrackerConfig config, DropTrackerApi api) {
         JPanel contentPanel = new JPanel(new BorderLayout());
-        contentPanel.setBackground(DropTrackerTheme.SURFACE_1);
+        contentPanel.setBackground(SURFACE_1);
 
         String defaultUpdateText = "- Implemented support for tracking Personal Bests from a POH adventure log.\n\n" +
                 "- Added pet collection submissions when adventure logs are opened.\n\n" +
@@ -413,8 +413,8 @@ public class PanelElements {
         textArea.setOpaque(false);
         textArea.setEditable(false);
         textArea.setFocusable(false);
-        textArea.setBackground(DropTrackerTheme.SURFACE_1);
-        textArea.setForeground(DropTrackerTheme.TEXT_MUTED);
+        textArea.setBackground(SURFACE_1);
+        textArea.setForeground(TEXT_MUTED);
         Font textAreaFont = FontManager.getRunescapeSmallFont();
         textArea.setFont(textAreaFont);
         textArea.setBorder(new EmptyBorder(5, 5, 5, 5));
@@ -440,18 +440,18 @@ public class PanelElements {
     public static JPanel createCollapsiblePanel(String title, JPanel content, boolean isUnderlined) {
         JPanel panel = heightCappedPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setBackground(DropTrackerTheme.SURFACE_1);
-        panel.setBorder(BorderFactory.createLineBorder(DropTrackerTheme.SURFACE_3, 1));
+        panel.setBackground(SURFACE_1);
+        panel.setBorder(BorderFactory.createLineBorder(SURFACE_3, 1));
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         // Header strip: darker bar with the title and chevron; the whole strip
         // toggles, and its height is pinned to its content.
-        JPanel headerPanel = new DropTrackerTheme.FitPanel(new BorderLayout());
-        headerPanel.setBackground(DropTrackerTheme.SURFACE_2);
+        JPanel headerPanel = new FitPanel(new BorderLayout());
+        headerPanel.setBackground(SURFACE_2);
         headerPanel.setBorder(new EmptyBorder(6, 8, 6, 8));
         headerPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        JLabel titleLabel = DropTrackerTheme.label(title, FontManager.getRunescapeBoldFont(), isUnderlined ? DropTrackerTheme.GOLD : DropTrackerTheme.TEXT);
+        JLabel titleLabel = label(title, FontManager.getRunescapeBoldFont(), isUnderlined ? GOLD : TEXT);
 
         JLabel toggleIcon = new JLabel(EXPANDED_ICON);
 
@@ -459,7 +459,7 @@ public class PanelElements {
         headerPanel.add(toggleIcon, BorderLayout.EAST);
 
         JPanel contentWrapper = new JPanel(new BorderLayout());
-        contentWrapper.setBackground(DropTrackerTheme.SURFACE_1);
+        contentWrapper.setBackground(SURFACE_1);
         contentWrapper.setBorder(new EmptyBorder(4, 6, 6, 6));
         contentWrapper.add(content, BorderLayout.CENTER);
 
@@ -478,12 +478,12 @@ public class PanelElements {
 
             @Override
             public void mouseEntered(MouseEvent e) {
-                headerPanel.setBackground(DropTrackerTheme.SURFACE_3);
+                headerPanel.setBackground(SURFACE_3);
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
-                headerPanel.setBackground(DropTrackerTheme.SURFACE_2);
+                headerPanel.setBackground(SURFACE_2);
             }
         });
 
@@ -504,13 +504,13 @@ public class PanelElements {
     }
 
     public static JButton createExternalLinkButton(String text, String tooltip, boolean withIcon, Runnable action) {
-        JButton button = DropTrackerTheme.plain(new JButton());
+        JButton button = plain(new JButton());
         button.setText(text);
         if (withIcon) {
             button.setIcon(EXTERNAL_LINK_ICON);
         }
         button.setToolTipText(tip(tooltip));
-        DropTrackerTheme.styleButton(button);
+        styleButton(button);
         button.setPreferredSize(new Dimension(150, 30));
         button.addActionListener(e -> action.run());
         return button;
@@ -520,11 +520,11 @@ public class PanelElements {
         // No remote <img> tags here: Swing HTML would fetch them over the network.
         // The board icon already signals "opens externally"; the old " ⇱"
         // suffix had no glyph in any bundled font.
-        JButton button = DropTrackerTheme.plain(new JButton());
+        JButton button = plain(new JButton());
         button.setText(text);
         button.setIcon(BOARD_ICON);
         button.setToolTipText(tip(tooltip));
-        DropTrackerTheme.styleButton(button);
+        styleButton(button);
         button.addActionListener(e -> action.run());
         return button;
     }
@@ -553,15 +553,15 @@ public class PanelElements {
         // Title panel to ensure centering
         JPanel titlePanel = new JPanel();
         titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS)); // Changed to vertical layout
-        titlePanel.setBackground(DropTrackerTheme.SURFACE_1);
+        titlePanel.setBackground(SURFACE_1);
         titlePanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 50)); // Increased from 20 to 50
         titlePanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 50));
 
-        JLabel title = DropTrackerTheme.label("Recent Submissions", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT);
+        JLabel title = label("Recent Submissions", FontManager.getRunescapeSmallFont(), TEXT);
         title.setAlignmentX(Component.CENTER_ALIGNMENT); // Center the title
 
         titlePanel.add(title);
-        titlePanel.add(DropTrackerTheme.gap(3));
+        titlePanel.add(gap(3));
 
         // Alternative: Single HTML label combining warning and text
         JLabel combinedLabel = new JLabel("<html><div style='text-align: center;'><font color='orange'>!</font> <font color='#C0C0C0'>Clicking an icon opens a screenshot, if available.</font></div></html>");
@@ -570,14 +570,14 @@ public class PanelElements {
         combinedLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         titlePanel.add(combinedLabel);
-        titlePanel.add(DropTrackerTheme.gap(8));
+        titlePanel.add(gap(8));
 
         // Submissions panel - use FlowLayout wrapper to center the GridBagLayout
         JPanel submissionWrapper = centeredRow(80);
 
         JPanel panel = new JPanel();
         panel.setLayout(new GridBagLayout());
-        panel.setBackground(DropTrackerTheme.SURFACE_1);
+        panel.setBackground(SURFACE_1);
         panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 80));
 
         submissionWrapper.add(updateValidSubmissionPanel(panel, recentSubmissions, itemManager, client, forGroup));
@@ -585,7 +585,7 @@ public class PanelElements {
         // Add components to container
         if (withTitle) {
             container.add(titlePanel);
-            container.add(DropTrackerTheme.gap(5)); // Small gap between title and submissions
+            container.add(gap(5)); // Small gap between title and submissions
         }
         container.add(submissionWrapper);
 
@@ -601,23 +601,23 @@ public class PanelElements {
         JPanel container = submissionsContainer(64);
 
         JPanel titlePanel = centeredRow(20);
-        titlePanel.add(DropTrackerTheme.label("Recent Submissions", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT));
+        titlePanel.add(label("Recent Submissions", FontManager.getRunescapeSmallFont(), TEXT));
 
         JPanel contentWrapper = centeredRow(20);
 
-        JLabel messageLabel = DropTrackerTheme.label(message, FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel messageLabel = label(message, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         messageLabel.setHorizontalAlignment(JLabel.CENTER);
         contentWrapper.add(messageLabel);
 
         container.add(titlePanel);
-        container.add(DropTrackerTheme.gap(5));
+        container.add(gap(5));
         container.add(contentWrapper);
 
         return container;
     }
 
     private static JPanel submissionsContainer(int height) {
-        JPanel container = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel container = vbox(SURFACE_1);
         container.setBorder(new EmptyBorder(10, 0, 10, 0));
         container.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
         container.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
@@ -628,7 +628,7 @@ public class PanelElements {
     /** A fixed-height, panel-wide row that centers what it holds. */
     private static JPanel centeredRow(int height) {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
-        row.setBackground(DropTrackerTheme.SURFACE_1);
+        row.setBackground(SURFACE_1);
         row.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
         row.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
         return row;
@@ -690,7 +690,7 @@ public class PanelElements {
                         pbContainer.setToolTipText(buildSubmissionTooltip(submission, forGroup));
                         pbContainer.setText(isPb ? "PB" : "");
                         pbContainer.setFont(FontManager.getRunescapeSmallFont());
-                        pbContainer.setForeground(DropTrackerTheme.TEXT);
+                        pbContainer.setForeground(TEXT);
                         iconContainer = pbContainer;
 
                         // Load image asynchronously
@@ -748,7 +748,7 @@ public class PanelElements {
 
         // If no icons were added, show a message
         if (successfullyAdded == 0) {
-            JLabel debugLabel = DropTrackerTheme.label("No recent submissions to display", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+            JLabel debugLabel = label("No recent submissions to display", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
             c.gridx = 0;
             c.gridy = 0;
             c.gridwidth = ITEMS_PER_ROW;
@@ -894,10 +894,10 @@ public class PanelElements {
         // Create image label
         JLabel imageLabel = new JLabel();
         imageLabel.setPreferredSize(new Dimension(displayWidth, displayHeight));
-        imageLabel.setBorder(new StrokeBorder(new BasicStroke(2), DropTrackerTheme.SURFACE_3));
+        imageLabel.setBorder(new StrokeBorder(new BasicStroke(2), SURFACE_3));
         imageLabel.setHorizontalAlignment(JLabel.CENTER);
         imageLabel.setVerticalAlignment(JLabel.CENTER);
-        imageLabel.setBackground(DropTrackerTheme.SURFACE_1);
+        imageLabel.setBackground(SURFACE_1);
         imageLabel.setOpaque(true);
 
         // Scale image if needed

@@ -1,9 +1,9 @@
 package io.droptracker.ui.pages;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.models.submissions.SubmissionType;
 import io.droptracker.service.*;
-import io.droptracker.ui.DropTrackerTheme;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
@@ -26,30 +26,30 @@ public class RecorderPanel {
     private final ReplayRecorder recorder;
     private final ConfigManager configManager;
 
-    private final JLabel status = DropTrackerTheme.label("", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
-    private final JButton start = DropTrackerTheme.button("Start"), pause = DropTrackerTheme.button("Pause"),
-        stop = DropTrackerTheme.button("Stop"), clip = DropTrackerTheme.button("Clip now");
+    private final JLabel status = label("", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+    private final JButton start = button("Start"), pause = button("Pause"),
+        stop = button("Stop"), clip = button("Clip now");
     private final Map<SubmissionType, JCheckBox> boxes = new LinkedHashMap<>();
     private final Map<SubmissionType, JSpinner[]> lengths = new LinkedHashMap<>();
     private final Map<SubmissionType, JComponent> details = new HashMap<>();
     private final Map<SubmissionType, JComponent> untracked = new HashMap<>();
 
     public JPanel create() {
-        JPanel page = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        JPanel page = vbox(SURFACE_0);
         page.setBorder(new EmptyBorder(8, 0, 8, 0));
-        page.add(DropTrackerTheme.left(DropTrackerTheme.label("Recorder", FontManager.getRunescapeBoldFont(), DropTrackerTheme.GOLD)));
-        page.add(DropTrackerTheme.gap(4));
+        page.add(left(label("Recorder", FontManager.getRunescapeBoldFont(), GOLD)));
+        page.add(gap(4));
         page.add(ExtrasPanel.wrapped("Short 3D replays of your game. Record one yourself, or let your achievements clip themselves.", 60));
-        page.add(DropTrackerTheme.gap(10));
+        page.add(gap(10));
         page.add(controls());
-        page.add(DropTrackerTheme.gap(10));
-        page.add(DropTrackerTheme.left(DropTrackerTheme.label("Clip these", FontManager.getRunescapeFont(), DropTrackerTheme.GOLD)));
-        page.add(DropTrackerTheme.gap(4));
+        page.add(gap(10));
+        page.add(left(label("Clip these", FontManager.getRunescapeFont(), GOLD)));
+        page.add(gap(4));
         page.add(ExtrasPanel.wrapped("A clip can last " + ReplayRecorder.MAX_LONG / 60 + " minutes. A longer kill gets the seconds you set instead.", 60));
-        page.add(DropTrackerTheme.gap(6));
+        page.add(gap(6));
         for (SubmissionType type : ReplayRecorder.MOMENTS) {
             page.add(moment(type));
-            page.add(DropTrackerTheme.gap(4));
+            page.add(gap(4));
         }
         page.add(Box.createVerticalGlue());
         // Follows the recorder and the plugin settings, for as long as the tab is showing.
@@ -68,10 +68,10 @@ public class RecorderPanel {
 
     private JComponent controls() {
         JPanel card = ExtrasPanel.card("Record");
-        card.add(DropTrackerTheme.left(status));
-        card.add(DropTrackerTheme.gap(6));
+        card.add(left(status));
+        card.add(gap(6));
         JPanel buttons = new JPanel(new GridLayout(1, 3, 4, 0));
-        buttons.setBackground(DropTrackerTheme.SURFACE_1);
+        buttons.setBackground(SURFACE_1);
         buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
         for (JButton button : new JButton[] {start, pause, stop}) {
             buttons.add(button);
@@ -83,14 +83,14 @@ public class RecorderPanel {
         pause.setToolTipText("What happens during a pause is left out of the clip");
         clip.setToolTipText("Clip what just happened, and the seconds after it. Give it a hotkey under Screenshots, in the plugin settings");
         clip.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
-        card.add(DropTrackerTheme.left(buttons));
-        card.add(DropTrackerTheme.gap(10));
-        card.add(DropTrackerTheme.left(clip));
-        card.add(DropTrackerTheme.gap(4));
+        card.add(left(buttons));
+        card.add(gap(10));
+        card.add(left(clip));
+        card.add(gap(4));
         JSpinner before = number(config.videoBefore(), 1, ReplayRecorder.MAX_BEFORE, 5, v -> save("videoBefore", v));
         JSpinner after = number(config.videoAfter(), 1, ReplayRecorder.MAX_AFTER, 1, v -> save("videoAfter", v));
         card.add(seconds(before, after));
-        return DropTrackerTheme.left(card);
+        return left(card);
     }
 
     private JComponent moment(SubmissionType type) {
@@ -112,7 +112,7 @@ public class RecorderPanel {
         untracked.put(type, off);
         card.add(off);
 
-        JPanel more = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel more = vbox(SURFACE_1);
         if (type == SubmissionType.DROP) {
             more.add(line("Worth at least (gp)", number(config.videoDropValue(), 0, Integer.MAX_VALUE, 100_000, v -> save("videoDropValue", v))));
             more.add(check("Notable untradeables", config.videoUntradeables(), on -> save("videoUntradeables", on)));
@@ -136,8 +136,8 @@ public class RecorderPanel {
             }
         }
         details.put(type, more);
-        card.add(DropTrackerTheme.left(more));
-        return DropTrackerTheme.left(card);
+        card.add(left(more));
+        return left(card);
     }
 
     private void saveLengths() {
@@ -159,8 +159,8 @@ public class RecorderPanel {
         status.setText(text);
         status.setToolTipText(now == ReplayRecorder.Status.OFF
             ? "Turn on Capture video clips under Screenshots in the plugin settings. It also needs Use API, under Advanced." : null);
-        status.setForeground(now == ReplayRecorder.Status.RECORDING ? DropTrackerTheme.RED
-            : now == ReplayRecorder.Status.PAUSED ? DropTrackerTheme.EMBER : DropTrackerTheme.TEXT_MUTED);
+        status.setForeground(now == ReplayRecorder.Status.RECORDING ? RED
+            : now == ReplayRecorder.Status.PAUSED ? EMBER : TEXT_MUTED);
         start.setEnabled(now == ReplayRecorder.Status.READY || now == ReplayRecorder.Status.CLIPPING);
         pause.setEnabled(mine);
         pause.setText(now == ReplayRecorder.Status.PAUSED ? "Resume" : "Pause");
@@ -181,12 +181,12 @@ public class RecorderPanel {
     }
 
     private static JCheckBox check(String text, boolean on, Consumer<Boolean> changed) {
-        JCheckBox box = DropTrackerTheme.plain(new JCheckBox(text, on));
+        JCheckBox box = plain(new JCheckBox(text, on));
         box.setFont(FontManager.getRunescapeSmallFont());
-        box.setForeground(DropTrackerTheme.TEXT);
-        box.setBackground(DropTrackerTheme.SURFACE_1);
+        box.setForeground(TEXT);
+        box.setBackground(SURFACE_1);
         box.addActionListener(e -> changed.accept(box.isSelected()));
-        DropTrackerTheme.left(box);
+        left(box);
         return box;
     }
 
@@ -217,13 +217,13 @@ public class RecorderPanel {
     }
 
     private static JPanel row() {
-        JPanel row = new DropTrackerTheme.FitPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
-        row.setBackground(DropTrackerTheme.SURFACE_1);
-        DropTrackerTheme.left(row);
+        JPanel row = new FitPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+        row.setBackground(SURFACE_1);
+        left(row);
         return row;
     }
 
     private static JLabel small(String text) {
-        return DropTrackerTheme.label(text, FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        return label(text, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
     }
 }

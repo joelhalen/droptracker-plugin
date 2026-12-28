@@ -1,5 +1,6 @@
 package io.droptracker.ui.pages;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
@@ -12,7 +13,6 @@ import javax.swing.border.EmptyBorder;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.DeathMessageApi;
 import io.droptracker.service.PlayerModelService;
-import io.droptracker.ui.DropTrackerTheme;
 import io.droptracker.ui.components.DeathMessageDialog;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.Client;
@@ -32,20 +32,20 @@ public class ExtrasPanel {
     private final PlayerModelService playerModelService;
 
     public JPanel create() {
-        JPanel page = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        JPanel page = vbox(SURFACE_0);
         page.setBorder(new EmptyBorder(8, 0, 8, 0));
-        page.add(DropTrackerTheme.left(DropTrackerTheme.label("Extras", FontManager.getRunescapeBoldFont(), DropTrackerTheme.GOLD)));
-        page.add(DropTrackerTheme.gap(4));
+        page.add(left(label("Extras", FontManager.getRunescapeBoldFont(), GOLD)));
+        page.add(gap(4));
         page.add(wrapped("Set these up once. Your messages, character and privacy are saved to your account on "
             + "the DropTracker, so they follow you to every clan.", 60));
-        page.add(DropTrackerTheme.gap(10));
+        page.add(gap(10));
         page.add(card("Your messages", "What your clans' Discord says when you die, log a collection log slot, "
             + "get a drop or set a personal best. Add a few and one is picked at random.", "Edit messages",
             b -> DeathMessageDialog.open(client, config, deathMessageApi)));
-        page.add(DropTrackerTheme.gap(8));
+        page.add(gap(8));
         page.add(card("Your character", "The model shown on your droptracker.io profile. Stand still with your "
             + "favourite gear on, then send it. Your pet comes along too.", "Send my model", this::sendModel));
-        page.add(DropTrackerTheme.gap(8));
+        page.add(gap(8));
         page.add(card("Your privacy", "Whether you're pinged when your drops are posted, and whether you show "
             + "on droptracker.io and in the DropTracker Discord. Your clans still see you.", "Privacy settings",
             this::privacy));
@@ -101,7 +101,7 @@ public class ExtrasPanel {
 
     /** Dialog text from the server, shown literally: a bare string would be rendered as HTML. */
     private static JLabel message(String text) {
-        JLabel label = DropTrackerTheme.plain(new JLabel());
+        JLabel label = plain(new JLabel());
         label.setText(text);
         return label;
     }
@@ -127,25 +127,25 @@ public class ExtrasPanel {
     private JComponent card(String title, String text, String button, Consumer<JButton> action) {
         JPanel card = card(title);
         card.add(wrapped(text, 80));
-        card.add(DropTrackerTheme.gap(8));
+        card.add(gap(8));
         card.add(action(card, title, button, action));
-        return DropTrackerTheme.left(card);
+        return left(card);
     }
 
     /** An empty card, under a title if it has one. */
     static JPanel card(String title) {
         JPanel card = io.droptracker.ui.components.PanelElements.heightCappedPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(DropTrackerTheme.SURFACE_1);
-        card.setBorder(title == null ? DropTrackerTheme.cardBorder(4, 6, 4, 6) : DropTrackerTheme.cardBorder(8, 10, 10, 10));
+        card.setBackground(SURFACE_1);
+        card.setBorder(title == null ? cardBorder(4, 6, 4, 6) : cardBorder(8, 10, 10, 10));
         if (title != null) {
-            card.add(DropTrackerTheme.left(DropTrackerTheme.label(title, FontManager.getRunescapeFont(), DropTrackerTheme.TEXT)));
+            card.add(left(label(title, FontManager.getRunescapeFont(), TEXT)));
         }
         return card;
     }
 
     private JComponent action(JComponent card, String title, String button, Consumer<JButton> action) {
-        JButton open = DropTrackerTheme.button(button);
+        JButton open = button(button);
         open.addActionListener(e -> {
             String name = config.lastAccountName();
             if (name == null || name.isEmpty()) {
@@ -156,7 +156,7 @@ public class ExtrasPanel {
             action.accept(open);
         });
         open.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
-        return DropTrackerTheme.left(open);
+        return left(open);
     }
 
     /**
@@ -166,8 +166,8 @@ public class ExtrasPanel {
      * spare height, which pushed each button to the bottom of its card.
      */
     static JComponent wrapped(String text, int inset) {
-        return DropTrackerTheme.left(DropTrackerTheme.richLabel("<html><div style='width:" + (PluginPanel.PANEL_WIDTH - inset)
-            + "px'>" + io.droptracker.ui.components.PanelElements.escapeHtml(text) + "</div></html>", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED));
+        return left(richLabel("<html><div style='width:" + (PluginPanel.PANEL_WIDTH - inset)
+            + "px'>" + io.droptracker.ui.components.PanelElements.escapeHtml(text) + "</div></html>", FontManager.getRunescapeSmallFont(), TEXT_MUTED));
     }
 
 }

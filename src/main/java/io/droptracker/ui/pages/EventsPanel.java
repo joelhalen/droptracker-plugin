@@ -1,11 +1,11 @@
 package io.droptracker.ui.pages;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.DropTrackerApi;
 import io.droptracker.models.api.EventState;
 import io.droptracker.models.submissions.RecentSubmission;
 import io.droptracker.service.*;
-import io.droptracker.ui.DropTrackerTheme;
 import io.droptracker.ui.components.*;
 import io.droptracker.util.*;
 import net.runelite.api.Client;
@@ -87,24 +87,24 @@ public class EventsPanel {
 
     public JPanel create() {
         root = new JPanel(new BorderLayout());
-        root.setBackground(DropTrackerTheme.SURFACE_0);
+        root.setBackground(SURFACE_0);
 
         listPanel = new ScrollableColumn();
         listPanel.setLayout(new BoxLayout(listPanel, BoxLayout.Y_AXIS));
-        listPanel.setBackground(DropTrackerTheme.SURFACE_0);
+        listPanel.setBackground(SURFACE_0);
         listPanel.setBorder(new EmptyBorder(5, 0, 5, 0));
 
         JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(DropTrackerTheme.SURFACE_0);
-        JLabel title = DropTrackerTheme.label("Your events", FontManager.getRunescapeBoldFont(), DropTrackerTheme.GOLD);
+        header.setBackground(SURFACE_0);
+        JLabel title = label("Your events", FontManager.getRunescapeBoldFont(), GOLD);
         header.add(title, BorderLayout.WEST);
         JPanel buttons = new JPanel(new GridLayout(1, 2, 4, 0));
         buttons.setOpaque(false);
-        JButton all = DropTrackerTheme.button("All events");
+        JButton all = button("All events");
         all.setToolTipText("Open the event window: every event you or your groups are running");
         all.addActionListener(e -> EventWindow.open(this, 0));
         buttons.add(all);
-        JButton refresh = DropTrackerTheme.button("Refresh");
+        JButton refresh = button("Refresh");
         refresh.addActionListener(e -> refreshAsync());
         buttons.add(refresh);
         header.add(buttons, BorderLayout.EAST);
@@ -114,7 +114,7 @@ public class EventsPanel {
             JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
             JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.setBorder(null);
-        scrollPane.getViewport().setBackground(DropTrackerTheme.SURFACE_0);
+        scrollPane.getViewport().setBackground(SURFACE_0);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
         root.add(header, BorderLayout.NORTH);
@@ -192,9 +192,9 @@ public class EventsPanel {
             if (entries.size() > 1) {
                 for (EventState.Entry entry : entries) {
                     listPanel.add(pickerRow(entry, entry == active));
-                    listPanel.add(DropTrackerTheme.gap(4));
+                    listPanel.add(gap(4));
                 }
-                listPanel.add(DropTrackerTheme.gap(4));
+                listPanel.add(gap(4));
             }
             if (active != null) {
                 listPanel.add(eventCard(active));
@@ -213,7 +213,7 @@ public class EventsPanel {
     private JLabel emptyLabel(String text) {
         JLabel label = new JLabel("<html><div style='text-align:center;'>" + escape(text) + "</div></html>");
         label.setFont(FontManager.getRunescapeSmallFont());
-        label.setForeground(DropTrackerTheme.TEXT_MUTED);
+        label.setForeground(TEXT_MUTED);
         label.setAlignmentX(Component.CENTER_ALIGNMENT);
         label.setBorder(new EmptyBorder(12, 8, 12, 8));
         return label;
@@ -224,26 +224,26 @@ public class EventsPanel {
     /** One event in the picker: name, when, and Set active / Open. */
     private JPanel pickerRow(EventState.Entry entry, boolean active) {
         EventState.EventInfo event = entry.getEvent();
-        JPanel row = new DropTrackerTheme.FitPanel(new BorderLayout(4, 0));
-        row.setBackground(active ? DropTrackerTheme.SURFACE_3 : DropTrackerTheme.SURFACE_1);
+        JPanel row = new FitPanel(new BorderLayout(4, 0));
+        row.setBackground(active ? SURFACE_3 : SURFACE_1);
         row.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(active ? DropTrackerTheme.GOLD : DropTrackerTheme.BRONZE, 1),
+            BorderFactory.createLineBorder(active ? GOLD : BRONZE, 1),
             new EmptyBorder(4, 6, 4, 4)));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JPanel text = DropTrackerTheme.vbox(row.getBackground());
-        JLabel name = DropTrackerTheme.label(event.getName(), FontManager.getRunescapeBoldFont(), active ? DropTrackerTheme.GOLD : DropTrackerTheme.TEXT);
+        JPanel text = vbox(row.getBackground());
+        JLabel name = label(event.getName(), FontManager.getRunescapeBoldFont(), active ? GOLD : TEXT);
         name.setToolTipText(PanelElements.tip(event.getName()));
         text.add(name);
-        text.add(DropTrackerTheme.label(subtitle(event), FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED));
+        text.add(label(subtitle(event), FontManager.getRunescapeSmallFont(), TEXT_MUTED));
         row.add(text, BorderLayout.CENTER);
         JPanel east = new JPanel(new GridLayout(2, 1, 0, 2));
         east.setOpaque(false);
         if (active) {
-            JLabel chip = DropTrackerTheme.chip("ACTIVE", DropTrackerTheme.GOLD);
+            JLabel chip = chip("ACTIVE", GOLD);
             chip.setToolTipText("This tab, the HUD and your team badges follow this event");
             east.add(chip);
         } else {
-            JButton pick = DropTrackerTheme.button("Set active");
+            JButton pick = button("Set active");
             pick.setToolTipText("Show this event here, on the HUD and in your team badges");
             pick.addActionListener(e -> {
                 config.setPinnedEventId(event.getId());
@@ -257,7 +257,7 @@ public class EventsPanel {
     }
 
     private JButton openButton(int eventId) {
-        JButton open = DropTrackerTheme.button("Open");
+        JButton open = button("Open");
         open.setToolTipText("Open the event window: tasks, board, teams, players and history");
         open.addActionListener(e -> EventWindow.open(this, eventId));
         return open;
@@ -269,19 +269,19 @@ public class EventsPanel {
 
         JPanel card = PanelElements.heightCappedPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBackground(DropTrackerTheme.SURFACE_1);
-        card.setBorder(BorderFactory.createLineBorder(DropTrackerTheme.BRONZE, 1));
+        card.setBackground(SURFACE_1);
+        card.setBorder(BorderFactory.createLineBorder(BRONZE, 1));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         card.add(cardHeader(entry));
 
-        JPanel body = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel body = vbox(SURFACE_1);
         body.setBorder(new EmptyBorder(8, 8, 8, 8));
         body.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         // Stat tiles: tasks done + team standing.
         JPanel stats = new JPanel(new GridLayout(1, 2, 6, 0));
-        stats.setBackground(DropTrackerTheme.SURFACE_1);
+        stats.setBackground(SURFACE_1);
         stats.setAlignmentX(Component.LEFT_ALIGNMENT);
         stats.add(PanelElements.createStatBox("Tasks done",
             entry.getTasksCompleted() + " / " + entry.getTasksTotal()));
@@ -338,21 +338,21 @@ public class EventsPanel {
     private JPanel cardHeader(EventState.Entry entry) {
         EventState.EventInfo event = entry.getEvent();
 
-        JPanel header = new DropTrackerTheme.FitPanel(new BorderLayout(6, 0));
-        header.setBackground(DropTrackerTheme.SURFACE_2);
+        JPanel header = new FitPanel(new BorderLayout(6, 0));
+        header.setBackground(SURFACE_2);
         header.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(0, 0, 1, 0, DropTrackerTheme.BRONZE),
+            BorderFactory.createMatteBorder(0, 0, 1, 0, BRONZE),
             new EmptyBorder(6, 8, 6, 8)));
         header.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel titleCol = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_2);
+        JPanel titleCol = vbox(SURFACE_2);
 
-        JLabel name = DropTrackerTheme.label(event.getName(), FontManager.getRunescapeBoldFont(), DropTrackerTheme.GOLD);
+        JLabel name = label(event.getName(), FontManager.getRunescapeBoldFont(), GOLD);
         name.setToolTipText(PanelElements.tip(event.getName()));
         name.setAlignmentX(Component.LEFT_ALIGNMENT);
         titleCol.add(name);
 
-        JLabel subLabel = DropTrackerTheme.label(subtitle(event), FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel subLabel = label(subtitle(event), FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         subLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         titleCol.add(subLabel);
 
@@ -372,25 +372,25 @@ public class EventsPanel {
     /** The highlighted "working toward" block with icon + progress bar. */
     private JPanel trackedTaskBox(EventState.Entry entry,
                                   EventNotificationService.DisplayTask task) {
-        JPanel box = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_2);
+        JPanel box = vbox(SURFACE_2);
         box.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(DropTrackerTheme.SURFACE_3, 1),
+            BorderFactory.createLineBorder(SURFACE_3, 1),
             new EmptyBorder(6, 6, 6, 6)));
         box.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel head = new JPanel(new BorderLayout());
         head.setAlignmentX(Component.LEFT_ALIGNMENT);
-        head.setBackground(DropTrackerTheme.SURFACE_2);
+        head.setBackground(SURFACE_2);
         // With several pins the headline is simply the first one still open,
         // so say which of them the player is looking at.
         int pins = task.tracked ? taskPrefs.pinned(entry.getEvent().getId()).size() : 0;
         JLabel caption = new JLabel(!task.tracked ? "TRACKING (auto)"
             : (pins > 1 ? "TRACKING (pin 1 of " + pins + ")" : "TRACKING (your pick)"));
         caption.setFont(FontManager.getRunescapeSmallFont());
-        caption.setForeground(task.tracked ? DropTrackerTheme.GOLD_BRIGHT : DropTrackerTheme.TEXT_MUTED);
+        caption.setForeground(task.tracked ? GOLD_BRIGHT : TEXT_MUTED);
         head.add(caption, BorderLayout.WEST);
         if (task.tracked) {
-            JLabel reset = DropTrackerTheme.label("unpin ×", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+            JLabel reset = label("unpin ×", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
             reset.setToolTipText(pins > 1
                 ? "Unpin this task and track the next pin instead"
                 : "Unpin this task and let the server pick again");
@@ -407,21 +407,21 @@ public class EventsPanel {
         box.add(head);
         box.add(vgap(4));
 
-        JPanel row = new DropTrackerTheme.FitPanel(new BorderLayout(6, 0));
+        JPanel row = new FitPanel(new BorderLayout(6, 0));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        row.setBackground(DropTrackerTheme.SURFACE_2);
+        row.setBackground(SURFACE_2);
         JLabel icon = new JLabel();
         icon.setPreferredSize(new Dimension(24, 24));
         applyTaskIcon(icon, task.iconItemId, task.iconPath, 24);
         row.add(icon, BorderLayout.WEST);
 
-        JLabel label = DropTrackerTheme.richLabel("<html>" + escape(task.label) + "</html>", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT);
+        JLabel label = richLabel("<html>" + escape(task.label) + "</html>", FontManager.getRunescapeSmallFont(), TEXT);
         row.add(label, BorderLayout.CENTER);
         box.add(row);
 
         if (task.need > 1 || task.have > 0) {
             box.add(vgap(4));
-            box.add(progressBar(task.have, task.need, ValueFormat.progress(task.have, task.need), DropTrackerTheme.GREEN));
+            box.add(progressBar(task.have, task.need, ValueFormat.progress(task.have, task.need), GREEN));
         }
 
         // Self-describing detail: the description and requirement completion the
@@ -467,7 +467,7 @@ public class EventsPanel {
         JLabel label = new JLabel("<html><div style='width:" + width + "px;'>"
             + escape(description) + "</div></html>");
         label.setFont(FontManager.getRunescapeSmallFont());
-        label.setForeground(DropTrackerTheme.TEXT_MUTED);
+        label.setForeground(TEXT_MUTED);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         return label;
     }
@@ -476,16 +476,16 @@ public class EventsPanel {
      *  full-colour with a green tick when the team has banked it or dimmed
      *  when still needed (the same obtained flag the tooltip strikes through). */
     private JComponent requirementStrip(List<EventState.Requirement> requirements) {
-        JPanel wrap = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_2);
+        JPanel wrap = vbox(SURFACE_2);
         wrap.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel caption = DropTrackerTheme.label("Required items", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel caption = label("Required items", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         caption.setAlignmentX(Component.LEFT_ALIGNMENT);
         wrap.add(caption);
         wrap.add(vgap(3));
 
-        JPanel grid = new DropTrackerTheme.FitPanel(new GridBagLayout());
-        grid.setBackground(DropTrackerTheme.SURFACE_2);
+        JPanel grid = new FitPanel(new GridBagLayout());
+        grid.setBackground(SURFACE_2);
         grid.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         GridBagConstraints c = new GridBagConstraints();
@@ -511,7 +511,7 @@ public class EventsPanel {
      *  server sends no id), or a short name token when no icon resolves. */
     private JComponent requirementSlot(EventState.Requirement req) {
         boolean obtained = Boolean.TRUE.equals(req.getObtained());
-        JLabel slot = DropTrackerTheme.plain(new JLabel());
+        JLabel slot = plain(new JLabel());
         slot.setHorizontalAlignment(SwingConstants.CENTER);
         slot.setVerticalAlignment(SwingConstants.CENTER);
         slot.setPreferredSize(new Dimension(REQ_ICON_SLOT, REQ_ICON_SLOT));
@@ -529,7 +529,7 @@ public class EventsPanel {
             // token still shows the requirement and its obtained/needed state.
             slot.setText(abbrevName(req.getName()));
             slot.setFont(FontManager.getRunescapeSmallFont());
-            slot.setForeground(obtained ? DropTrackerTheme.GREEN : DropTrackerTheme.TEXT_MUTED);
+            slot.setForeground(obtained ? GREEN : TEXT_MUTED);
         }
         return slot;
     }
@@ -585,7 +585,7 @@ public class EventsPanel {
             int tick = Math.max(7, size / 2);
             int tx = size - tick;
             PanelIcons.paintCheck(g, tx + 1, 1, tick, Color.BLACK);
-            PanelIcons.paintCheck(g, tx, 0, tick, DropTrackerTheme.GREEN);
+            PanelIcons.paintCheck(g, tx, 0, tick, GREEN);
         }
         if (points != null && points > 0) {
             // Full-alpha even on dimmed sprites: the award must stay readable.
@@ -614,14 +614,14 @@ public class EventsPanel {
 
     private JPanel rollBanner() {
         JPanel banner = new JPanel(new BorderLayout());
-        banner.setBackground(DropTrackerTheme.SURFACE_2);
+        banner.setBackground(SURFACE_2);
         banner.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(DropTrackerTheme.GOLD, 1),
+            BorderFactory.createLineBorder(GOLD, 1),
             new EmptyBorder(6, 8, 6, 8)));
         banner.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel label = new JLabel("Your team can roll the dice!", SwingConstants.CENTER);
         label.setFont(FontManager.getRunescapeBoldFont());
-        label.setForeground(DropTrackerTheme.GOLD_BRIGHT);
+        label.setForeground(GOLD_BRIGHT);
         banner.add(label, BorderLayout.CENTER);
         return banner;
     }
@@ -631,7 +631,7 @@ public class EventsPanel {
     private JPanel taskListPanel(EventState.Entry entry, List<EventState.TaskInfo> tasks,
                                  @Nullable EventNotificationService.DisplayTask display,
                                  boolean pickable) {
-        JPanel list = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel list = vbox(SURFACE_1);
         list.setAlignmentX(Component.LEFT_ALIGNMENT);
         int displayedId = display != null ? display.id : -1;
         if (!pickable) {
@@ -690,7 +690,7 @@ public class EventsPanel {
             + "Click a task to pin it to the top and the HUD; × hides it."
             + "</div></html>");
         hint.setFont(FontManager.getRunescapeSmallFont());
-        hint.setForeground(DropTrackerTheme.TEXT_MUTED);
+        hint.setForeground(TEXT_MUTED);
         hint.setBorder(new EmptyBorder(2, 2, 0, 0));
         hint.setAlignmentX(Component.LEFT_ALIGNMENT);
         list.add(hint);
@@ -699,8 +699,8 @@ public class EventsPanel {
 
     /** Fold-out header for the tasks the user hid, with a way back. */
     private JComponent hiddenHeader(EventState.Entry entry, String key, int count, boolean revealed) {
-        JPanel row = new DropTrackerTheme.FitPanel(new BorderLayout(5, 0));
-        row.setBackground(DropTrackerTheme.SURFACE_1);
+        JPanel row = new FitPanel(new BorderLayout(5, 0));
+        row.setBackground(SURFACE_1);
         row.setBorder(new EmptyBorder(2, 2, 2, 4));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
         row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -709,7 +709,7 @@ public class EventsPanel {
             ? PanelElements.getExpandedIcon() : PanelElements.getCollapsedIcon());
         row.add(chevron, BorderLayout.WEST);
 
-        JLabel label = DropTrackerTheme.label(count + " hidden", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel label = label(count + " hidden", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         row.add(label, BorderLayout.CENTER);
 
         row.addMouseListener(new MouseAdapter() {
@@ -720,7 +720,7 @@ public class EventsPanel {
             }
         });
 
-        JLabel unhideAll = DropTrackerTheme.label("unhide all", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel unhideAll = label("unhide all", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         unhideAll.setToolTipText("Show every hidden task again");
         unhideAll.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         unhideAll.addMouseListener(new MouseAdapter() {
@@ -732,12 +732,12 @@ public class EventsPanel {
 
             @Override
             public void mouseEntered(MouseEvent e) {
-                unhideAll.setForeground(DropTrackerTheme.GOLD_BRIGHT);
+                unhideAll.setForeground(GOLD_BRIGHT);
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
-                unhideAll.setForeground(DropTrackerTheme.TEXT_MUTED);
+                unhideAll.setForeground(TEXT_MUTED);
             }
         });
         row.add(unhideAll, BorderLayout.EAST);
@@ -754,13 +754,13 @@ public class EventsPanel {
                            int displayedId, boolean controls, boolean pinned, boolean hidden) {
         boolean isDisplayed = task.getId() == displayedId;
 
-        JPanel row = new DropTrackerTheme.FitPanel(new BorderLayout(5, 0));
-        Color baseBg = isDisplayed ? DropTrackerTheme.SURFACE_3 : DropTrackerTheme.SURFACE_2;
+        JPanel row = new FitPanel(new BorderLayout(5, 0));
+        Color baseBg = isDisplayed ? SURFACE_3 : SURFACE_2;
         row.setBackground(baseBg);
         row.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createMatteBorder(0, 2, 0, 0,
-                isDisplayed ? DropTrackerTheme.GOLD
-                    : (pinned ? DropTrackerTheme.BRONZE : DropTrackerTheme.SURFACE_3)),
+                isDisplayed ? GOLD
+                    : (pinned ? BRONZE : SURFACE_3)),
             new EmptyBorder(3, 4, 3, 4)));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -769,20 +769,20 @@ public class EventsPanel {
         applyTaskIcon(icon, task.getIconItemId(), task.getIconPath(), 20);
         row.add(icon, BorderLayout.WEST);
 
-        JLabel label = DropTrackerTheme.plain(new JLabel());
+        JLabel label = plain(new JLabel());
         label.setText(truncate(task.getLabel(), controls ? 22 : 30));
         label.setFont(FontManager.getRunescapeSmallFont());
-        label.setForeground(task.isCompleted() || hidden ? DropTrackerTheme.TEXT_MUTED
-            : (isDisplayed ? DropTrackerTheme.GOLD_BRIGHT : DropTrackerTheme.TEXT));
+        label.setForeground(task.isCompleted() || hidden ? TEXT_MUTED
+            : (isDisplayed ? GOLD_BRIGHT : TEXT));
         row.add(label, BorderLayout.CENTER);
 
         JLabel state;
         if (task.isCompleted()) {
-            state = new JLabel(PanelIcons.check(DropTrackerTheme.GREEN, 11));
+            state = new JLabel(PanelIcons.check(GREEN, 11));
         } else if (task.getNeed() > 1 || task.getHave() > 0) {
             state = new JLabel(ValueFormat.abbrev(task.getHave())
                 + "/" + ValueFormat.abbrev(task.getNeed()));
-            state.setForeground(DropTrackerTheme.TEXT_MUTED);
+            state.setForeground(TEXT_MUTED);
         } else {
             state = new JLabel("");
         }
@@ -800,14 +800,14 @@ public class EventsPanel {
             // A completed task can't lead the HUD, but one pinned before it
             // completed still needs its way out.
             if (!hidden && (!task.isCompleted() || pinned)) {
-                Color pinColor = pinned ? DropTrackerTheme.GOLD : DropTrackerTheme.STONE;
+                Color pinColor = pinned ? GOLD : STONE;
                 glyphs.add(controlGlyph(
                     PanelIcons.star(pinColor, 11, pinned),
-                    PanelIcons.star(DropTrackerTheme.GOLD_BRIGHT, 11, pinned),
+                    PanelIcons.star(GOLD_BRIGHT, 11, pinned),
                     pinned ? "Unpin this task" : "Pin this task to the top and the HUD",
                     () -> togglePin(entry, task.getId(), pinned)), BorderLayout.WEST);
             }
-            glyphs.add(controlGlyph(hidden ? "+" : "×", DropTrackerTheme.STONE,
+            glyphs.add(controlGlyph(hidden ? "+" : "×", STONE,
                 hidden ? "Show this task again" : "Hide this task",
                 () -> {
                     taskPrefs.toggleHidden(entry, task.getId());
@@ -829,7 +829,7 @@ public class EventsPanel {
 
                 @Override
                 public void mouseEntered(MouseEvent e) {
-                    row.setBackground(DropTrackerTheme.SURFACE_3);
+                    row.setBackground(SURFACE_3);
                 }
 
                 @Override
@@ -855,9 +855,9 @@ public class EventsPanel {
     /** Small clickable control in a task row. Sans-serif on purpose: the
      *  RuneScape bitmap fonts have no symbol coverage to fall back on. */
     private static JLabel controlGlyph(String text, Color color, String tooltip, Runnable action) {
-        JLabel glyph = DropTrackerTheme.label(text, new Font(Font.SANS_SERIF, Font.BOLD, 11), color);
+        JLabel glyph = label(text, new Font(Font.SANS_SERIF, Font.BOLD, 11), color);
         return wireControlGlyph(glyph, tooltip, action,
-            () -> glyph.setForeground(DropTrackerTheme.GOLD_BRIGHT),
+            () -> glyph.setForeground(GOLD_BRIGHT),
             () -> glyph.setForeground(color));
     }
 
@@ -934,18 +934,18 @@ public class EventsPanel {
      */
     private JPanel section(String key, String title, JComponent body, boolean defaultCollapsed) {
         boolean startCollapsed = sectionCollapsed.getOrDefault(key, defaultCollapsed);
-        JPanel wrap = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel wrap = vbox(SURFACE_1);
         wrap.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JPanel head = new DropTrackerTheme.FitPanel(new BorderLayout());
+        JPanel head = new FitPanel(new BorderLayout());
         head.setAlignmentX(Component.LEFT_ALIGNMENT);
-        head.setBackground(DropTrackerTheme.SURFACE_1);
+        head.setBackground(SURFACE_1);
         head.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(0, 0, 1, 0, DropTrackerTheme.SURFACE_3),
+            BorderFactory.createMatteBorder(0, 0, 1, 0, SURFACE_3),
             new EmptyBorder(0, 0, 3, 0)));
         head.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        JLabel titleLabel = DropTrackerTheme.label(title, FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT);
+        JLabel titleLabel = label(title, FontManager.getRunescapeBoldFont(), TEXT);
         head.add(titleLabel, BorderLayout.WEST);
 
         JLabel chevron = new JLabel(startCollapsed
@@ -985,14 +985,14 @@ public class EventsPanel {
                 Graphics2D g2 = (Graphics2D) g.create();
                 int w = getWidth();
                 int h = getHeight();
-                g2.setColor(DropTrackerTheme.SURFACE_0);
+                g2.setColor(SURFACE_0);
                 g2.fillRect(0, 0, w, h);
                 int filled = (int) Math.round((double) value / max * (w - 2));
                 g2.setColor(body);
                 g2.fillRect(1, 1, filled, h - 2);
                 g2.setColor(fill);
                 g2.fillRect(1, 1, filled, 2);
-                g2.setColor(DropTrackerTheme.BRONZE);
+                g2.setColor(BRONZE);
                 g2.setStroke(new BasicStroke(1));
                 g2.drawRect(0, 0, w - 1, h - 1);
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
@@ -1003,7 +1003,7 @@ public class EventsPanel {
                 int ty = (h + fm.getAscent() - fm.getDescent()) / 2;
                 g2.setColor(Color.BLACK);
                 g2.drawString(text, tx + 1, ty + 1);
-                g2.setColor(DropTrackerTheme.TEXT);
+                g2.setColor(TEXT);
                 g2.drawString(text, tx, ty);
                 g2.dispose();
             }

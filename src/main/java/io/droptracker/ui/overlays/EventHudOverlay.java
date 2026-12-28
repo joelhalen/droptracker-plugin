@@ -1,10 +1,10 @@
 package io.droptracker.ui.overlays;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.models.EventHudDetail;
 import io.droptracker.models.api.EventState;
 import io.droptracker.service.EventNotificationService;
-import io.droptracker.ui.DropTrackerTheme;
 import io.droptracker.util.*;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.FontManager;
@@ -39,12 +39,12 @@ public class EventHudOverlay extends Overlay {
 
     /* Frame palette (collection-log-popup inspired). */
     private static final Color EDGE_DARK = new Color(0x0e, 0x0b, 0x07);
-    private static final Color FRAME_BRONZE = DropTrackerTheme.BRONZE;
+    private static final Color FRAME_BRONZE = BRONZE;
     private static final Color BG_TOP = new Color(0x2c, 0x23, 0x18, 242);
     private static final Color BG_BOTTOM = new Color(0x15, 0x11, 0x0c, 242);
     private static final Color TITLE_STRIP = new Color(0x0e, 0x0b, 0x07, 130);
     private static final Color BAR_FILL = new Color(0x2e, 0x5c, 0x33);
-    private static final Color BAR_EDGE = DropTrackerTheme.GREEN;
+    private static final Color BAR_EDGE = GREEN;
 
     private final DropTrackerConfig config;
     private final EventNotificationService service;
@@ -135,7 +135,7 @@ public class EventHudOverlay extends Overlay {
         int titleY = 3 + titleFm.getAscent();
         graphics.setColor(Color.BLACK);
         graphics.drawString(title, titleX + 1, titleY + 1);
-        graphics.setColor(DropTrackerTheme.GOLD);
+        graphics.setColor(GOLD);
         graphics.drawString(title, titleX, titleY);
 
         int y = titleStripH + 4;
@@ -143,7 +143,7 @@ public class EventHudOverlay extends Overlay {
         /* ---- team standing (Detailed) ---- */
         if (detailed && entry.getTeam() != null) {
             EventState.TeamInfo team = entry.getTeam();
-            Color teamColor = parseColor(team.getColor(), DropTrackerTheme.TEXT);
+            Color teamColor = parseColor(team.getColor(), TEXT);
             graphics.setFont(smallFont);
 
             int swatch = 8;
@@ -161,15 +161,15 @@ public class EventHudOverlay extends Overlay {
             int textY = y + smallFm.getAscent();
             shadowed(graphics, teamName, PAD + swatch + 6, textY, teamColor);
             shadowed(graphics, standing, WIDTH - PAD - smallFm.stringWidth(standing),
-                textY, DropTrackerTheme.TEXT_MUTED);
+                textY, TEXT_MUTED);
             y += smallFm.getHeight();
 
             if (team.getRank() != null) {
                 String score = ValueFormat.commas(team.getScore());
                 textY = y + smallFm.getAscent();
-                shadowed(graphics, "Score", PAD, textY, DropTrackerTheme.TEXT_MUTED);
+                shadowed(graphics, "Score", PAD, textY, TEXT_MUTED);
                 shadowed(graphics, score, WIDTH - PAD - smallFm.stringWidth(score),
-                    textY, DropTrackerTheme.GOLD_BRIGHT);
+                    textY, GOLD_BRIGHT);
                 y += smallFm.getHeight();
             }
         }
@@ -180,7 +180,7 @@ public class EventHudOverlay extends Overlay {
             graphics.setFont(titleFont);
             String roll = "Roll the dice!";
             int rollX = (WIDTH - titleFm.stringWidth(roll)) / 2;
-            shadowed(graphics, roll, rollX, y + titleFm.getAscent(), DropTrackerTheme.GOLD_BRIGHT);
+            shadowed(graphics, roll, rollX, y + titleFm.getAscent(), GOLD_BRIGHT);
         } else if (task != null) {
             y += 6;
             int textBlock = taskLines.size() * smallFm.getHeight();
@@ -194,7 +194,7 @@ public class EventHudOverlay extends Overlay {
             int lineY = y + (rowH - textBlock) / 2 + smallFm.getAscent();
             for (String line : taskLines) {
                 shadowed(graphics, line, textX, lineY,
-                    task.tracked ? DropTrackerTheme.GOLD_BRIGHT : DropTrackerTheme.TEXT);
+                    task.tracked ? GOLD_BRIGHT : TEXT);
                 lineY += smallFm.getHeight();
             }
             y += rowH;
@@ -208,9 +208,9 @@ public class EventHudOverlay extends Overlay {
             y += 6;
             graphics.setFont(smallFont);
             String done = entry.getTasksCompleted() + " / " + entry.getTasksTotal();
-            shadowed(graphics, "Tasks", PAD, y + smallFm.getAscent(), DropTrackerTheme.TEXT_MUTED);
+            shadowed(graphics, "Tasks", PAD, y + smallFm.getAscent(), TEXT_MUTED);
             shadowed(graphics, done, WIDTH - PAD - smallFm.stringWidth(done),
-                y + smallFm.getAscent(), DropTrackerTheme.TEXT);
+                y + smallFm.getAscent(), TEXT);
         }
 
         return new Dimension(WIDTH, height);
@@ -237,7 +237,7 @@ public class EventHudOverlay extends Overlay {
         int ty = y + (BAR_HEIGHT + fm.getAscent() - fm.getDescent()) / 2;
         g.setColor(Color.BLACK);
         g.drawString(text, tx + 1, ty + 1);
-        g.setColor(DropTrackerTheme.TEXT);
+        g.setColor(TEXT);
         g.drawString(text, tx, ty);
     }
 

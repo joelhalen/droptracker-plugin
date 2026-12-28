@@ -1,5 +1,6 @@
 package io.droptracker.ui.pages;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.AllArgsConstructor;
@@ -7,7 +8,6 @@ import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.*;
 import io.droptracker.models.api.PanelCard;
 import io.droptracker.models.submissions.RecentSubmission;
-import io.droptracker.ui.DropTrackerTheme;
 import io.droptracker.ui.components.*;
 import net.runelite.api.Client;
 import net.runelite.client.game.ItemManager;
@@ -43,19 +43,19 @@ abstract class SearchPage {
     protected abstract void showDefaultState();
 
     protected JPanel create(String title, String searchHint, Runnable onSearch) {
-        JPanel mainPanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        JPanel mainPanel = vbox(SURFACE_0);
 
         LeaderboardComponents.HeaderResult headerResult = LeaderboardComponents.createHeaderPanel(title, searchHint, onSearch);
         searchField = headerResult.searchField;
 
         // Content panel that will change based on state
-        contentPanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        contentPanel = vbox(SURFACE_0);
         contentPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         showDefaultState();
 
         mainPanel.add(headerResult.panel);
-        mainPanel.add(DropTrackerTheme.gap(10));
+        mainPanel.add(gap(10));
         mainPanel.add(contentPanel);
         mainPanel.add(Box.createVerticalGlue());
         return mainPanel;
@@ -118,13 +118,13 @@ abstract class SearchPage {
     /* ===================== default view pieces ===================== */
 
     protected static JPanel defaultPanel() {
-        JPanel panel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        JPanel panel = vbox(SURFACE_0);
         panel.setAlignmentX(Component.CENTER_ALIGNMENT);
         return panel;
     }
 
     protected static JLabel instructions(String text) {
-        JLabel label = DropTrackerTheme.label(text, FontManager.getRunescapeFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel label = label(text, FontManager.getRunescapeFont(), TEXT_MUTED);
         label.setAlignmentX(Component.CENTER_ALIGNMENT);
         label.setHorizontalAlignment(JLabel.CENTER);
         return label;
@@ -133,7 +133,7 @@ abstract class SearchPage {
     /** A full-width row holding one centered button. */
     protected static JPanel buttonRow(Component button, int gap) {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, gap, gap));
-        row.setBackground(DropTrackerTheme.SURFACE_0);
+        row.setBackground(SURFACE_0);
         row.setAlignmentX(Component.CENTER_ALIGNMENT);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
         row.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, 30));
@@ -145,7 +145,7 @@ abstract class SearchPage {
 
     private static JPanel fixed(LayoutManager layout, int width, int height) {
         JPanel panel = new JPanel(layout);
-        panel.setBackground(DropTrackerTheme.SURFACE_1);
+        panel.setBackground(SURFACE_1);
         panel.setMaximumSize(new Dimension(width, height));
         panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -162,7 +162,7 @@ abstract class SearchPage {
     }
 
     protected static JButton actionButton(String text) {
-        JButton button = DropTrackerTheme.button(text);
+        JButton button = button(text);
         button.setMargin(new Insets(0, 5, 0, 5));
         return button;
     }
@@ -194,15 +194,15 @@ abstract class SearchPage {
         JComponent icon = cardIcon(card);
         // Text wraps to what the icon and the clear button leave of the row.
         int width = PluginPanel.PANEL_WIDTH - (icon != null ? 150 : 80);
-        JPanel names = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
-        names.add(left(DropTrackerTheme.richLabel(html(card.getTitle(), width), FontManager.getRunescapeBoldFont(),
-            DropTrackerTheme.TEXT)));
+        JPanel names = vbox(SURFACE_1);
+        names.add(left(richLabel(html(card.getTitle(), width), FontManager.getRunescapeBoldFont(),
+            TEXT)));
         PanelCard.Subtitle sub = card.getSubtitle();
         if (sub != null) {
-            names.add(DropTrackerTheme.gap(5));
-            JLabel label = DropTrackerTheme.label(sub.getText(), FontManager.getRunescapeSmallFont(),
-                "good".equals(sub.getTone()) ? DropTrackerTheme.GREEN
-                    : "warn".equals(sub.getTone()) ? DropTrackerTheme.EMBER : DropTrackerTheme.TEXT_MUTED);
+            names.add(gap(5));
+            JLabel label = label(sub.getText(), FontManager.getRunescapeSmallFont(),
+                "good".equals(sub.getTone()) ? GREEN
+                    : "warn".equals(sub.getTone()) ? EMBER : TEXT_MUTED);
             label.setToolTipText(html(sub.getTip(), 0));
             names.add(left(label));
         }
@@ -215,12 +215,12 @@ abstract class SearchPage {
         }
         lines.addAll(card.getList());
         for (String line : lines) {
-            names.add(left(DropTrackerTheme.richLabel(html(line, width), FontManager.getRunescapeSmallFont(),
-                DropTrackerTheme.TEXT_MUTED)));
+            names.add(left(richLabel(html(line, width), FontManager.getRunescapeSmallFont(),
+                TEXT_MUTED)));
         }
 
         JPanel header = new JPanel(new BorderLayout(10, 0));
-        header.setBackground(DropTrackerTheme.SURFACE_1);
+        header.setBackground(SURFACE_1);
         header.setAlignmentX(Component.LEFT_ALIGNMENT);
         if (icon != null) {
             header.add(top(icon), BorderLayout.WEST);
@@ -230,7 +230,7 @@ abstract class SearchPage {
 
         JComponent[] boxes = card.getStats().stream().map(this::statBox).toArray(JComponent[]::new);
         // One button per row: two side by side don't fit the panel's width.
-        JPanel actions = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel actions = vbox(SURFACE_1);
         actions.setAlignmentX(Component.LEFT_ALIGNMENT);
         for (PanelCard.Button b : card.getActions()) {
             Runnable run = () -> perform(b.getAction());
@@ -270,12 +270,12 @@ abstract class SearchPage {
 
                 @Override
                 public void mouseEntered(MouseEvent e) {
-                    box.setBackground(DropTrackerTheme.SURFACE_3);
+                    box.setBackground(SURFACE_3);
                 }
 
                 @Override
                 public void mouseExited(MouseEvent e) {
-                    box.setBackground(DropTrackerTheme.SURFACE_2);
+                    box.setBackground(SURFACE_2);
                 }
             });
         }
@@ -321,14 +321,14 @@ abstract class SearchPage {
 
     /** Shows a detail card: header, stats, recent submissions, actions. */
     protected void showCard(JPanel header, JPanel stats, JPanel recent, JPanel actions) {
-        JPanel card = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
-        card.setBorder(DropTrackerTheme.cardBorder(10, 10, 10, 10));
+        JPanel card = vbox(SURFACE_1);
+        card.setBorder(cardBorder(10, 10, 10, 10));
         card.add(header);
-        card.add(DropTrackerTheme.gap(10));
+        card.add(gap(10));
         card.add(stats);
-        card.add(DropTrackerTheme.gap(10));
+        card.add(gap(10));
         card.add(recent);
-        card.add(DropTrackerTheme.gap(10));
+        card.add(gap(10));
         card.add(actions);
         show(card);
     }

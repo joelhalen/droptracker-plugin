@@ -1,5 +1,6 @@
 package io.droptracker.ui.pages;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.*;
 import io.droptracker.models.api.*;
@@ -52,12 +53,12 @@ public class GroupPanel extends SearchPage {
 
         JPanel defaultPanel = defaultPanel();
         defaultPanel.add(instructions("Search for a group by name above"));
-        defaultPanel.add(DropTrackerTheme.gap(5));
+        defaultPanel.add(gap(5));
 
         if (config.useApi()) {
             leaderboardPlaceholder = StateViews.loading("Loading top groups…");
             defaultPanel.add(leaderboardPlaceholder);
-            defaultPanel.add(DropTrackerTheme.gap(10));
+            defaultPanel.add(gap(10));
             LeaderboardComponents.loadLeaderboardAsync(leaderboardPlaceholder, () -> {
                 try {
                     return api.getTopGroups();
@@ -68,7 +69,7 @@ public class GroupPanel extends SearchPage {
         }
 
         defaultPanel.add(buttonRow(PanelElements.createExternalLinkButton("Register your group", "Put your clan on the DropTracker from here", false, panel::openRegister), 0));
-        defaultPanel.add(DropTrackerTheme.gap(5));
+        defaultPanel.add(gap(5));
         defaultPanel.add(buttonRow(PanelElements.createExternalLinkButton("View All Groups", "Click to visit the group page", true, this::openGroupPage), 0));
         defaultPanel.add(Box.createVerticalGlue());
         show(defaultPanel);
@@ -142,7 +143,7 @@ public class GroupPanel extends SearchPage {
     protected JComponent cardIcon(PanelCard card) {
         BufferedImage placeholderImg = new BufferedImage(50, 50, BufferedImage.TYPE_INT_ARGB);
         JLabel groupIcon = new JLabel(new ImageIcon(placeholderImg));
-        groupIcon.setBackground(DropTrackerTheme.SURFACE_2);
+        groupIcon.setBackground(SURFACE_2);
         groupIcon.setPreferredSize(new Dimension(50, 50));
         groupIcon.setMaximumSize(new Dimension(50, 50));
         groupIcon.setMinimumSize(new Dimension(50, 50));

@@ -1,10 +1,10 @@
 package io.droptracker.ui.pages;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.api.*;
 import io.droptracker.*;
 import io.droptracker.models.api.*;
 import io.droptracker.ui.components.*;
-import io.droptracker.ui.DropTrackerTheme;
 import net.runelite.api.Client;
 import net.runelite.client.game.ItemManager;
 
@@ -29,21 +29,21 @@ public class PlayerStatsPanel extends SearchPage {
     protected void showDefaultState() {
         contentPanel.removeAll();
         JPanel defaultPanel = defaultPanel();
-        defaultPanel.add(DropTrackerTheme.gap(5));
+        defaultPanel.add(gap(5));
         defaultPanel.add(instructions("Search for a player by name above"));
-        defaultPanel.add(DropTrackerTheme.gap(5));
+        defaultPanel.add(gap(5));
 
         // Get current player and add button if logged in
         String playerName = config.lastAccountName();
 
         if (playerName != null && !"Not logged in".equals(playerName)) {
             // Button to view current player stats
-            JButton viewStatsButton = DropTrackerTheme.button("View My Stats (" + playerName + ")");
+            JButton viewStatsButton = button("View My Stats (" + playerName + ")");
             viewStatsButton.setPreferredSize(new Dimension(200, 30));
             viewStatsButton.setToolTipText("View your DropTracker statistics");
             viewStatsButton.addActionListener(e -> performPlayerSearch(playerName));
             defaultPanel.add(buttonRow(viewStatsButton, 5));
-            defaultPanel.add(DropTrackerTheme.gap(10));
+            defaultPanel.add(gap(10));
         }
 
         if (config.useApi()) {

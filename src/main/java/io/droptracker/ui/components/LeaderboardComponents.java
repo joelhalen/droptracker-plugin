@@ -1,5 +1,6 @@
 package io.droptracker.ui.components;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -12,7 +13,6 @@ import javax.swing.*;
 import javax.swing.border.*;
 
 import io.droptracker.models.api.PanelCard;
-import io.droptracker.ui.DropTrackerTheme;
 import net.runelite.client.ui.*;
 
 @Slf4j
@@ -23,16 +23,16 @@ public class LeaderboardComponents {
      */
     public static HeaderResult createHeaderPanel(String title, String searchPlaceholder, Runnable searchAction) {
         JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(DropTrackerTheme.SURFACE_1);
-        headerPanel.setBorder(DropTrackerTheme.cardBorder(10, 10, 10, 10));
+        headerPanel.setBackground(SURFACE_1);
+        headerPanel.setBorder(cardBorder(10, 10, 10, 10));
         headerPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         headerPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, 90));
         headerPanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 90));
         headerPanel.setMinimumSize(new Dimension(PluginPanel.PANEL_WIDTH, 90));
         
-        JPanel titleAndSearchPanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel titleAndSearchPanel = vbox(SURFACE_1);
         
-        JLabel titleLabel = DropTrackerTheme.label(title, FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT);
+        JLabel titleLabel = label(title, FontManager.getRunescapeBoldFont(), TEXT);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         titleLabel.setHorizontalAlignment(JLabel.CENTER);
         titleLabel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
@@ -40,18 +40,18 @@ public class LeaderboardComponents {
         
         // Search field
         JPanel searchPanel = new JPanel(new BorderLayout(5, 0));
-        searchPanel.setBackground(DropTrackerTheme.SURFACE_2);
-        searchPanel.setBorder(new StrokeBorder(new BasicStroke(1), DropTrackerTheme.SURFACE_3));
+        searchPanel.setBackground(SURFACE_2);
+        searchPanel.setBorder(new StrokeBorder(new BasicStroke(1), SURFACE_3));
         searchPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
         searchPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 35));
         searchPanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 35));
         searchPanel.setMinimumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 35));
         
         JTextField searchField = new JTextField();
-        searchField.setBackground(DropTrackerTheme.SURFACE_2);
-        searchField.setForeground(DropTrackerTheme.TEXT);
-        searchField.setCaretColor(DropTrackerTheme.GOLD);
-        searchField.setBorder(new StrokeBorder(new BasicStroke(1), DropTrackerTheme.SURFACE_3));
+        searchField.setBackground(SURFACE_2);
+        searchField.setForeground(TEXT);
+        searchField.setCaretColor(GOLD);
+        searchField.setBorder(new StrokeBorder(new BasicStroke(1), SURFACE_3));
         searchField.setToolTipText(PanelElements.tip(searchPlaceholder));
         searchField.setHorizontalAlignment(JTextField.LEFT);
         searchField.setMargin(new Insets(5, 8, 5, 8));
@@ -59,7 +59,7 @@ public class LeaderboardComponents {
         searchField.setPreferredSize(new Dimension(200, 35));
         searchField.setMinimumSize(new Dimension(100, 35));
         
-        JButton searchButton = DropTrackerTheme.button("Search");
+        JButton searchButton = button("Search");
         searchButton.setPreferredSize(new Dimension(70, 35));
         searchButton.setMaximumSize(new Dimension(70, 35));
         searchButton.setMinimumSize(new Dimension(70, 35));
@@ -70,7 +70,7 @@ public class LeaderboardComponents {
         searchPanel.add(searchButton, BorderLayout.EAST);
         
         titleAndSearchPanel.add(titleLabel);
-        titleAndSearchPanel.add(DropTrackerTheme.gap(10));
+        titleAndSearchPanel.add(gap(10));
         titleAndSearchPanel.add(searchPanel);
         
         headerPanel.add(titleAndSearchPanel, BorderLayout.CENTER);
@@ -84,22 +84,22 @@ public class LeaderboardComponents {
     public static JPanel createLeaderboardTable(String title, String nameColumnHeader,
             List<PanelCard.Row> data, Consumer<PanelCard.Row> onClick) {
         
-        JPanel leaderboardPanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        JPanel leaderboardPanel = vbox(SURFACE_0);
         leaderboardPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
         
         // Title for the leaderboard
-        JLabel leaderboardTitle = DropTrackerTheme.label(title, FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT);
+        JLabel leaderboardTitle = label(title, FontManager.getRunescapeBoldFont(), TEXT);
         leaderboardTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
         leaderboardTitle.setHorizontalAlignment(JLabel.CENTER);
         
-        JPanel tableContainer = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
-        tableContainer.setBorder(DropTrackerTheme.cardBorder(10, 10, 10, 10));
+        JPanel tableContainer = vbox(SURFACE_1);
+        tableContainer.setBorder(cardBorder(10, 10, 10, 10));
         tableContainer.setAlignmentX(Component.CENTER_ALIGNMENT);
         tableContainer.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 200));
         
         JPanel headerRow = createTableHeader(nameColumnHeader);
         
-        JPanel dataContainer = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel dataContainer = vbox(SURFACE_1);
         dataContainer.setAlignmentX(Component.CENTER_ALIGNMENT);
         
         if (data != null && !data.isEmpty()) {
@@ -111,13 +111,13 @@ public class LeaderboardComponents {
                 dataContainer.add(dataRow);
                 
                 if (displayRank < Math.min(5, data.size())) {
-                    dataContainer.add(DropTrackerTheme.gap(3));
+                    dataContainer.add(gap(3));
                 }
                 displayRank++;
             }
         } else {
             // No data fallback
-            JLabel noDataLabel = DropTrackerTheme.label("No leaderboard data available", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+            JLabel noDataLabel = label("No leaderboard data available", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
             noDataLabel.setHorizontalAlignment(JLabel.CENTER);
             noDataLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
             dataContainer.add(noDataLabel);
@@ -125,11 +125,11 @@ public class LeaderboardComponents {
         
         // Assemble the table
         tableContainer.add(headerRow);
-        tableContainer.add(DropTrackerTheme.gap(5));
+        tableContainer.add(gap(5));
         tableContainer.add(dataContainer);
         
         leaderboardPanel.add(leaderboardTitle);
-        leaderboardPanel.add(DropTrackerTheme.gap(10));
+        leaderboardPanel.add(gap(10));
         leaderboardPanel.add(tableContainer);
         
         return leaderboardPanel;
@@ -140,21 +140,21 @@ public class LeaderboardComponents {
      */
     private static JPanel createTableHeader(String nameColumnHeader) {
         JPanel headerRow = new JPanel(new BorderLayout(5, 0));
-        headerRow.setBackground(DropTrackerTheme.SURFACE_1);
+        headerRow.setBackground(SURFACE_1);
         headerRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
         headerRow.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
         
-        JLabel rankHeader = DropTrackerTheme.label("Rank", FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel rankHeader = label("Rank", FontManager.getRunescapeBoldFont(), TEXT_MUTED);
         rankHeader.setHorizontalAlignment(JLabel.LEFT);
         rankHeader.setPreferredSize(new Dimension(40, 25));
         
         JPanel nameAndLootHeader = new JPanel(new BorderLayout(10, 0));
-        nameAndLootHeader.setBackground(DropTrackerTheme.SURFACE_1);
+        nameAndLootHeader.setBackground(SURFACE_1);
         
-        JLabel nameHeader = DropTrackerTheme.label(nameColumnHeader, FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel nameHeader = label(nameColumnHeader, FontManager.getRunescapeBoldFont(), TEXT_MUTED);
         nameHeader.setHorizontalAlignment(JLabel.LEFT);
         
-        JLabel lootHeader = DropTrackerTheme.label("Loot", FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel lootHeader = label("Loot", FontManager.getRunescapeBoldFont(), TEXT_MUTED);
         lootHeader.setHorizontalAlignment(JLabel.RIGHT);
         lootHeader.setPreferredSize(new Dimension(50, 25));
         
@@ -172,7 +172,7 @@ public class LeaderboardComponents {
      */
     private static JPanel createDataRow(PanelCard.Row item, int displayRank, Consumer<PanelCard.Row> onClick) {
         JPanel dataRow = new JPanel(new BorderLayout(5, 0));
-        dataRow.setBackground(DropTrackerTheme.SURFACE_1);
+        dataRow.setBackground(SURFACE_1);
         dataRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
         dataRow.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
         
@@ -180,20 +180,20 @@ public class LeaderboardComponents {
         Integer apiRank = item.getRank();
         int rankToShow = (apiRank != null) ? apiRank : displayRank;
         
-        JLabel rankLabel = DropTrackerTheme.label("#" + rankToShow, FontManager.getRunescapeSmallFont(), rankToShow <= 3 ? DropTrackerTheme.GOLD : DropTrackerTheme.TEXT);
+        JLabel rankLabel = label("#" + rankToShow, FontManager.getRunescapeSmallFont(), rankToShow <= 3 ? GOLD : TEXT);
         rankLabel.setHorizontalAlignment(JLabel.LEFT);
         rankLabel.setPreferredSize(new Dimension(40, 25));
         
         // Name and loot panel
         JPanel nameAndLootData = new JPanel(new BorderLayout(10, 0));
-        nameAndLootData.setBackground(DropTrackerTheme.SURFACE_1);
+        nameAndLootData.setBackground(SURFACE_1);
         
         // Name button. No remote <img> tags: Swing HTML would fetch them over the network.
         String name = item.getName() != null && !item.getName().trim().isEmpty() ? item.getName() : "Unknown";
-        JButton nameButton = DropTrackerTheme.plain(new JButton());
+        JButton nameButton = plain(new JButton());
         nameButton.setText(name);
         nameButton.setFont(FontManager.getRunescapeSmallFont());
-        nameButton.setForeground(DropTrackerTheme.TEXT);
+        nameButton.setForeground(TEXT);
         nameButton.setHorizontalAlignment(JLabel.LEFT);
         nameButton.setBorder(null);
         nameButton.setOpaque(false);
@@ -204,19 +204,19 @@ public class LeaderboardComponents {
         nameButton.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseEntered(java.awt.event.MouseEvent e) {
-                nameButton.setForeground(DropTrackerTheme.GOLD_BRIGHT);
+                nameButton.setForeground(GOLD_BRIGHT);
             }
 
             @Override
             public void mouseExited(java.awt.event.MouseEvent e) {
-                nameButton.setForeground(DropTrackerTheme.TEXT);
+                nameButton.setForeground(TEXT);
             }
         });
         nameButton.addActionListener(e -> onClick.accept(item));
         
         // Loot value
         String lootValue = item.getTotalLoot() != null && !item.getTotalLoot().trim().isEmpty() ? item.getTotalLoot() : "0 GP";
-        JLabel lootLabel = DropTrackerTheme.label(lootValue, FontManager.getRunescapeSmallFont(), DropTrackerTheme.GOLD);
+        JLabel lootLabel = label(lootValue, FontManager.getRunescapeSmallFont(), GOLD);
         lootLabel.setHorizontalAlignment(JLabel.RIGHT);
         lootLabel.setPreferredSize(new Dimension(50, 25));
         
@@ -263,8 +263,8 @@ public class LeaderboardComponents {
     public static JButton createClearButton(Runnable clearAction) {
         JButton clearButton = new JButton("×");
         clearButton.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
-        clearButton.setForeground(DropTrackerTheme.TEXT_MUTED);
-        clearButton.setBackground(DropTrackerTheme.SURFACE_1);
+        clearButton.setForeground(TEXT_MUTED);
+        clearButton.setBackground(SURFACE_1);
         clearButton.setBorder(new EmptyBorder(5, 8, 5, 8));
         clearButton.setPreferredSize(new Dimension(30, 30));
         clearButton.setMaximumSize(new Dimension(30, 30));

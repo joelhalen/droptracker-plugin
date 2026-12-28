@@ -1,5 +1,6 @@
 package io.droptracker.ui.pages;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import lombok.RequiredArgsConstructor;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.DropTrackerApi;
@@ -44,7 +45,7 @@ public class ActivityPanel {
     private final Map<String, Boolean> groupExpandStates = new HashMap<>();
 
     public JPanel create() {
-        activityRoot = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        activityRoot = vbox(SURFACE_0);
         activityRoot.setBorder(new EmptyBorder(5, 0, 5, 0));
 
         statsCard = buildStatsCard();
@@ -52,9 +53,9 @@ public class ActivityPanel {
         JPanel configCard = buildGroupConfigCard();
 
         activityRoot.add(statsCard);
-        activityRoot.add(DropTrackerTheme.gap(6));
+        activityRoot.add(gap(6));
         activityRoot.add(feedCard);
-        activityRoot.add(DropTrackerTheme.gap(6));
+        activityRoot.add(gap(6));
         activityRoot.add(configCard);
         activityRoot.add(Box.createVerticalGlue());
 
@@ -74,7 +75,7 @@ public class ActivityPanel {
         }
 
         JPanel wrapperPanel = new JPanel(new BorderLayout());
-        wrapperPanel.setBackground(DropTrackerTheme.SURFACE_0);
+        wrapperPanel.setBackground(SURFACE_0);
         wrapperPanel.add(activityRoot, BorderLayout.CENTER);
         return wrapperPanel;
     }
@@ -82,8 +83,8 @@ public class ActivityPanel {
     /* ===================== Session stats ===================== */
 
     private JPanel buildStatsCard() {
-        JPanel card = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
-        card.setBorder(DropTrackerTheme.cardBorder(8, 8, 8, 8));
+        JPanel card = vbox(SURFACE_1);
+        card.setBorder(cardBorder(8, 8, 8, 8));
         card.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 70));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -94,27 +95,27 @@ public class ActivityPanel {
     private void rebuildStatsCard(JPanel card) {
         card.removeAll();
 
-        JLabel title = DropTrackerTheme.label("This Session", FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT);
+        JLabel title = label("This Session", FontManager.getRunescapeBoldFont(), TEXT);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
         card.add(title);
-        card.add(DropTrackerTheme.gap(4));
+        card.add(gap(4));
 
         int sent = submissionManager.getTotalSubmissions();
         int processed = submissionManager.getNotificationsSent();
         int failed = submissionManager.getFailedSubmissions();
 
         JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
-        row.setBackground(DropTrackerTheme.SURFACE_1);
+        row.setBackground(SURFACE_1);
         row.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 30, 16));
-        row.add(compactStat("Sent", String.valueOf(sent), DropTrackerTheme.GOLD));
-        row.add(compactStat("Processed", String.valueOf(processed), DropTrackerTheme.GREEN));
-        row.add(compactStat("Failed", String.valueOf(failed), DropTrackerTheme.RED));
+        row.add(compactStat("Sent", String.valueOf(sent), GOLD));
+        row.add(compactStat("Processed", String.valueOf(processed), GREEN));
+        row.add(compactStat("Failed", String.valueOf(failed), RED));
         row.setToolTipText("Submissions that qualified for notifications in your groups this session");
         card.add(row);
 
-        JLabel gpLabel = DropTrackerTheme.label("Session loot: " + formatValue(submissionManager.getTotalValue()) + " GP", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel gpLabel = label("Session loot: " + formatValue(submissionManager.getTotalValue()) + " GP", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         gpLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        card.add(DropTrackerTheme.gap(3));
+        card.add(gap(3));
         card.add(gpLabel);
 
         card.revalidate();
@@ -123,11 +124,11 @@ public class ActivityPanel {
 
     private JPanel compactStat(String label, String value, Color valueColor) {
         JPanel stat = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
-        stat.setBackground(DropTrackerTheme.SURFACE_1);
+        stat.setBackground(SURFACE_1);
 
-        JLabel labelComponent = DropTrackerTheme.label(label, FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel labelComponent = label(label, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
 
-        JLabel valueComponent = DropTrackerTheme.label(value, FontManager.getRunescapeSmallFont(), valueColor);
+        JLabel valueComponent = label(value, FontManager.getRunescapeSmallFont(), valueColor);
 
         stat.add(labelComponent);
         stat.add(valueComponent);
@@ -146,24 +147,24 @@ public class ActivityPanel {
     /* ===================== Submission feed ===================== */
 
     private JPanel buildFeedCard() {
-        JPanel card = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
-        card.setBorder(DropTrackerTheme.cardBorder(8, 8, 8, 8));
+        JPanel card = vbox(SURFACE_1);
+        card.setBorder(cardBorder(8, 8, 8, 8));
         card.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 320));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel title = DropTrackerTheme.label("Submission Feed", FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT);
+        JLabel title = label("Submission Feed", FontManager.getRunescapeBoldFont(), TEXT);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
         card.add(title);
-        card.add(DropTrackerTheme.gap(4));
+        card.add(gap(4));
 
-        feedListPanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        feedListPanel = vbox(SURFACE_1);
 
         JScrollPane scrollPane = new JScrollPane(feedListPanel);
         scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         scrollPane.setBorder(null);
-        scrollPane.setBackground(DropTrackerTheme.SURFACE_1);
-        scrollPane.getViewport().setBackground(DropTrackerTheme.SURFACE_1);
+        scrollPane.setBackground(SURFACE_1);
+        scrollPane.getViewport().setBackground(SURFACE_1);
         scrollPane.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 30, 260));
         scrollPane.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 30, 280));
         card.add(scrollPane);
@@ -185,10 +186,10 @@ public class ActivityPanel {
             Collections.reverse(newestFirst);
             for (ValidSubmission submission : newestFirst) {
                 feedListPanel.add(createFeedRow(submission));
-                feedListPanel.add(DropTrackerTheme.gap(3));
+                feedListPanel.add(gap(3));
             }
         } else {
-            JLabel emptyLabel = DropTrackerTheme.richLabel("<html>Qualifying drops and achievements will appear here as you receive them. Failed sends can be retried.</html>", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+            JLabel emptyLabel = richLabel("<html>Qualifying drops and achievements will appear here as you receive them. Failed sends can be retried.</html>", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
             emptyLabel.setBorder(new EmptyBorder(5, 5, 5, 5));
             feedListPanel.add(emptyLabel);
         }
@@ -199,31 +200,31 @@ public class ActivityPanel {
 
     private JPanel createFeedRow(ValidSubmission submission) {
         JPanel row = new JPanel(new BorderLayout(5, 0));
-        row.setBackground(DropTrackerTheme.SURFACE_2);
-        row.setBorder(DropTrackerTheme.cardBorder(4, 5, 4, 5));
+        row.setBackground(SURFACE_2);
+        row.setBorder(cardBorder(4, 5, 4, 5));
         row.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 42));
         row.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 42));
 
         // Type indicator
-        JLabel typeLabel = DropTrackerTheme.label(submission.getTypeShortLabel(), FontManager.getRunescapeSmallFont(), typeColor(submission.getTypeShortLabel()));
+        JLabel typeLabel = label(submission.getTypeShortLabel(), FontManager.getRunescapeSmallFont(), typeColor(submission.getTypeShortLabel()));
         typeLabel.setHorizontalAlignment(SwingConstants.CENTER);
         typeLabel.setPreferredSize(new Dimension(32, 32));
         row.add(typeLabel, BorderLayout.WEST);
 
         // Name + timestamp
-        JPanel textPanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_2);
+        JPanel textPanel = vbox(SURFACE_2);
 
         String displayText = submission.getDisplayText();
-        JLabel nameLabel = DropTrackerTheme.label(displayText.length() > 24 ? displayText.substring(0, 21) + "..." : displayText, FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT);
+        JLabel nameLabel = label(displayText.length() > 24 ? displayText.substring(0, 21) + "..." : displayText, FontManager.getRunescapeSmallFont(), TEXT);
         nameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel metaRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        metaRow.setBackground(DropTrackerTheme.SURFACE_2);
+        metaRow.setBackground(SURFACE_2);
         metaRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         String timestamp = formatReceivedTime(submission.getTimeReceived());
         if (timestamp != null) {
-            JLabel timeLabel = DropTrackerTheme.label(timestamp, FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+            JLabel timeLabel = label(timestamp, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
             metaRow.add(timeLabel);
         }
         metaRow.add(statusChip(submission.getStatus()));
@@ -234,14 +235,14 @@ public class ActivityPanel {
 
         // Actions: retry for failed submissions, dismiss for everything
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 2, 0));
-        actions.setBackground(DropTrackerTheme.SURFACE_2);
+        actions.setBackground(SURFACE_2);
 
         if (submission.getStatus() == SubmissionStatus.FAILED) {
             // Painted icon: the RuneScape fonts have no "↻" glyph, so its
             // colour rides on the icon rather than the foreground.
             JButton retryButton = smallActionButton("", "Retry sending this submission");
-            retryButton.setIcon(PanelIcons.refresh(DropTrackerTheme.EMBER, 11));
-            retryButton.setForeground(DropTrackerTheme.EMBER);
+            retryButton.setIcon(PanelIcons.refresh(EMBER, 11));
+            retryButton.setForeground(EMBER);
             retryButton.addActionListener(e -> {
                 submissionManager.retrySubmission(submission);
                 refreshSubmissions();
@@ -250,7 +251,7 @@ public class ActivityPanel {
         }
 
         JButton dismissButton = smallActionButton("×", "Remove from list");
-        dismissButton.setForeground(DropTrackerTheme.RED);
+        dismissButton.setForeground(RED);
         dismissButton.addActionListener(e -> {
             submissionManager.removeSubmission(submission);
             refresh();
@@ -271,49 +272,49 @@ public class ActivityPanel {
         button.setFocusPainted(false);
         button.setContentAreaFilled(true);
         button.setOpaque(true);
-        button.setBackground(DropTrackerTheme.SURFACE_3);
-        button.setBorder(BorderFactory.createLineBorder(DropTrackerTheme.SURFACE_3, 1));
+        button.setBackground(SURFACE_3);
+        button.setBorder(BorderFactory.createLineBorder(SURFACE_3, 1));
         button.setToolTipText(tooltip);
         return button;
     }
 
     private JLabel statusChip(SubmissionStatus status) {
         if (status == null) {
-            return DropTrackerTheme.chip("Unknown", DropTrackerTheme.STONE);
+            return chip("Unknown", STONE);
         }
         switch (status) {
             case PROCESSED:
-                return DropTrackerTheme.chip("Processed", DropTrackerTheme.GREEN);
+                return chip("Processed", GREEN);
             case SENT:
-                return DropTrackerTheme.chip("Sent", DropTrackerTheme.GREEN);
+                return chip("Sent", GREEN);
             case FAILED:
-                return DropTrackerTheme.chip("Failed", DropTrackerTheme.RED);
+                return chip("Failed", RED);
             case PENDING:
             case SENDING:
             case RETRYING:
             default:
-                return DropTrackerTheme.chip("Pending", DropTrackerTheme.EMBER);
+                return chip("Pending", EMBER);
         }
     }
 
     private Color typeColor(String shortLabel) {
         switch (shortLabel) {
             case "DROP":
-                return DropTrackerTheme.GOLD;
+                return GOLD;
             case "CLOG":
-                return DropTrackerTheme.EMBER;
+                return EMBER;
             case "PB":
-                return DropTrackerTheme.GOLD_BRIGHT;
+                return GOLD_BRIGHT;
             case "CA":
                 return new Color(0xc98bd8);
             case "PET":
-                return DropTrackerTheme.GREEN;
+                return GREEN;
             case "LVL":
                 return new Color(0x8fb8d8);
             case "QST":
-                return DropTrackerTheme.TEXT_MUTED;
+                return TEXT_MUTED;
             default:
-                return DropTrackerTheme.TEXT;
+                return TEXT;
         }
     }
 
@@ -373,10 +374,10 @@ public class ActivityPanel {
     /* ===================== Group config summary ===================== */
 
     private JPanel buildGroupConfigCard() {
-        JPanel wrapperPanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel wrapperPanel = vbox(SURFACE_1);
         wrapperPanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 400));
 
-        JPanel groupsContainer = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel groupsContainer = vbox(SURFACE_1);
 
         // Built empty here; refreshGroupConfigs() populates it from the in-memory list.
         buildGroupConfigPanels(groupsContainer, null);
@@ -385,8 +386,8 @@ public class ActivityPanel {
         groupsScrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         groupsScrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
         groupsScrollPane.setBorder(null);
-        groupsScrollPane.setBackground(DropTrackerTheme.SURFACE_1);
-        groupsScrollPane.getViewport().setBackground(DropTrackerTheme.SURFACE_1);
+        groupsScrollPane.setBackground(SURFACE_1);
+        groupsScrollPane.getViewport().setBackground(SURFACE_1);
         groupsScrollPane.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 150));
         groupsScrollPane.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 150));
 
@@ -398,17 +399,17 @@ public class ActivityPanel {
     }
 
     private JPanel createMainCollapsiblePanel(String title, JPanel content) {
-        JPanel panel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
-        panel.setBorder(DropTrackerTheme.cardBorder(8, 8, 8, 8));
+        JPanel panel = vbox(SURFACE_1);
+        panel.setBorder(cardBorder(8, 8, 8, 8));
 
         panel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 200));
         panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, 200));
         panel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(DropTrackerTheme.SURFACE_1);
+        headerPanel.setBackground(SURFACE_1);
 
-        JLabel titleLabel = DropTrackerTheme.label(title, FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT);
+        JLabel titleLabel = label(title, FontManager.getRunescapeBoldFont(), TEXT);
 
         final ImageIcon expandedIcon = PanelElements.getExpandedIcon();
         final ImageIcon collapsedIcon = PanelElements.getCollapsedIcon();
@@ -450,8 +451,8 @@ public class ActivityPanel {
         });
 
         JSeparator separator = new JSeparator();
-        separator.setBackground(DropTrackerTheme.SURFACE_3);
-        separator.setForeground(DropTrackerTheme.SURFACE_3);
+        separator.setBackground(SURFACE_3);
+        separator.setForeground(SURFACE_3);
 
         panel.add(headerPanel);
         panel.add(separator);
@@ -471,14 +472,14 @@ public class ActivityPanel {
                 boolean isCollapsed = groupExpandStates.getOrDefault(groupKey, true);
                 JPanel collapsibleGroup = createCompactCollapsiblePanel(groupTitle, groupContentPanel, groupKey, isCollapsed);
                 parentPanel.add(collapsibleGroup);
-                parentPanel.add(DropTrackerTheme.gap(2));
+                parentPanel.add(gap(2));
             }
         } else {
-            JPanel emptyPanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+            JPanel emptyPanel = vbox(SURFACE_1);
             emptyPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
             emptyPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 30));
 
-            JLabel noConfigsLabel = DropTrackerTheme.label("No group configurations loaded.", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+            JLabel noConfigsLabel = label("No group configurations loaded.", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
             noConfigsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
             emptyPanel.add(Box.createVerticalGlue());
             emptyPanel.add(noConfigsLabel);
@@ -489,16 +490,16 @@ public class ActivityPanel {
     }
 
     private JPanel createCompactCollapsiblePanel(String title, JPanel content, String groupKey, boolean isCollapsed) {
-        JPanel panel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel panel = vbox(SURFACE_1);
         panel.setBorder(new EmptyBorder(2, 5, 2, 5));
         panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
 
         JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBackground(DropTrackerTheme.SURFACE_1);
+        headerPanel.setBackground(SURFACE_1);
         headerPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
         headerPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 18));
 
-        JLabel titleLabel = DropTrackerTheme.label(title, FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT);
+        JLabel titleLabel = label(title, FontManager.getRunescapeSmallFont(), TEXT);
 
         final ImageIcon expandedIcon = PanelElements.getExpandedIcon();
         final ImageIcon collapsedIcon = PanelElements.getCollapsedIcon();
@@ -554,8 +555,8 @@ public class ActivityPanel {
         headerPanel.addMouseListener(clickListener);
 
         JSeparator separator = new JSeparator();
-        separator.setBackground(DropTrackerTheme.SURFACE_3);
-        separator.setForeground(DropTrackerTheme.SURFACE_3);
+        separator.setBackground(SURFACE_3);
+        separator.setForeground(SURFACE_3);
         separator.setMaximumSize(new Dimension(Integer.MAX_VALUE, 1));
 
         panel.add(headerPanel);
@@ -566,19 +567,19 @@ public class ActivityPanel {
     }
 
     private JPanel createGroupConfigPanel(GroupConfig groupConfig) {
-        JPanel panel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+        JPanel panel = vbox(SURFACE_1);
         panel.setBorder(new EmptyBorder(2, 5, 2, 5));
 
         JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
-        headerPanel.setBackground(DropTrackerTheme.SURFACE_1);
+        headerPanel.setBackground(SURFACE_1);
         headerPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
         headerPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 70, 18));
 
-        JLabel notificationsLabel = DropTrackerTheme.label("Notifications:", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT);
+        JLabel notificationsLabel = label("Notifications:", FontManager.getRunescapeSmallFont(), TEXT);
         headerPanel.add(notificationsLabel);
 
         panel.add(headerPanel);
-        panel.add(DropTrackerTheme.gap(2));
+        panel.add(gap(2));
 
         panel.add(createConfigRow("Drops", groupConfig.isSendDrops(), "Min: " + groupConfig.getMinimumDropValue()));
         panel.add(createConfigRow("CAs", groupConfig.isSendCAs(), "Min Tier: " + groupConfig.getMinimumCATier()));
@@ -596,18 +597,18 @@ public class ActivityPanel {
 
     private JPanel createConfigRow(String label, boolean enabled, String details) {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0));
-        row.setBackground(DropTrackerTheme.SURFACE_1);
+        row.setBackground(SURFACE_1);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
         row.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 70, 18));
 
-        JLabel nameLabel = DropTrackerTheme.label(label + ":", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+        JLabel nameLabel = label(label + ":", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
         row.add(nameLabel);
 
-        JLabel statusLabel = DropTrackerTheme.label(enabled ? "On" : "Off", FontManager.getRunescapeSmallFont(), enabled ? DropTrackerTheme.GREEN : DropTrackerTheme.RED);
+        JLabel statusLabel = label(enabled ? "On" : "Off", FontManager.getRunescapeSmallFont(), enabled ? GREEN : RED);
         row.add(statusLabel);
 
         if (details != null && !details.isEmpty()) {
-            JLabel detailsLabel = DropTrackerTheme.label("(" + details + ")", FontManager.getRunescapeSmallFont(), DropTrackerTheme.STONE);
+            JLabel detailsLabel = label("(" + details + ")", FontManager.getRunescapeSmallFont(), STONE);
             row.add(detailsLabel);
         }
 

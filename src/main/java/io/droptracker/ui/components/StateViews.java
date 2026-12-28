@@ -1,6 +1,6 @@
 package io.droptracker.ui.components;
 
-import io.droptracker.ui.DropTrackerTheme;
+import static io.droptracker.ui.DropTrackerTheme.*;
 import net.runelite.client.ui.FontManager;
 
 import javax.swing.*;
@@ -17,31 +17,31 @@ public final class StateViews {
 
     /** Subtle centered "Loading…" label. */
     public static JPanel loading(String text) {
-        return centeredLabelPanel(text != null ? text : "Loading…", DropTrackerTheme.TEXT_MUTED, 20);
+        return centeredLabelPanel(text != null ? text : "Loading…", TEXT_MUTED, 20);
     }
 
     /** Short muted hint for empty content. */
     public static JPanel empty(String hint) {
-        return centeredLabelPanel(hint != null ? hint : "Nothing here yet.", DropTrackerTheme.TEXT_MUTED, 20);
+        return centeredLabelPanel(hint != null ? hint : "Nothing here yet.", TEXT_MUTED, 20);
     }
 
     /** Error message with a retry (or back) button. */
     public static JPanel error(String message, String buttonText, Runnable retryAction) {
-        JPanel panel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        JPanel panel = vbox(SURFACE_0);
         panel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        panel.add(DropTrackerTheme.gap(20));
+        panel.add(gap(20));
 
         JLabel errorLabel = new JLabel("<html><div style='text-align:center;'>" + PanelElements.escapeHtml(message) + "</div></html>");
         errorLabel.setFont(FontManager.getRunescapeSmallFont());
-        errorLabel.setForeground(DropTrackerTheme.RED);
+        errorLabel.setForeground(RED);
         errorLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
         errorLabel.setHorizontalAlignment(JLabel.CENTER);
         panel.add(errorLabel);
 
         if (retryAction != null) {
-            panel.add(DropTrackerTheme.gap(12));
-            JButton retryButton = DropTrackerTheme.button(buttonText != null ? buttonText : "Retry");
+            panel.add(gap(12));
+            JButton retryButton = button(buttonText != null ? buttonText : "Retry");
             retryButton.setAlignmentX(Component.CENTER_ALIGNMENT);
             retryButton.addActionListener(e -> retryAction.run());
             panel.add(retryButton);
@@ -52,7 +52,7 @@ public final class StateViews {
     }
 
     private static JPanel centeredLabelPanel(String text, java.awt.Color color, int topGap) {
-        JPanel panel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        JPanel panel = vbox(SURFACE_0);
         panel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         panel.add(Box.createRigidArea(new Dimension(0, topGap)));

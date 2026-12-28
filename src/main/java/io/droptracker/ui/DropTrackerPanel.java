@@ -1,5 +1,6 @@
 package io.droptracker.ui;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.api.*;
 import io.droptracker.*;
 import io.droptracker.service.*;
@@ -35,10 +36,10 @@ public class DropTrackerPanel extends PluginPanel {
 
 	/** Connection state shown as a dot + label in the persistent header. */
 	public enum ConnectionState {
-		CONNECTED("Connected", DropTrackerTheme.GREEN),
-		CONNECTING("Connecting…", DropTrackerTheme.EMBER),
-		OFFLINE("Offline", DropTrackerTheme.RED),
-		DISABLED("API off", DropTrackerTheme.STONE);
+		CONNECTED("Connected", GREEN),
+		CONNECTING("Connecting…", EMBER),
+		OFFLINE("Offline", RED),
+		DISABLED("API off", STONE);
 
 		private final String label;
 		private final Color color;
@@ -113,7 +114,7 @@ public class DropTrackerPanel extends PluginPanel {
 
 		setLayout(new BorderLayout());
 		setBorder(new EmptyBorder(6, 6, 6, 6));
-		setBackground(DropTrackerTheme.SURFACE_0);
+		setBackground(SURFACE_0);
 
 		// init() will be called by the plugin - don't call it here to avoid double initialization
 	}
@@ -130,8 +131,8 @@ public class DropTrackerPanel extends PluginPanel {
 		headerPanel = buildHeader();
 
 		tabbedPane = new JTabbedPane();
-		tabbedPane.setBackground(DropTrackerTheme.SURFACE_0);
-		tabbedPane.setForeground(DropTrackerTheme.TEXT);
+		tabbedPane.setBackground(SURFACE_0);
+		tabbedPane.setForeground(TEXT);
 		tabbedPane.setFont(FontManager.getRunescapeSmallFont());
 
 		homePanel = new HomePanel(config, api, client, this);
@@ -196,25 +197,25 @@ public class DropTrackerPanel extends PluginPanel {
 	 * connection dot + label, plus the refresh affordance.
 	 */
 	private JPanel buildHeader() {
-		JPanel header = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+		JPanel header = vbox(SURFACE_1);
 		header.setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createMatteBorder(0, 0, 1, 0, DropTrackerTheme.SURFACE_3),
+			BorderFactory.createMatteBorder(0, 0, 1, 0, SURFACE_3),
 			new EmptyBorder(6, 8, 6, 8)));
 
 		// Row 1: logo | title + version | refresh
 		JPanel topRow = new JPanel(new BorderLayout(8, 0));
-		topRow.setBackground(DropTrackerTheme.SURFACE_1);
+		topRow.setBackground(SURFACE_1);
 		topRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 48));
 
 		JLabel logoLabel = new JLabel(LOGO_GIF);
 		topRow.add(logoLabel, BorderLayout.WEST);
 
-		JPanel titleCol = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
+		JPanel titleCol = vbox(SURFACE_1);
 
-		JLabel titleLabel = DropTrackerTheme.label("DropTracker", FontManager.getRunescapeBoldFont(), DropTrackerTheme.TEXT);
+		JLabel titleLabel = label("DropTracker", FontManager.getRunescapeBoldFont(), TEXT);
 		titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-		JLabel versionLabel = DropTrackerTheme.label("v" + plugin.pluginVersion, FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+		JLabel versionLabel = label("v" + plugin.pluginVersion, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
 		versionLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
 		titleCol.add(Box.createVerticalGlue());
@@ -223,52 +224,52 @@ public class DropTrackerPanel extends PluginPanel {
 		titleCol.add(Box.createVerticalGlue());
 		topRow.add(titleCol, BorderLayout.CENTER);
 
-		JButton docsButton = DropTrackerTheme.button("?");
+		JButton docsButton = button("?");
 		docsButton.setToolTipText("Open the DropTracker documentation");
 		docsButton.setPreferredSize(new Dimension(26, 26));
 		docsButton.setMargin(new java.awt.Insets(0, 0, 0, 0));
 		docsButton.addActionListener(e -> LinkBrowser.browse(DropTrackerUrls.web("docs").toString()));
 
-		JButton refreshButton = new JButton(PanelIcons.refresh(DropTrackerTheme.TEXT, 12));
-		DropTrackerTheme.styleButton(refreshButton);
+		JButton refreshButton = new JButton(PanelIcons.refresh(TEXT, 12));
+		styleButton(refreshButton);
 		refreshButton.setToolTipText("Refresh panel");
 		refreshButton.setPreferredSize(new Dimension(26, 26));
 		refreshButton.setMargin(new java.awt.Insets(0, 0, 0, 0));
 		refreshButton.addActionListener(e -> init());
 
 		JPanel refreshWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
-		refreshWrap.setBackground(DropTrackerTheme.SURFACE_1);
+		refreshWrap.setBackground(SURFACE_1);
 		refreshWrap.add(docsButton);
 		refreshWrap.add(refreshButton);
 		topRow.add(refreshWrap, BorderLayout.EAST);
 
 		header.add(topRow);
-		header.add(DropTrackerTheme.gap(4));
+		header.add(gap(4));
 
 		// Row 2: tracked account + connection status on one compact line
 		JPanel statusRow = new JPanel(new BorderLayout(4, 0));
-		statusRow.setBackground(DropTrackerTheme.SURFACE_1);
+		statusRow.setBackground(SURFACE_1);
 		statusRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 18));
 
-		JLabel accountLabel = DropTrackerTheme.plain(new JLabel());
+		JLabel accountLabel = plain(new JLabel());
 		accountLabel.setFont(FontManager.getRunescapeSmallFont());
 		String lastAccount = config.lastAccountName();
 		if (lastAccount != null && !lastAccount.isEmpty()) {
 			accountLabel.setText(lastAccount);
-			accountLabel.setForeground(DropTrackerTheme.TEXT_MUTED);
+			accountLabel.setForeground(TEXT_MUTED);
 			accountLabel.setToolTipText("Currently tracked account");
 		} else {
 			accountLabel.setText("You are not registered!");
-			accountLabel.setForeground(DropTrackerTheme.EMBER);
+			accountLabel.setForeground(EMBER);
 			accountLabel.setToolTipText("<html>Claim your in-game name in our Discord to register.<br/>"
 				+ "Join via the <b>Join Discord</b> button on the Home tab.</html>");
 		}
 		statusRow.add(accountLabel, BorderLayout.WEST);
 
 		JPanel connectionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 3, 0));
-		connectionPanel.setBackground(DropTrackerTheme.SURFACE_1);
-		statusDotLabel = DropTrackerTheme.statusDot(DropTrackerTheme.STONE);
-		statusTextLabel = DropTrackerTheme.label("…", FontManager.getRunescapeSmallFont(), DropTrackerTheme.TEXT_MUTED);
+		connectionPanel.setBackground(SURFACE_1);
+		statusDotLabel = statusDot(STONE);
+		statusTextLabel = label("…", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
 		connectionPanel.add(statusDotLabel);
 		connectionPanel.add(statusTextLabel);
 		statusRow.add(connectionPanel, BorderLayout.EAST);

@@ -1,5 +1,6 @@
 package io.droptracker.ui.pages;
 
+import static io.droptracker.ui.DropTrackerTheme.*;
 import lombok.RequiredArgsConstructor;
 import io.droptracker.api.*;
 import io.droptracker.DropTrackerConfig;
@@ -27,7 +28,7 @@ public class HomePanel {
     private int playerButtonIndex = -1; // Tracks where to insert the button
 
     public JPanel create() {
-        homePanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        homePanel = vbox(SURFACE_0);
         homePanel.setBorder(new EmptyBorder(5, 0, 5, 0));
 
         // Set maximum width to prevent expansion
@@ -36,7 +37,7 @@ public class HomePanel {
         // When the API is disabled, lead with a call-to-action explaining what it unlocks.
         if (!config.useApi()) {
             homePanel.add(createApiCtaCard());
-            homePanel.add(DropTrackerTheme.gap(8));
+            homePanel.add(gap(8));
         }
 
         final JPanel welcomeMessagePanel = PanelElements.createCollapsiblePanel("Welcome to the DropTracker", PanelElements.getLatestWelcomeContent(api), true);
@@ -44,7 +45,7 @@ public class HomePanel {
         final JPanel patchNotesPanel = PanelElements.createCollapsiblePanel("News / Updates", PanelElements.getLatestUpdateContent(config, api), false);
 
         homePanel.add(welcomeMessagePanel);
-        homePanel.add(DropTrackerTheme.gap(8));
+        homePanel.add(gap(8));
 
         // Global lootboard button row — a 1-cell grid so the button fills the
         // panel's full width instead of hugging its text.
@@ -53,7 +54,7 @@ public class HomePanel {
         viewGlobalButton.setHorizontalAlignment(SwingConstants.CENTER);
 
         JPanel buttonPanel = new JPanel(new GridLayout(1, 1, 5, 0));
-        buttonPanel.setBackground(DropTrackerTheme.SURFACE_0);
+        buttonPanel.setBackground(SURFACE_0);
         buttonPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         buttonPanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 30));
         buttonPanel.add(viewGlobalButton);
@@ -65,9 +66,9 @@ public class HomePanel {
         // Initialize player button (will add if config is available)
         updatePlayerButton();
 
-        homePanel.add(DropTrackerTheme.gap(8));
+        homePanel.add(gap(8));
         homePanel.add(patchNotesPanel);
-        homePanel.add(DropTrackerTheme.gap(8));
+        homePanel.add(gap(8));
         homePanel.add(createQuickLinks());
         // Collect leftover vertical space here instead of stretching the cards.
         homePanel.add(Box.createVerticalGlue());
@@ -81,12 +82,12 @@ public class HomePanel {
      * works without it.
      */
     private JPanel createApiCtaCard() {
-        JPanel card = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_1);
-        card.setBorder(DropTrackerTheme.accentCardBorder(10, 10, 10, 10));
+        JPanel card = vbox(SURFACE_1);
+        card.setBorder(accentCardBorder(10, 10, 10, 10));
         card.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 170));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel title = DropTrackerTheme.label("Unlock the full DropTracker", FontManager.getRunescapeBoldFont(), DropTrackerTheme.GOLD);
+        JLabel title = label("Unlock the full DropTracker", FontManager.getRunescapeBoldFont(), GOLD);
         title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JTextArea body = new JTextArea(
@@ -100,12 +101,12 @@ public class HomePanel {
         body.setOpaque(false);
         body.setEditable(false);
         body.setFocusable(false);
-        body.setForeground(DropTrackerTheme.TEXT_MUTED);
+        body.setForeground(TEXT_MUTED);
         body.setFont(FontManager.getRunescapeSmallFont());
         body.setBorder(new EmptyBorder(5, 0, 5, 0));
         body.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JButton learnMore = DropTrackerTheme.button("Learn more");
+        JButton learnMore = button("Learn more");
         learnMore.setToolTipText("Read about the DropTracker API");
         learnMore.setAlignmentX(Component.LEFT_ALIGNMENT);
         learnMore.addActionListener(e -> LinkBrowser.browse(DropTrackerUrls.web("docs", "runelite-plugin").toString()));
@@ -119,14 +120,14 @@ public class HomePanel {
 
     /** 2x2 grid of quick links: docs, discord, suggestions, bug reports. */
     private JPanel createQuickLinks() {
-        JPanel quickAccessPanel = DropTrackerTheme.vbox(DropTrackerTheme.SURFACE_0);
+        JPanel quickAccessPanel = vbox(SURFACE_0);
         quickAccessPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel topButtonRow = new JPanel(new GridLayout(1, 2, 5, 0));
-        topButtonRow.setBackground(DropTrackerTheme.SURFACE_0);
+        topButtonRow.setBackground(SURFACE_0);
 
         JPanel bottomButtonRow = new JPanel(new GridLayout(1, 2, 5, 0));
-        bottomButtonRow.setBackground(DropTrackerTheme.SURFACE_0);
+        bottomButtonRow.setBackground(SURFACE_0);
 
         topButtonRow.add(linkButton("Read the Docs", DropTrackerUrls.web("docs").toString()));
         topButtonRow.add(linkButton("Join Discord", DropTrackerUrls.web("discord").toString()));
@@ -134,7 +135,7 @@ public class HomePanel {
         bottomButtonRow.add(linkButton("Report a Bug", DropTrackerUrls.web("tickets").toString()));
 
         quickAccessPanel.add(topButtonRow);
-        quickAccessPanel.add(DropTrackerTheme.gap(8));
+        quickAccessPanel.add(gap(8));
         quickAccessPanel.add(bottomButtonRow);
 
         quickAccessPanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 68));
@@ -142,7 +143,7 @@ public class HomePanel {
     }
 
     private JButton linkButton(String text, String url) {
-        JButton button = DropTrackerTheme.button(text);
+        JButton button = button(text);
         button.addActionListener(e -> LinkBrowser.browse(url));
         button.setMargin(new Insets(0, 0, 0, 0));
         return button;
@@ -166,11 +167,11 @@ public class HomePanel {
         // Add player button if the API is on and an account has been seen
         if (config.useApi() && config.lastAccountName() != null && !config.lastAccountName().isEmpty()) {
             playerButtonRow = new JPanel(new GridLayout(1, 1));
-            playerButtonRow.setBackground(DropTrackerTheme.SURFACE_0);
+            playerButtonRow.setBackground(SURFACE_0);
             playerButtonRow.setAlignmentX(Component.LEFT_ALIGNMENT);
             playerButtonRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 30));
 
-            JButton playerStatsButton = DropTrackerTheme.button("View your Stats");
+            JButton playerStatsButton = button("View your Stats");
             playerStatsButton.addActionListener(e -> {
                 panel.selectPanel("player");
                 panel.updatePlayerPanel(config.lastAccountName());
