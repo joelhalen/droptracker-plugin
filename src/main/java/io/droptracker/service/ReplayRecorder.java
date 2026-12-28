@@ -37,7 +37,7 @@ import org.apache.commons.lang3.math.NumberUtils;
  * <p>Off by default, and needs Use API: until both are on, nothing is registered or recorded.
  *
  * <p>Rows are plain numbers and the server does all interpretation. Other
- * players' names and words are kept apart ("own"), for the player's own clan only. Of the keyboard only {@link #KEYS}
+ * players' names are kept apart ("own"), for the player's own clan only, and what they say is left out. Of the keyboard only {@link #KEYS}
  * is read, so nothing typed (chat, a bank PIN, a password) can end up in a clip.
  * Everything that touches {@link #rows} runs on the client thread.
  */
@@ -785,15 +785,12 @@ public class ReplayRecorder {
 		}
 	}
 
-	/** What a player says goes to the player's own clan at most, under -1 - their index. */
+	/** What NPCs say. What players say is never recorded. */
 	@Subscribe
 	public void onOverheadTextChanged(OverheadTextChanged event) {
-		int kind = kind(event.getActor());
-		if (event.getOverheadText() != null && ready() && (kind == 1 || kind == 2 && !config.privacyMode().hidesMessages())) {
-			int index = index(event.getActor());
-			Row row = new Row(new int[] {SAY, now, kind == 1 ? index : -1 - index}, null);
-			row.parts = new ReplayScreen.Part[] {new ReplayScreen.Part(new int[0], kind == 1 ? event.getOverheadText() : "",
-				kind == 1 ? null : event.getOverheadText())};
+		if (event.getOverheadText() != null && ready() && kind(event.getActor()) == 1) {
+			Row row = new Row(new int[] {SAY, now, index(event.getActor())}, null);
+			row.parts = new ReplayScreen.Part[] {new ReplayScreen.Part(new int[0], event.getOverheadText(), null)};
 			add(row);
 		}
 	}

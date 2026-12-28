@@ -121,6 +121,11 @@ public class ReplayCaptureTest {
 			if (i == 20) {
 				recorder.onItemDespawned(new ItemDespawned(tile, bones));
 			}
+			if (i == 9) {
+				recorder.onOverheadTextChanged(new OverheadTextChanged(npc, "Brrr"));
+				recorder.onOverheadTextChanged(new OverheadTextChanged(self, "hi"));
+				recorder.onOverheadTextChanged(new OverheadTextChanged(fake(Player.class, Map.of("getId", 8)), "hello"));
+			}
 			if (i == 10) {
 				HitsplatApplied hit = new HitsplatApplied();
 				hit.setActor(npc);
@@ -148,6 +153,10 @@ public class ReplayCaptureTest {
 		assertEquals(15, it[12]);
 		assertArrayEquals(new int[] {1, 4321, 16, 23}, Arrays.copyOfRange(first(rows, ReplayRecorder.HIT), 2, 6));
 		assertTrue(rows.stream().filter(r -> r[0] == ReplayRecorder.SELF).count() >= 25);
+
+		assertEquals("only NPCs are quoted, never players", List.of(4321),
+			rows.stream().filter(r -> r[0] == ReplayRecorder.SAY).map(r -> r[2]).collect(java.util.stream.Collectors.toList()));
+		assertTrue(String.valueOf(clip.get("own")), ((Map<?, ?>) clip.get("own")).isEmpty());
 
 		int[] eye = first(rows, ReplayRecorder.VIEW);
 		assertEquals(((baseX + 20) * 128 + 64) * 16 + 8, eye[2]);

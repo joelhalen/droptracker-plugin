@@ -20,8 +20,8 @@ import net.runelite.api.widgets.*;
  * chatbox only the game's own messages are kept, never what players say or type. Other players'
  * names are replaced, and nothing at all is listed while the bank PIN is on screen.
  *
- * <p>What that leaves out goes in {@link Part#own}, except what is being typed: the player's own clan
- * may see what a screenshot would show it, nobody else. {@link PrivacyMode} hides the same as there.
+ * <p>The names that leaves out go in {@link Part#own}, which only the player's own clan may see. What
+ * people say or type goes nowhere. {@link PrivacyMode} hides the same as in a screenshot.
  */
 @RequiredArgsConstructor
 class ReplayScreen {
@@ -171,10 +171,11 @@ class ReplayScreen {
 		}
 		int flags = (w.isFilled() ? 1 : 0) | (w.getSpriteTiling() ? 2 : 0) | (w.getTextShadowed() ? 4 : 0)
 			| (w.isFlippedHorizontally() ? 8 : 0) | (w.isFlippedVertically() ? 16 : 0);
+		String text = type == WidgetType.TEXT ? text(w) : null;
 		add(new int[] {type, x, y, w.getWidth(), w.getHeight(), clip[0], clip[1], clip[2], clip[3], w.getSpriteId(), w.getItemId(),
 			w.getItemQuantity(), w.getItemQuantityMode(), w.getTextColor(), w.getOpacity(), flags, w.getFontId(),
 			w.getXTextAlignment(), w.getYTextAlignment(), w.getLineHeight(), w.getBorderType(), content, w.getModelType(),
-			w.getModelId()}, type == WidgetType.TEXT ? text(w) : null, type == WidgetType.TEXT && !typed(w) ? w.getText() : null);
+			w.getModelId()}, text, text == null || text.equals(WITHHELD) && spoken(w) ? null : w.getText());
 	}
 
 	/** As in a screenshot: with split chat off, private messages are lines of the transcript. */
@@ -184,11 +185,9 @@ class ReplayScreen {
 			|| mode.hidesDms() && client.getWidget(InterfaceID.PmChat.CONTAINER) == null);
 	}
 
-	/** The chatbox writes what is being typed above its lines; the bank's title repeats its search. */
-	private static boolean typed(Widget w) {
-		int group = WidgetUtil.componentToInterface(w.getId());
-		return group == InterfaceID.CHATBOX && w.getId() < InterfaceID.Chatbox.SCROLLAREA
-			|| group == InterfaceID.BANKMAIN && String.valueOf(w.getText()).startsWith("Showing items");
+	/** Where withheld words are what someone said or typed: the chatbox, private messages, and the bank's title, which repeats its search. */
+	private static boolean spoken(Widget w) {
+		return Set.of(InterfaceID.CHATBOX, InterfaceID.PM_CHAT, InterfaceID.BANKMAIN).contains(WidgetUtil.componentToInterface(w.getId()));
 	}
 
 	private void add(int[] v, @Nullable String text, @Nullable String own) {

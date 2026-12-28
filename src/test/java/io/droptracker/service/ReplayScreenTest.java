@@ -110,12 +110,18 @@ public class ReplayScreenTest {
 		return parts.length == 0 ? "hidden" : parts[0].own;
 	}
 
-	/** The only place other people's words may go, and never what is being typed. */
+	/** The only place other people's names may go, and never what anyone says or types. */
 	@Test
-	public void keepsWordsApartForTheOwnClan() {
+	public void keepsNamesApartForTheOwnClanAndDropsChat() {
 		world();
-		assertEquals("Iron Bob: hi", own(InterfaceID.Chatbox.LINE0, "Iron Bob: hi"));
-		assertEquals("From Iron Bob: 99", own(InterfaceID.PmChat.PM1, "From Iron Bob: 99"));
+		assertNull("chat", own(InterfaceID.Chatbox.LINE0, "Iron Bob: hi"));
+		assertNull("private messages", own(InterfaceID.PmChat.PM1, "From Iron Bob: 99"));
+		ChatMessage kill = new ChatMessage();
+		kill.setType(ChatMessageType.GAMEMESSAGE);
+		kill.setMessage("You have defeated Iron Bob!");
+		screen.heard(kill);
+		assertEquals("the game's own line keeps the name", "You have defeated Iron Bob!",
+			own(InterfaceID.Chatbox.LINE0, "You have defeated Iron Bob!"));
 		assertEquals("Iron Bob, level 90", own(InterfaceID.HPBAR_HUD << 16, "Iron Bob, level 90"));
 		assertNull("the same for everyone", own(InterfaceID.STATS << 16, "99"));
 		assertNull("chat input", own(InterfaceID.Chatbox.INPUT, "Me: hunter2*"));

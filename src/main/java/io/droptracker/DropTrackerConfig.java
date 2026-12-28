@@ -319,9 +319,9 @@ public interface DropTrackerConfig extends Config {
             + "sounds and RuneLite markers, and nearby players' gear.<br>"
             + "Your clips are listed under My accounts on droptracker.io, where only you can see them<br>"
             + "(and our site admins, to fix problems or handle abuse).<br>"
-            + "Other players' names and chat are sent as far as Privacy mode above allows, and can only be<br>"
+            + "Other players' names on your screen are sent too, and can only be<br>"
             + "shown in your own clan's Discord. The website and everyone else always get them hidden.<br>"
-            + "What you are typing and your bank PIN are never recorded.<br>"
+            + "What players say in chat, what you type and your bank PIN are never recorded.<br>"
             + "The server can not be verified by the RuneLite developers. <b>Turn it on?</b></html>"
     )
     default boolean videoCapture() {
