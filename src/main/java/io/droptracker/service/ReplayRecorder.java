@@ -2,7 +2,7 @@ package io.droptracker.service;
 
 import com.google.gson.Gson;
 import io.droptracker.DropTrackerConfig;
-import io.droptracker.api.DropTrackerUrls;
+import io.droptracker.api.DropTrackerApi;
 import io.droptracker.models.CustomWebhookBody;
 import io.droptracker.models.submissions.SubmissionType;
 import io.droptracker.util.ChatMessageUtil;
@@ -27,16 +27,14 @@ import net.runelite.client.eventbus.*;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.input.KeyManager;
 import net.runelite.client.util.*;
-import okhttp3.*;
 import org.apache.commons.lang3.math.NumberUtils;
 
 /**
- * Test build only: while "Capture video clips" is on, keeps the last seconds of
+ * While "Capture video clips" is on, keeps the last seconds of
  * what the client drew around the player, and sends them when something the
  * player chose happens or they use the buttons on the Recorder tab.
  *
- * <p>Inert unless the jar carries a replay key ({@link #KEY_FILE}, never in
- * git): without one nothing is registered, recorded or shown.
+ * <p>Off by default, and needs Use API: until both are on, nothing is registered or recorded.
  *
  * <p>Rows are plain numbers and the server does all interpretation. Other
  * players' names and words are kept apart ("own"), for the player's own clan only. Of the keyboard only {@link #KEYS}
@@ -47,7 +45,6 @@ import org.apache.commons.lang3.math.NumberUtils;
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class ReplayRecorder {
-	static final String KEY_FILE = "/io/droptracker/replay-key.txt";
 	/** The most seconds a clip may hold before and after its moment. The converter has the same limits. */
 	public static final int MAX_BEFORE = 45, MAX_AFTER = 15;
 	/** The most seconds of a recording the player stops, a whole kill or a fight with a player. */
@@ -90,7 +87,7 @@ public class ReplayRecorder {
 	private final ClientThread clientThread;
 	private final EventBus eventBus;
 	private final ScheduledExecutorService executor;
-	private final OkHttpClient http;
+	private final DropTrackerApi api;
 	private final Gson gson;
 	private final ReplayMarkers markers;
 	private final DropTrackerConfig config;
@@ -107,7 +104,6 @@ public class ReplayRecorder {
 		ReplayScreen.Part[] parts;
 	}
 
-	private String key;
 	private HotkeyListener hotkey;
 	volatile boolean recording;
 	/** Milliseconds the clip being recorded reaches back. */
@@ -160,34 +156,20 @@ public class ReplayRecorder {
 	private volatile Status status = Status.OFF;
 	private volatile int seconds;
 
-	/** True in builds that carry a replay key. */
-	public boolean isAvailable() {
-		return key != null;
-	}
-
 	public void startUp() {
-		try (InputStream in = ReplayRecorder.class.getResourceAsStream(KEY_FILE)) {
-			key = in == null ? null : new String(in.readAllBytes(), StandardCharsets.UTF_8).trim();
-		} catch (IOException e) {
-			key = null;
-		}
-		if (key != null) {
-			screen = new ReplayScreen(client);
-			hotkey = new HotkeyListener(config::videoHotkey) {
-				@Override
-				public void hotkeyPressed() {
-					clip();
-				}
-			};
-		}
+		screen = new ReplayScreen(client);
+		hotkey = new HotkeyListener(config::videoHotkey) {
+			@Override
+			public void hotkeyPressed() {
+				clip();
+			}
+		};
 		refresh();
 	}
 
 	/** Follows the settings: nothing is recorded while clips are off. */
 	public synchronized void refresh() {
-		if (key != null) {
-			record(config.videoCapture() && config.useApi());
-		}
+		record(config.videoCapture() && config.useApi());
 	}
 
 	private void record(boolean on) {
@@ -207,8 +189,7 @@ public class ReplayRecorder {
 
 	/** What to tell a player who just turned clips on. */
 	public String turnedOn() {
-		return key == null ? "Video clips aren't available in this version of the plugin yet."
-			: !config.useApi() ? "Video clips need the DropTracker API. Turn on Use API under Advanced in the plugin settings."
+		return !config.useApi() ? "Video clips need the DropTracker API. Turn on Use API under Advanced in the plugin settings."
 			: "Video clips are on. Choose which moments to clip and how long in the DropTracker side panel, under Recorder."
 				+ (config.showSidePanel() ? "" : " The side panel is hidden: turn it on under Advanced.");
 	}
@@ -1255,6 +1236,7 @@ public class ReplayRecorder {
 		List<Row> all = window();
 		String what = label;
 		boolean byPlayer = asked;
+		long account = client.getAccountHash();
 		end();
 		executor.execute(() -> {
 			try {
@@ -1262,13 +1244,8 @@ public class ReplayRecorder {
 				try (Writer out = new OutputStreamWriter(new GZIPOutputStream(bytes), StandardCharsets.UTF_8)) {
 					gson.toJson(pack(clip, all), out);
 				}
-				Request request = new Request.Builder().url(DropTrackerUrls.web("replay-lab"))
-					.header("Authorization", "Bearer " + key)
-					.post(RequestBody.create(MediaType.parse("application/gzip"), bytes.toByteArray())).build();
-				try (Response response = http.newCall(request).execute()) {
-					finish(what, byPlayer, response.isSuccessful(), response.code() == 429 ? "Too many clips are waiting on the server."
-						: "The server refused it (" + response.code() + ").");
-				}
+				String refused = api.uploadClip(String.valueOf(clip.get("name")), account, bytes.toByteArray(), byPlayer);
+				finish(what, byPlayer, refused == null, refused);
 			} catch (Exception e) {
 				log.debug("Replay upload failed", e);
 				finish(what, byPlayer, false, "The DropTracker could not be reached.");

@@ -581,6 +581,40 @@ public class DropTrackerApi {
     }
 
     /**
+     * Sends a recorder clip (gzipped JSON) to the player's account. Blocking.
+     *
+     * @param custom the player asked for this clip, so it counts toward their saved ones
+     * @return null when it was saved, else why not, for the player to read
+     */
+    @Nullable
+    public String uploadClip(String playerName, long accountHash, byte[] clip, boolean custom) throws IOException {
+        HttpUrl.Builder url = canIdentify(playerName, accountHash) ? playerUrl("/player/clip", playerName, accountHash) : null;
+        if (url == null) {
+            return "Video clips need the DropTracker API.";
+        }
+        Request request = new Request.Builder().url(url.addQueryParameter("custom", custom ? "1" : "0").build())
+            .post(RequestBody.create(MediaType.parse("application/gzip"), clip)).build();
+        try (Response response = httpClient.newCall(request).execute()) {
+            touch();
+            return response.isSuccessful() ? null
+                : refusal(response.code(), response.body() == null ? "" : response.body().string());
+        }
+    }
+
+    /** The server's own words for a refused clip, or something general when it gave none. */
+    String refusal(int code, String body) {
+        try {
+            JsonObject answer = gson.fromJson(body, JsonObject.class);
+            if (answer != null && answer.has("error")) {
+                return answer.get("error").getAsString();
+            }
+        } catch (RuntimeException e) {
+            log.debug("No reason given for refusing a clip: {}", e.toString());
+        }
+        return code == 429 ? "Too many clips at once. Try again in a minute." : "The server refused it (" + code + ").";
+    }
+
+    /**
      * Asks whether the server already holds the model for an outfit. Blocking;
      * call off the client thread.
      *

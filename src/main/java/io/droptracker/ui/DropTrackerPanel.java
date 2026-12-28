@@ -164,9 +164,7 @@ public class DropTrackerPanel extends PluginPanel {
 			tabbedPane.addTab("Player", playerComponent);
 			tabbedPane.addTab("Group", groupComponent);
 			tabbedPane.addTab("Extras", new ExtrasPanel(config, client, deathMessageApi, playerModelService).create());
-			if (replayRecorder.isAvailable()) {
-				tabbedPane.addTab("Recorder", new RecorderPanel(config, replayRecorder, configManager).create());
-			}
+			tabbedPane.addTab("Recorder", new RecorderPanel(config, replayRecorder, configManager).create());
 		} else {
 			activityComponent = null;
 			playerComponent = null;

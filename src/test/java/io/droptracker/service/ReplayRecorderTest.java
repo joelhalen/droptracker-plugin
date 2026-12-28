@@ -2,6 +2,7 @@ package io.droptracker.service;
 
 import static org.junit.Assert.*;
 
+import io.droptracker.DropTrackerConfig;
 import io.droptracker.models.CustomWebhookBody;
 import io.droptracker.models.submissions.SubmissionType;
 import java.lang.reflect.Proxy;
@@ -27,13 +28,19 @@ public class ReplayRecorderTest {
 		return (List<int[]>) recorder.export().get("rows");
 	}
 
-	/** Committed code must never record: only a build that was given a key does. */
+	/** Without both settings nothing is registered, which would fail here: there is no event bus. */
 	@Test
-	public void inertWithoutAKey() {
-		assertNull(getClass().getResource(ReplayRecorder.KEY_FILE));
-		recorder.startUp();
-		assertFalse(recorder.isAvailable());
-		recorder.shutDown();
+	public void recordsOnlyWithClipsAndTheApiOn() {
+		for (boolean clips : new boolean[] {false, true}) {
+			DropTrackerConfig config = (DropTrackerConfig) Proxy.newProxyInstance(getClass().getClassLoader(),
+				new Class<?>[] {DropTrackerConfig.class}, (proxy, method, args) ->
+					method.getName().equals("videoCapture") ? clips : method.getName().equals("useApi") && !clips);
+			ReplayRecorder off = new ReplayRecorder(client, null, null, null, null, null, null, config, null, null, null);
+			off.startUp();
+			assertFalse(off.recording);
+			assertEquals(ReplayRecorder.Status.OFF, off.status());
+			off.shutDown();
+		}
 	}
 
 	@Test
