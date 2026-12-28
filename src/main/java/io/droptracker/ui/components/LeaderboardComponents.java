@@ -3,7 +3,6 @@ package io.droptracker.ui.components;
 import static java.awt.BorderLayout.*;
 import static io.droptracker.ui.DropTrackerTheme.*;
 import lombok.AllArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 import java.awt.*;
 import java.util.List;
@@ -16,7 +15,6 @@ import javax.swing.border.*;
 import io.droptracker.models.api.PanelCard;
 import net.runelite.client.ui.*;
 
-@Slf4j
 public class LeaderboardComponents {
 
     /**
@@ -76,7 +74,7 @@ public class LeaderboardComponents {
      * Creates a standard leaderboard table with rank, name, and value columns
      */
     public static JPanel createLeaderboardTable(String title, String nameColumnHeader,
-            List<PanelCard.Row> data, Consumer<PanelCard.Row> onClick) {
+            List<PanelCard.Row> data, Consumer<PanelCard.Row> onRowClick) {
         
         JPanel leaderboardPanel = vbox(SURFACE_0);
         center(leaderboardPanel);
@@ -101,7 +99,7 @@ public class LeaderboardComponents {
             for (PanelCard.Row item : data) {
                 if (displayRank > 5) break; // Only show top 5
                 
-                JPanel dataRow = createDataRow(item, displayRank, onClick);
+                JPanel dataRow = createDataRow(item, displayRank, onRowClick);
                 dataContainer.add(dataRow);
                 
                 if (displayRank < Math.min(5, data.size())) {
@@ -163,7 +161,7 @@ public class LeaderboardComponents {
     /**
      * Creates a data row for the leaderboard table
      */
-    private static JPanel createDataRow(PanelCard.Row item, int displayRank, Consumer<PanelCard.Row> onClick) {
+    private static JPanel createDataRow(PanelCard.Row item, int displayRank, Consumer<PanelCard.Row> onRowClick) {
         JPanel dataRow = new JPanel(new BorderLayout(5, 0));
         dataRow.setBackground(SURFACE_1);
         size(dataRow, PluginPanel.PANEL_WIDTH - 40, 25);
@@ -180,21 +178,11 @@ public class LeaderboardComponents {
         JPanel nameAndLootData = new JPanel(new BorderLayout(10, 0));
         nameAndLootData.setBackground(SURFACE_1);
         
-        // Name button. No remote <img> tags: Swing HTML would fetch them over the network.
         String name = item.getName() != null && !item.getName().trim().isEmpty() ? item.getName() : "Unknown";
-        JButton nameButton = plain(new JButton());
-        nameButton.setText(name);
-        nameButton.setFont(FontManager.getRunescapeSmallFont());
-        nameButton.setForeground(TEXT);
-        nameButton.setHorizontalAlignment(JLabel.LEFT);
-        nameButton.setBorder(null);
-        nameButton.setOpaque(false);
-        nameButton.setContentAreaFilled(false);
-        nameButton.setFocusPainted(false);
+        JLabel nameButton = small(name, TEXT);
         nameButton.setToolTipText(PanelElements.tip(name));
-        nameButton.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        onClick(nameButton, () -> onRowClick.accept(item));
         onHover(nameButton, () -> nameButton.setForeground(GOLD_BRIGHT), () -> nameButton.setForeground(TEXT));
-        nameButton.addActionListener(e -> onClick.accept(item));
         
         // Loot value
         String lootValue = item.getTotalLoot() != null && !item.getTotalLoot().trim().isEmpty() ? item.getTotalLoot() : "0 GP";
@@ -211,32 +199,6 @@ public class LeaderboardComponents {
         return dataRow;
     }
 
-    /**
-     * Replaces a placeholder panel with the actual content
-     */
-    public static void replacePlaceholder(JPanel placeholder, JPanel replacement) {
-        SwingUtilities.invokeLater(() -> {
-            if (placeholder != null && replacement != null) {
-                Container parent = placeholder.getParent();
-                if (parent != null) {
-                    // Find the index of the placeholder
-                    int index = -1;
-                    for (int i = 0; i < parent.getComponentCount(); i++) {
-                        if (parent.getComponent(i) == placeholder) {
-                            index = i;
-                            break;
-                        }
-                    }
-                    
-                    if (index != -1) {
-                        parent.remove(index);
-                        parent.add(replacement, index);
-                        refreshView(parent);
-                    }
-                }
-            }
-        });
-    }
 
     /**
      * Creates a clear button for search results
@@ -255,30 +217,18 @@ public class LeaderboardComponents {
         return clearButton;
     }
 
-    /**
-     * Handles asynchronous leaderboard loading
-     */
-    public static <T> void loadLeaderboardAsync(JPanel placeholder, 
-            Supplier<T> dataLoader, 
-            Function<T, JPanel> panelCreator) {
-        
-        CompletableFuture.supplyAsync(() -> {
-            try {
-                T data = dataLoader.get();
-                if (data != null) {
-                    return panelCreator.apply(data);
-                }
-            } catch (Exception e) {
-                log.debug("Async leaderboard load failed: {}", e.getMessage());
+    /** Swaps the placeholder for the loaded board; it stays when nothing could be loaded. */
+    public static void loadLeaderboard(JPanel placeholder, Supplier<PanelCard.Top> loader, Function<PanelCard.Top, JPanel> view) {
+        CompletableFuture.supplyAsync(loader).thenAccept(top -> SwingUtilities.invokeLater(() -> {
+            Container parent = placeholder.getParent();
+            if (top != null && parent != null) {
+                int index = parent.getComponentZOrder(placeholder);
+                parent.remove(index);
+                parent.add(view.apply(top), index);
+                refreshView(parent);
             }
-            return null;
-        }).thenAccept(leaderboardPanel -> {
-            if (leaderboardPanel != null) {
-                replacePlaceholder(placeholder, leaderboardPanel);
-            }
-        });
+        }));
     }
-
     /**
      * Result container for header creation
      */

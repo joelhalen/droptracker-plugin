@@ -37,8 +37,7 @@ public class EventWindow extends JPanel {
     private final JComboBox<String> switcher = new JComboBox<>();
     private final JPanel tabs = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
     private final JPanel column = new EventsPanel.ScrollableColumn();
-    private final JScrollPane scroll = new JScrollPane(column,
-        JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    private final JScrollPane scroll = PanelElements.scroll(column, SURFACE_0);
 
     private List<EventView.Event> events = new ArrayList<>();
     private int eventId;
@@ -96,8 +95,6 @@ public class EventWindow extends JPanel {
         column.setLayout(new BoxLayout(column, BoxLayout.Y_AXIS));
         column.setBackground(SURFACE_0);
         column.setBorder(new EmptyBorder(10, 14, 14, 14));
-        scroll.setBorder(null);
-        scroll.getViewport().setBackground(SURFACE_0);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         add(scroll, CENTER);
     }
@@ -406,13 +403,8 @@ public class EventWindow extends JPanel {
     /* ===================== bits ===================== */
 
     private static JComponent text(@Nullable String value, Color color) {
-        JTextArea area = new JTextArea(value == null ? "" : value);
-        area.setLineWrap(true);
-        area.setWrapStyleWord(true);
-        area.setEditable(false);
-        area.setOpaque(false);
-        area.setForeground(color);
-        area.setFont(FontManager.getRunescapeSmallFont());
+        JTextArea area = PanelElements.bodyText(value, color);
+        area.setFocusable(true); // selectable
         return area;
     }
 

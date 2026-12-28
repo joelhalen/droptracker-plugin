@@ -144,7 +144,7 @@ public class DropTrackerPanel extends PluginPanel {
 			activityComponent = activityPanel.create();
 			statsPanel = new PlayerStatsPanel(client, plugin, config, api, itemManager);
 			playerComponent = statsPanel.create();
-			groupPanel = new GroupPanel(client, config, api, itemManager, this, httpClient);
+			groupPanel = new GroupPanel(client, config, api, itemManager, this);
 			groupComponent = groupPanel.create();
 			eventsPanel = new EventsPanel(config, api, eventNotificationService,
 				client, itemManager, itemImageCache, remoteImageCache, itemIDSearch, configManager);
@@ -290,41 +290,11 @@ public class DropTrackerPanel extends PluginPanel {
 		eventsPanel = null;
 	}
 
-	public void selectPanel(String panelToSelect) {
-		if (tabbedPane == null) {
-			return;
+	public void openPlayer(String name) {
+		if (playerComponent != null && config.useApi()) {
+			tabbedPane.setSelectedComponent(playerComponent);
 		}
-
-		switch (panelToSelect.toLowerCase()) {
-			case "home":
-			case "welcome":
-				if (homeComponent != null) {
-					tabbedPane.setSelectedComponent(homeComponent);
-				}
-				break;
-			case "player":
-			case "players":
-			case "stats":
-				if (playerComponent != null && config.useApi()) {
-					tabbedPane.setSelectedComponent(playerComponent);
-				}
-				break;
-			case "group":
-			case "groups":
-				if (groupComponent != null && config.useApi()) {
-					tabbedPane.setSelectedComponent(groupComponent);
-				}
-				break;
-			// "api" kept for backwards compatibility: that tab is now "Activity"
-			case "api":
-			case "activity":
-				if (activityComponent != null && config.useApi()) {
-					tabbedPane.setSelectedComponent(activityComponent);
-				}
-				break;
-			default:
-				break;
-		}
+		updatePlayerPanel(name);
 	}
 
 	// Allow searched for player by name (Perhaps for right-click lookups later, etc)

@@ -27,10 +27,10 @@ import java.util.concurrent.CompletableFuture;
 public class PanelElements {
 
 
-    private static final ImageIcon COLLAPSED_ICON;
-    private static final ImageIcon EXPANDED_ICON;
-    private static final ImageIcon BOARD_ICON;
-    private static final ImageIcon EXTERNAL_LINK_ICON;
+    private static final ImageIcon COLLAPSED_ICON = icon("collapse", TEXT_MUTED);
+    private static final ImageIcon EXPANDED_ICON = icon("expand", TEXT_MUTED);
+    private static final ImageIcon BOARD_ICON = icon("board", null);
+    private static final ImageIcon EXTERNAL_LINK_ICON = icon("external-link", TEXT_MUTED);
     public static @Nullable BufferedImage cachedLootboardImage;
     public static String cachedGroupName = "All Players";
     private static Integer cachedGroupId = null; // Track which group's lootboard is currently cached
@@ -100,23 +100,9 @@ public class PanelElements {
             && (System.currentTimeMillis() - cachedLootboardAtMs) < LOOTBOARD_CACHE_TTL_MS;
     }
 
-    static {
-        Image collapsedImg = ImageUtil.loadImageResource(DropTrackerPlugin.class, "util/collapse.png");
-        Image expandedImg = ImageUtil.loadImageResource(DropTrackerPlugin.class, "util/expand.png");
-        Image boardIcon = ImageUtil.loadImageResource(DropTrackerPlugin.class, "util/board.png");
-        Image extLinkIcon = ImageUtil.loadImageResource(DropTrackerPlugin.class, "util/external-link.png");
-        Image boardResized = boardIcon.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
-        Image extRecolored = ImageUtil.recolorImage(extLinkIcon, TEXT_MUTED);
-        Image extLinkResized = extRecolored.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
-
-        Image collapsedResized = collapsedImg.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
-        Image expandedResized = expandedImg.getScaledInstance(16, 16, Image.SCALE_SMOOTH);
-        Image collapsedRecolored = ImageUtil.recolorImage(collapsedResized, TEXT_MUTED);
-        Image expandedRecolored = ImageUtil.recolorImage(expandedResized, TEXT_MUTED);
-        COLLAPSED_ICON = new ImageIcon(collapsedRecolored);
-        EXPANDED_ICON = new ImageIcon(expandedRecolored);
-        BOARD_ICON = new ImageIcon(boardResized);
-        EXTERNAL_LINK_ICON = new ImageIcon(extLinkResized);
+    private static ImageIcon icon(String file, @Nullable Color tint) {
+        BufferedImage image = ImageUtil.loadImageResource(DropTrackerPlugin.class, "util/" + file + ".png");
+        return new ImageIcon((tint != null ? ImageUtil.recolorImage(image, tint) : image).getScaledInstance(16, 16, Image.SCALE_SMOOTH));
     }
 
     /**
@@ -351,67 +337,49 @@ public class PanelElements {
         return box;
     }
 
+    /** Body text that the server fills in once it has loaded. */
+    private static JPanel loadedText(String initial, Consumer<Consumer<String>> load) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(SURFACE_1);
+        JTextArea area = bodyText(initial, TEXT_MUTED);
+        area.setBorder(new EmptyBorder(5, 5, 5, 5));
+        panel.add(area, CENTER);
+        load.accept(text -> {
+            area.setText(text);
+            refreshView(area);
+        });
+        return panel;
+    }
+
     public static JPanel getLatestWelcomeContent(DropTrackerApi api) {
-        JPanel contentPanel = new JPanel(new BorderLayout());
-        contentPanel.setBackground(SURFACE_1);
-
-        // Start with default welcome text
-        JTextArea textArea = collapsibleSubText("Welcome to the DropTracker!");
-        contentPanel.add(textArea, CENTER);
-
-        /* getLatestWelcomeString method contains a check for whether config enabled API connections */
-        api.getLatestWelcomeString(welcomeText -> {
-            // Update the text area with the loaded content
-            textArea.setText(welcomeText != null ? welcomeText : "Welcome to the DropTracker!");
-            refreshView(textArea);
-        });
-        
-
-        return contentPanel;
+        return loadedText("Welcome to the DropTracker!", api::getLatestWelcomeString);
     }
 
-    public static JPanel getLatestUpdateContent(DropTrackerConfig config, DropTrackerApi api) {
-        JPanel contentPanel = new JPanel(new BorderLayout());
-        contentPanel.setBackground(SURFACE_1);
-
-        String defaultUpdateText = "- Implemented support for tracking Personal Bests from a POH adventure log.\n\n" +
-                "- Added pet collection submissions when adventure logs are opened.\n\n" +
-                "- Fixed various personal best tracking bugs.\n\n" +
-                "- A new side panel & stats functionality";
-
-        // Start with default or fallback text
-        String initialText = (config != null && config.useApi()) ? "Loading updates..." : defaultUpdateText;
-        JTextArea textArea = collapsibleSubText(initialText);
-        contentPanel.add(textArea, CENTER);
-
-        /* getLatestUpdateString method contains a check for whether config enabled API connections */
-        api.getLatestUpdateString(updateText -> {
-            // Update the text area with the loaded content
-            textArea.setText(updateText != null ? updateText : "No updates found.");
-            refreshView(textArea);
-        });
-        
-
-        return contentPanel;
+    public static JPanel getLatestUpdateContent(DropTrackerApi api) {
+        return loadedText("Loading updates...", api::getLatestUpdateString);
     }
 
-    public static JTextArea collapsibleSubText(String inputString) {
-        JTextArea textArea = new JTextArea();
-        textArea.setText(inputString);
-        textArea.setWrapStyleWord(true);
-        textArea.setLineWrap(true);
-        textArea.setOpaque(false);
-        textArea.setEditable(false);
-        textArea.setFocusable(false);
-        textArea.setBackground(SURFACE_1);
-        textArea.setForeground(TEXT_MUTED);
-        Font textAreaFont = FontManager.getRunescapeSmallFont();
-        textArea.setFont(textAreaFont);
-        textArea.setBorder(new EmptyBorder(5, 5, 5, 5));
-
-        return textArea;
+    /** Read-only, wrapping, see-through body text. */
+    public static JTextArea bodyText(String text, Color color) {
+        JTextArea area = new JTextArea(text);
+        area.setWrapStyleWord(true);
+        area.setLineWrap(true);
+        area.setOpaque(false);
+        area.setEditable(false);
+        area.setFocusable(false);
+        area.setForeground(color);
+        area.setFont(FontManager.getRunescapeSmallFont());
+        return area;
     }
 
+    /** A vertical-only scroll pane without a border. */
+    public static JScrollPane scroll(JComponent view, Color background) {
+        JScrollPane scroll = new JScrollPane(view, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.setBackground(background);
+        scroll.getViewport().setBackground(background);
+        return scroll;
+    }
     /**
      * A panel that never grows past its preferred height. In a vertical
      * BoxLayout a plain JPanel reports an unbounded maximum size and swallows
@@ -485,27 +453,20 @@ public class PanelElements {
     }
 
     public static JButton createExternalLinkButton(String text, String tooltip, boolean withIcon, Runnable action) {
-        JButton button = plain(new JButton());
-        button.setText(text);
+        JButton button = button(text);
         if (withIcon) {
             button.setIcon(EXTERNAL_LINK_ICON);
         }
         button.setToolTipText(tip(tooltip));
-        styleButton(button);
         button.setPreferredSize(new Dimension(150, 30));
         button.addActionListener(e -> action.run());
         return button;
     }
 
     public static JButton createLootboardButton(String text, String tooltip, Runnable action) {
-        // No remote <img> tags here: Swing HTML would fetch them over the network.
-        // The board icon already signals "opens externally"; the old " ⇱"
-        // suffix had no glyph in any bundled font.
-        JButton button = plain(new JButton());
-        button.setText(text);
+        JButton button = button(text);
         button.setIcon(BOARD_ICON);
         button.setToolTipText(tip(tooltip));
-        styleButton(button);
         button.addActionListener(e -> action.run());
         return button;
     }
@@ -556,12 +517,7 @@ public class PanelElements {
         // Submissions panel - use FlowLayout wrapper to center the GridBagLayout
         JPanel submissionWrapper = centeredRow(80);
 
-        JPanel panel = new JPanel();
-        panel.setLayout(new GridBagLayout());
-        panel.setBackground(SURFACE_1);
-        panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 80));
-
-        submissionWrapper.add(updateValidSubmissionPanel(panel, recentSubmissions, itemManager, client, forGroup));
+        submissionWrapper.add(submissionGrid(recentSubmissions, itemManager, client, forGroup));
 
         // Add components to container
         if (withTitle) {
@@ -613,212 +569,120 @@ public class PanelElements {
         return row;
     }
 
-    private static JPanel updateValidSubmissionPanel(JPanel panel, List<RecentSubmission> recentSubmissions, ItemManager itemManager, Client client, boolean forGroup) {
-        panel.removeAll();
-
-
+    /** Up to two rows of five icons, newest first. */
+    private static JPanel submissionGrid(List<RecentSubmission> recentSubmissions, ItemManager itemManager, Client client, boolean forGroup) {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBackground(SURFACE_1);
+        panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 80));
         GridBagConstraints c = new GridBagConstraints();
-        c.fill = GridBagConstraints.NONE;
-        c.anchor = GridBagConstraints.CENTER;
-        c.weightx = 0.2; // Equal weight for 5 columns
-        c.weighty = 0.5; // Equal weight for 2 rows
-        c.gridx = 0;
-        c.gridy = 0;
-        c.insets = new Insets(1, 1, 1, 1); // Padding around each icon
+        c.weightx = 0.2;
+        c.weighty = 0.5;
+        c.insets = new Insets(1, 1, 1, 1);
 
-        int successfullyAdded = 0;
-        final int ITEMS_PER_ROW = 5;
-        final int MAX_ITEMS = 10;
-
-        // Add each submission icon to the panel (limit to 10 items)
-        for (int i = 0; i < Math.min(recentSubmissions.size(), MAX_ITEMS); i++) {
-            RecentSubmission submission = recentSubmissions.get(i);
-            boolean effects = false;
-            if (submission.submissionImageUrl() != null) {
-                effects = true;
-            }
+        int added = 0;
+        for (RecentSubmission submission : recentSubmissions.subList(0, Math.min(recentSubmissions.size(), 10))) {
             try {
-                JLabel iconContainer = null;
-                if (submission.getSubmissionType().equalsIgnoreCase("drop")) {
-                    // Handle drops
-                    Integer itemId = submission.getDropItemId();
-                    Integer quantity = submission.getDropQuantity();
-
-                    if (itemId != null && quantity != null && itemManager != null) {
-                        iconContainer = itemIcon(itemManager.getImage(itemId, quantity, quantity > 1),
-                            quantity > 0 ? 1.0f : 0.5f, effects, submission, forGroup, true);
+                JLabel icon = submissionIcon(submission, itemManager);
+                if (icon != null) {
+                    icon.setToolTipText(buildSubmissionTooltip(submission, forGroup));
+                    HttpUrl screenshot = submission.submissionImageUrl();
+                    if (screenshot != null) {
+                        onClick(icon, () -> showSubmissionImage(client, submission.getSubmissionType(), screenshot));
                     }
-                } else if (submission.getSubmissionType().equalsIgnoreCase("clog")) {
-                    // Handle collection log items
-                    Integer itemId = submission.getClogItemId();
-
-                    if (itemId != null && itemManager != null) {
-                        iconContainer = itemIcon(itemManager.getImage(itemId, 1, false),
-                            1.0f, effects, submission, forGroup, false);
-                    }
-                } else {
-                    // Personal bests, and event completions credited by any
-                    // other source type (manual, kc, …): the API's image_path
-                    // is the only icon there is.
-                    boolean isPb = submission.getSubmissionType().equalsIgnoreCase("pb");
-                    HttpUrl imageUrl = submission.imageUrl();
-
-                    if (imageUrl != null) {
-                        final int size = isPb ? 16 : 28;
-                        final JLabel pbContainer = PanelElements.createStyledIconContainer(effects);
-                        pbContainer.setToolTipText(buildSubmissionTooltip(submission, forGroup));
-                        pbContainer.setText(isPb ? "PB" : "");
-                        pbContainer.setFont(FontManager.getRunescapeSmallFont());
-                        pbContainer.setForeground(TEXT);
-                        iconContainer = pbContainer;
-
-                        // Load image asynchronously
-                        CompletableFuture.supplyAsync(() -> {
-                            BufferedImage image = fetchImage(imageUrl);
-                            if (image != null) {
-                                Image scaled = image.getScaledInstance(size, size, Image.SCALE_SMOOTH);
-                                return new ImageIcon(scaled);
-                            }
-                            return null;
-                        }).thenAccept(imageIcon -> {
-                            if (imageIcon != null) {
-                                SwingUtilities.invokeLater(() -> {
-                                    pbContainer.setText(""); // Remove text
-                                    pbContainer.setIcon(imageIcon);
-                                    refreshView(pbContainer);
-                                });
-                            }
-                        });
-                    }
-                }
-
-
-                // Add the icon container if it was created successfully
-                if (iconContainer != null) {
-                    if (submission.submissionImageUrl() != null) {
-                        // Capture submission data for the click listener
-                        final String submissionTypeForListener = submission.getSubmissionType();
-                        final HttpUrl submissionImageUrlForListener = submission.submissionImageUrl();
-                        // Add hover effect and click listener
-                        onClick(iconContainer, () -> PanelElements.showSubmissionImage(client, submissionTypeForListener, submissionImageUrlForListener));
-                    }
-
-                    panel.add(iconContainer, c);
-                    successfullyAdded++;
-
-                    // Move to next position
-                    c.gridx++;
-                    if (c.gridx >= ITEMS_PER_ROW) {
-                        c.gridx = 0;
-                        c.gridy++;
-                    }
+                    c.gridx = added % 5;
+                    c.gridy = added++ / 5;
+                    panel.add(icon, c);
                 }
             } catch (Exception e) {
                 log.warn("Failed updating submission panel", e);
             }
         }
-
-
-        // If no icons were added, show a message
-        if (successfullyAdded == 0) {
-            JLabel debugLabel = small("No recent submissions to display", TEXT_MUTED);
-            c.gridx = 0;
-            c.gridy = 0;
-            c.gridwidth = ITEMS_PER_ROW;
-            c.gridheight = 2;
-            panel.add(debugLabel, c);
+        if (added == 0) {
+            panel.add(small("No recent submissions to display", TEXT_MUTED), c);
         }
-
-        refreshView(panel);
         return panel;
+    }
+
+    @Nullable
+    private static JLabel submissionIcon(RecentSubmission submission, ItemManager itemManager) {
+        boolean effects = submission.submissionImageUrl() != null;
+        String type = submission.getSubmissionType();
+        if (type.equalsIgnoreCase("drop")) {
+            Integer itemId = submission.getDropItemId();
+            Integer quantity = submission.getDropQuantity();
+            return itemId == null || quantity == null || itemManager == null ? null
+                : itemIcon(itemManager.getImage(itemId, quantity, quantity > 1), quantity > 0 ? 1.0f : 0.5f, effects);
+        }
+        if (type.equalsIgnoreCase("clog")) {
+            Integer itemId = submission.getClogItemId();
+            return itemId == null || itemManager == null ? null
+                : itemIcon(itemManager.getImage(itemId, 1, false), 1.0f, effects);
+        }
+        // Personal bests, and event completions credited by any other source
+        // type (manual, kc, …): the API's image_path is the only icon there is.
+        HttpUrl imageUrl = submission.imageUrl();
+        if (imageUrl == null) {
+            return null;
+        }
+        boolean isPb = type.equalsIgnoreCase("pb");
+        int size = isPb ? 16 : 28;
+        JLabel icon = createStyledIconContainer(effects);
+        icon.setText(isPb ? "PB" : "");
+        icon.setFont(FontManager.getRunescapeSmallFont());
+        icon.setForeground(TEXT);
+        CompletableFuture.supplyAsync(() -> fetchImage(imageUrl)).thenAccept(image -> SwingUtilities.invokeLater(() -> {
+            if (image != null) {
+                icon.setText("");
+                icon.setIcon(new ImageIcon(image.getScaledInstance(size, size, Image.SCALE_SMOOTH)));
+                refreshView(icon);
+            }
+        }));
+        return icon;
     }
 
     /**
      * A 28px item icon that starts blank and fills in once the sprite loads.
-     * {@code retip} rebuilds the tooltip then, refreshing its "time ago".
      */
-    private static JLabel itemIcon(AsyncBufferedImage originalImage, float alpha, boolean effects,
-                                   RecentSubmission submission, boolean forGroup, boolean retip) {
-        // Create a scaled version of the image for initial display
-        BufferedImage scaledImage = new BufferedImage(28, 28, BufferedImage.TYPE_INT_ARGB);
-        BufferedImage opaque = ImageUtil.alphaOffset(scaledImage, alpha);
-        final JLabel container = PanelElements.createStyledIconContainer(effects);
-        container.setToolTipText(buildSubmissionTooltip(submission, forGroup));
-        container.setIcon(new ImageIcon(opaque));
-
+    private static JLabel itemIcon(AsyncBufferedImage sprite, float alpha, boolean effects) {
+        final JLabel container = createStyledIconContainer(effects);
         // onLoaded runs on the client thread (and re-posts there when
         // the sprite is already loaded): scale and relayout on the EDT.
-        originalImage.onLoaded(() -> SwingUtilities.invokeLater(() -> {
-            // Scale the loaded image to 28x28
-            Image scaled = originalImage.getScaledInstance(28, 28, Image.SCALE_SMOOTH);
-            BufferedImage scaledBuffered = new BufferedImage(28, 28, BufferedImage.TYPE_INT_ARGB);
-            Graphics g = scaledBuffered.getGraphics();
-            g.drawImage(scaled, 0, 0, null);
-            g.dispose(); // Clean up graphics resources
-
-            BufferedImage finalImage = ImageUtil.alphaOffset(scaledBuffered, alpha);
-            container.setIcon(new ImageIcon(finalImage));
-            if (retip) {
-                container.setToolTipText(buildSubmissionTooltip(submission, forGroup));
-            }
+        sprite.onLoaded(() -> SwingUtilities.invokeLater(() -> {
+            BufferedImage scaled = new BufferedImage(28, 28, BufferedImage.TYPE_INT_ARGB);
+            Graphics g = scaled.getGraphics();
+            g.drawImage(sprite.getScaledInstance(28, 28, Image.SCALE_SMOOTH), 0, 0, null);
+            g.dispose();
+            container.setIcon(new ImageIcon(ImageUtil.alphaOffset(scaled, alpha)));
             refreshView(container);
         }));
         return container;
     }
 
     public static String buildSubmissionTooltip(RecentSubmission submission, boolean forGroup) {
-        try {
-            String tooltip = "<html><p style='font-size:10px;'>";
-            if (submission.getSubmissionType().equalsIgnoreCase("pb")) {
-                String pbTime = sanitizeTxt(submission.getPbTime());
-                tooltip += "<b>" + pbTime + "</b> at " + sanitizeTxt(submission.getSourceName()) + "<br>" +
-                        sanitizeTxt(submission.getPlayerName()) + " - new personal best!<br><br>" +
-                        "<i>" + sanitizeTxt(submission.timeSinceReceived()) + "</i>";
-            } else if (submission.getSubmissionType().equalsIgnoreCase("drop")) {
-                String itemName = sanitizeTxt(submission.getDropItemName());
-                tooltip += "<b>" + itemName + "</b><br>" +
-                        sanitizeTxt(submission.getPlayerName()) + "<br>" +
-                        "from: <i>" + sanitizeTxt(submission.getSourceName()) + "</i><br>" +
-                        "<i>" + sanitizeTxt(submission.timeSinceReceived()) + "</i>";
-            } else if (submission.getSubmissionType().equalsIgnoreCase("clog")) {
-                String itemName = sanitizeTxt(submission.getClogItemName());
-                // Group tooltips also name where the item came from.
-                tooltip += sanitizeTxt(submission.getPlayerName()) + " - New Collection Log:<br>" +
-                        "<b>" + itemName + "</b><br>" +
-                        (forGroup ? "<i>from: " + sanitizeTxt(submission.getSourceName()) + "</i><br>" : "") +
-                        "<i>" + sanitizeTxt(submission.timeSinceReceived()) + "</i>";
-            } else {
-                tooltip += genericSubmissionTooltip(submission);
-            }
-            tooltip += "</p></html>";
-            return tooltip;
-
-        } catch (Exception e) {
-            return sanitizeTxt(submission.getPlayerName() + " - " + submission.getSubmissionType() + " - " + submission.getSourceName());
+        String type = submission.getSubmissionType();
+        String player = escapeHtml(submission.getPlayerName());
+        String source = "<i>" + escapeHtml(submission.getSourceName()) + "</i><br>";
+        String body;
+        if (type.equalsIgnoreCase("pb")) {
+            body = "<b>" + escapeHtml(submission.getPbTime()) + "</b> at " + escapeHtml(submission.getSourceName()) + "<br>"
+                + player + " - new personal best!<br><br>";
+        } else if (type.equalsIgnoreCase("drop")) {
+            body = "<b>" + escapeHtml(submission.getDropItemName()) + "</b><br>" + player + "<br>from: " + source;
+        } else if (type.equalsIgnoreCase("clog")) {
+            // Group tooltips also name where the item came from.
+            body = player + " - New Collection Log:<br><b>" + escapeHtml(submission.getClogItemName()) + "</b><br>"
+                + (forGroup ? "<i>from: " + escapeHtml(submission.getSourceName()) + "</i><br>" : "");
+        } else {
+            // An event credit from any other source type: the source name is
+            // the task label the server put there; absent parts drop out.
+            body = "<b>" + escapeHtml(submission.getDisplayName()) + "</b><br>" + player + "<br>"
+                + (submission.getSourceName() != null ? "for: " + source : "")
+                + (submission.getValue() != null ? escapeHtml(submission.getValue()) + "<br>" : "");
         }
+        return "<html><p style='font-size:10px;'>" + body + "<i>" + escapeHtml(submission.timeSinceReceived()) + "</i></p></html>";
     }
 
-    /**
-     * Fallback body for submission types the tabs have no bespoke wording for —
-     * an event completion credited by kc, xp or a moderator's hand. The API's
-     * own display name is the only thing that describes those, and an empty
-     * tooltip would be worse than a plain one.
-     */
-    private static String genericSubmissionTooltip(RecentSubmission submission) {
-        String body = "<b>" + sanitizeTxt(submission.getDisplayName()) + "</b><br>" +
-                sanitizeTxt(submission.getPlayerName()) + "<br>";
-        if (submission.getSourceName() != null) {
-            body += "for: <i>" + sanitizeTxt(submission.getSourceName()) + "</i><br>";
-        }
-        if (submission.getValue() != null) {
-            body += sanitizeTxt(submission.getValue()) + "<br>";
-        }
-        return body + "<i>" + sanitizeTxt(submission.timeSinceReceived()) + "</i>";
-    }
 
-    private static String sanitizeTxt(String tooltip) {
-        return escapeHtml(tooltip);
-    }
 
     /**
      * Escapes text that is about to be interpolated into a Swing {@code <html>}
@@ -840,59 +704,32 @@ public class PanelElements {
         return value == null || value.trim().isEmpty() ? null : "<html>" + escapeHtml(value) + "</html>";
     }
 
-    private static void displayImageInDialog(JDialog imageDialog, BufferedImage originalImage, JFrame parentFrame) {
-        // Calculate display size based on screen dimensions
-        Dimension screenSize = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
-        int maxWidth = (int) (screenSize.width * 0.9);
-        int maxHeight = (int) (screenSize.height * 0.9);
+    private static void displayImageInDialog(JDialog imageDialog, BufferedImage image, JFrame parentFrame) {
+        // Shrink to 90% of the screen, never enlarge.
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        double scale = Math.min(1, Math.min(screen.width * 0.9 / image.getWidth(), screen.height * 0.9 / image.getHeight()));
+        int width = (int) (image.getWidth() * scale);
+        int height = (int) (image.getHeight() * scale);
 
-        int originalWidth = originalImage.getWidth();
-        int originalHeight = originalImage.getHeight();
-
-        int displayWidth = originalWidth;
-        int displayHeight = originalHeight;
-
-        // Scale down if image is too large for screen
-        if (originalWidth > maxWidth || originalHeight > maxHeight) {
-            double scaleX = (double) maxWidth / originalWidth;
-            double scaleY = (double) maxHeight / originalHeight;
-            double scale = Math.min(scaleX, scaleY);
-
-            displayWidth = (int) (originalWidth * scale);
-            displayHeight = (int) (originalHeight * scale);
-        }
-
-        // Create image label
-        JLabel imageLabel = new JLabel();
-        imageLabel.setPreferredSize(new Dimension(displayWidth, displayHeight));
+        JLabel imageLabel = new JLabel(new ImageIcon(scale < 1 ? image.getScaledInstance(width, height, Image.SCALE_SMOOTH) : image));
+        imageLabel.setPreferredSize(new Dimension(width, height));
         imageLabel.setBorder(new StrokeBorder(new BasicStroke(2), SURFACE_3));
-        imageLabel.setHorizontalAlignment(JLabel.CENTER);
-        imageLabel.setVerticalAlignment(JLabel.CENTER);
         imageLabel.setBackground(SURFACE_1);
         imageLabel.setOpaque(true);
-
-        // Scale image if needed
-        Image displayImage;
-        if (displayWidth == originalWidth && displayHeight == originalHeight) {
-            displayImage = originalImage;
-        } else {
-            displayImage = originalImage.getScaledInstance(displayWidth, displayHeight, Image.SCALE_SMOOTH);
-        }
-
-        imageLabel.setIcon(new ImageIcon(displayImage));
-
-        // Add listeners
         addCloseListener(imageLabel, imageDialog);
-        addEscapeKeyListener(imageLabel, imageDialog);
-
-        // Set up dialog
+        imageLabel.setFocusable(true);
+        imageLabel.addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
+                    imageDialog.dispose();
+                }
+            }
+        });
         imageDialog.add(imageLabel);
         imageDialog.pack();
         imageDialog.setLocationRelativeTo(parentFrame);
-
-        // Request focus for escape key
-        SwingUtilities.invokeLater(() -> imageLabel.requestFocusInWindow());
-
+        SwingUtilities.invokeLater(imageLabel::requestFocusInWindow);
     }
 
     // Helper methods to reduce code duplication
@@ -905,16 +742,5 @@ public class PanelElements {
         });
     }
 
-    private static void addEscapeKeyListener(JLabel label, JDialog dialog) {
-        label.setFocusable(true);
-        label.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyPressed(java.awt.event.KeyEvent e) {
-                if (e.getKeyCode() == java.awt.event.KeyEvent.VK_ESCAPE) {
-                    dialog.dispose();
-                }
-            }
-        });
-    }
 
 }

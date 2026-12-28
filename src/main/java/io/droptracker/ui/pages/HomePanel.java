@@ -42,7 +42,7 @@ public class HomePanel {
 
         final JPanel welcomeMessagePanel = PanelElements.createCollapsiblePanel("Welcome to the DropTracker", PanelElements.getLatestWelcomeContent(api), true);
 
-        final JPanel patchNotesPanel = PanelElements.createCollapsiblePanel("News / Updates", PanelElements.getLatestUpdateContent(config, api), false);
+        final JPanel patchNotesPanel = PanelElements.createCollapsiblePanel("News / Updates", PanelElements.getLatestUpdateContent(api), false);
 
         homePanel.add(welcomeMessagePanel);
         homePanel.add(gap(8));
@@ -90,19 +90,12 @@ public class HomePanel {
         JLabel title = bold("Unlock the full DropTracker", GOLD);
         left(title);
 
-        JTextArea body = new JTextArea(
+        JTextArea body = PanelElements.bodyText(
             "Turn on \"Use API\" (settings, under Advanced) to unlock:\n"
             + "- Live top player & group leaderboards\n"
             + "- Player and group lookups\n"
             + "- Submission tracking with retries\n"
-            + "- In-game event updates");
-        body.setWrapStyleWord(true);
-        body.setLineWrap(true);
-        body.setOpaque(false);
-        body.setEditable(false);
-        body.setFocusable(false);
-        body.setForeground(TEXT_MUTED);
-        body.setFont(FontManager.getRunescapeSmallFont());
+            + "- In-game event updates", TEXT_MUTED);
         body.setBorder(new EmptyBorder(5, 0, 5, 0));
         left(body);
 
@@ -123,28 +116,20 @@ public class HomePanel {
         JPanel quickAccessPanel = vbox(SURFACE_0);
         left(quickAccessPanel);
 
-        JPanel topButtonRow = new JPanel(new GridLayout(1, 2, 5, 0));
-        topButtonRow.setBackground(SURFACE_0);
-
-        JPanel bottomButtonRow = new JPanel(new GridLayout(1, 2, 5, 0));
-        bottomButtonRow.setBackground(SURFACE_0);
-
-        topButtonRow.add(linkButton("Read the Docs", DropTrackerUrls.web("docs").toString()));
-        topButtonRow.add(linkButton("Join Discord", DropTrackerUrls.web("discord").toString()));
-        bottomButtonRow.add(linkButton("Suggest Features", DropTrackerUrls.web("suggestions").toString()));
-        bottomButtonRow.add(linkButton("Report a Bug", DropTrackerUrls.web("tickets").toString()));
-
-        quickAccessPanel.add(topButtonRow);
-        quickAccessPanel.add(gap(8));
-        quickAccessPanel.add(bottomButtonRow);
-
+        JPanel links = new JPanel(new GridLayout(2, 2, 5, 8));
+        links.setBackground(SURFACE_0);
+        links.add(linkButton("Read the Docs", "docs"));
+        links.add(linkButton("Join Discord", "discord"));
+        links.add(linkButton("Suggest Features", "suggestions"));
+        links.add(linkButton("Report a Bug", "tickets"));
+        quickAccessPanel.add(links);
         quickAccessPanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 68));
         return quickAccessPanel;
     }
 
-    private JButton linkButton(String text, String url) {
+    private JButton linkButton(String text, String page) {
         JButton button = button(text);
-        button.addActionListener(e -> LinkBrowser.browse(url));
+        button.addActionListener(e -> LinkBrowser.browse(DropTrackerUrls.web(page).toString()));
         button.setMargin(new Insets(0, 0, 0, 0));
         return button;
     }
@@ -172,10 +157,7 @@ public class HomePanel {
             playerButtonRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 30));
 
             JButton playerStatsButton = button("View your Stats");
-            playerStatsButton.addActionListener(e -> {
-                panel.selectPanel("player");
-                panel.updatePlayerPanel(config.lastAccountName());
-            });
+            playerStatsButton.addActionListener(e -> panel.openPlayer(config.lastAccountName()));
             playerStatsButton.setMargin(new Insets(0, 0, 0, 0));
 
             playerButtonRow.add(playerStatsButton);

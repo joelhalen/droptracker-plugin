@@ -21,7 +21,6 @@ import java.util.concurrent.CompletableFuture;
 
 public class GroupPanel extends SearchPage {
     private final DropTrackerPanel panel;
-    private final OkHttpClient httpClient;
 
     private int currentGroupId = 2; // Track group ID instead of URL
 
@@ -31,15 +30,11 @@ public class GroupPanel extends SearchPage {
      */
     private String activeDetailGroupName;
 
-    public GroupPanel(Client client, DropTrackerConfig config, DropTrackerApi api, ItemManager itemManager, DropTrackerPanel panel, OkHttpClient httpClient) {
+    public GroupPanel(Client client, DropTrackerConfig config, DropTrackerApi api, ItemManager itemManager, DropTrackerPanel panel) {
         super(client, config, api, itemManager);
         this.panel = panel;
         // Redirects off: group icons load from a hardcoded base, and following a
         // redirect would let the response choose the host instead.
-        this.httpClient = httpClient.newBuilder()
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .build();
     }
 
     public JPanel create() {
@@ -55,31 +50,15 @@ public class GroupPanel extends SearchPage {
         defaultPanel.add(instructions("Search for a group by name above"));
         defaultPanel.add(gap(5));
 
-        if (config.useApi()) {
-            leaderboardPlaceholder = StateViews.loading("Loading top groups…");
-            defaultPanel.add(leaderboardPlaceholder);
-            defaultPanel.add(gap(10));
-            LeaderboardComponents.loadLeaderboardAsync(leaderboardPlaceholder, () -> {
-                try {
-                    return api.getTopGroups();
-                } catch (Exception e) {
-                    return null;
-                }
-            }, this::showLeaderboard);
-        }
+        addLeaderboard(defaultPanel, "Loading top groups…", api::getTopGroups, "Top Groups", "Name", this::showGroupDetailsFromRow);
 
         defaultPanel.add(buttonRow(PanelElements.createExternalLinkButton("Register your group", "Put your clan on the DropTracker from here", false, panel::openRegister), 0));
         defaultPanel.add(gap(5));
-        defaultPanel.add(buttonRow(PanelElements.createExternalLinkButton("View All Groups", "Click to visit the group page", true, this::openGroupPage), 0));
+        defaultPanel.add(buttonRow(PanelElements.createExternalLinkButton("View All Groups", "Click to visit the group page", true, () -> LinkBrowser.browse(DropTrackerUrls.web("groups").toString())), 0));
         defaultPanel.add(Box.createVerticalGlue());
         show(defaultPanel);
     }
 
-    private JPanel showLeaderboard(PanelCard.Top top) {
-        // Render the preview instantly from the row's card; enrich asynchronously.
-        return LeaderboardComponents.createLeaderboardTable("Top Groups", "Name", top.rows(),
-            row -> showGroupDetailsFromRow(row));
-    }
 
     public void performGroupSearch(String directQuery) {
         String searchQuery = directQuery.equalsIgnoreCase("") ? searchField.getText().trim() : directQuery;
@@ -152,24 +131,12 @@ public class GroupPanel extends SearchPage {
     @Override
     protected void onCardAction(String type, String value) {
         if ("player".equals(type) && value != null) {
-            panel.selectPanel("players");
-            panel.updatePlayerPanel(value);
+            panel.openPlayer(value);
         } else if ("lootboard".equals(type)) {
             PanelElements.showLootboardForGroup(client, currentGroupId);
         }
     }
 
-    private void openGroupPage() {
-        try {
-            LinkBrowser.browse(DropTrackerUrls.web("groups").toString());
-        } catch (Exception e) {
-            // Fallback: copy URL to clipboard or show message
-            JOptionPane.showMessageDialog(contentPanel,
-                    "Could not open browser. Please visit:\nhttps://www.droptracker.io/groups",
-                    "Group Page",
-                    JOptionPane.INFORMATION_MESSAGE);
-        }
-    }
 
 
     /**
@@ -191,38 +158,14 @@ public class GroupPanel extends SearchPage {
         HttpUrl originalUrl = DropTrackerUrls.image(imagePath);
 
         CompletableFuture.supplyAsync(() -> {
-            ImageIcon icon = fetchScaledIcon(pngUrl);
-            if (icon == null && !pngPath.equals(imagePath)) {
-                // Fall back to the original path if the .png swap didn't exist.
-                icon = fetchScaledIcon(originalUrl);
-            }
-            return icon;
-        }).thenAccept(icon -> {
-            if (icon != null) {
-                SwingUtilities.invokeLater(() -> iconLabel.setIcon(icon));
+            BufferedImage image = PanelElements.fetchImage(pngUrl);
+            return image != null || pngPath.equals(imagePath) ? image : PanelElements.fetchImage(originalUrl);
+        }).thenAccept(image -> {
+            if (image != null) {
+                SwingUtilities.invokeLater(() -> iconLabel.setIcon(new ImageIcon(image.getScaledInstance(50, 50, Image.SCALE_SMOOTH))));
             }
         });
     }
 
-    private ImageIcon fetchScaledIcon(@Nullable HttpUrl url) {
-        if (url == null) {
-            return null;
-        }
-        Request request = new Request.Builder().url(url).build();
-        try (Response response = httpClient.newCall(request).execute()) {
-            ResponseBody body = response.body();
-            if (!response.isSuccessful() || body == null) {
-                return null;
-            }
-            BufferedImage img = ImageIO.read(body.byteStream());
-            if (img == null) {
-                return null;
-            }
-            Image scaled = img.getScaledInstance(50, 50, Image.SCALE_SMOOTH);
-            return new ImageIcon(scaled);
-        } catch (Exception e) {
-            return null;
-        }
-    }
 
 }

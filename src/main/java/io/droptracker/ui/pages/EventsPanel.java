@@ -111,11 +111,7 @@ public class EventsPanel {
         header.add(buttons, EAST);
         header.setBorder(new EmptyBorder(4, 6, 4, 6));
 
-        scrollPane = new JScrollPane(listPanel,
-            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.setBorder(null);
-        scrollPane.getViewport().setBackground(SURFACE_0);
+        scrollPane = PanelElements.scroll(listPanel, SURFACE_0);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
         root.add(header, NORTH);

@@ -21,7 +21,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.util.List;
 import java.util.concurrent.*;
-import java.util.function.Consumer;
+import java.util.function.*;
 
 /**
  * The shell the Players and Groups pages share: a search header over a content
@@ -38,7 +38,6 @@ abstract class SearchPage {
     // UI components that we need to update
     protected JPanel contentPanel;
     protected JTextField searchField;
-    protected JPanel leaderboardPlaceholder;
 
     protected abstract void showDefaultState();
 
@@ -149,6 +148,17 @@ abstract class SearchPage {
         panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
         left(panel);
         return panel;
+    }
+
+    protected void addLeaderboard(JPanel page, String loading, Supplier<PanelCard.Top> loader,
+                                  String title, String nameColumn, Consumer<PanelCard.Row> onRowClick) {
+        if (config.useApi()) {
+            JPanel placeholder = StateViews.loading(loading);
+            page.add(placeholder);
+            page.add(gap(10));
+            LeaderboardComponents.loadLeaderboard(placeholder, loader,
+                top -> LeaderboardComponents.createLeaderboardTable(title, nameColumn, top.rows(), onRowClick));
+        }
     }
 
     protected static JPanel statsGrid(JComponent... boxes) {

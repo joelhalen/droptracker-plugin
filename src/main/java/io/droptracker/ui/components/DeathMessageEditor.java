@@ -411,14 +411,7 @@ public class DeathMessageEditor extends JPanel {
     }
 
     private static JTextArea wrapped(String text) {
-        JTextArea area = new JTextArea(text);
-        area.setWrapStyleWord(true);
-        area.setLineWrap(true);
-        area.setOpaque(false);
-        area.setEditable(false);
-        area.setFocusable(false);
-        area.setForeground(TEXT_MUTED);
-        area.setFont(FontManager.getRunescapeSmallFont());
+        JTextArea area = PanelElements.bodyText(text, TEXT_MUTED);
         area.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
         area.setSize(new Dimension(WIDTH - 24, Short.MAX_VALUE));
         return area;

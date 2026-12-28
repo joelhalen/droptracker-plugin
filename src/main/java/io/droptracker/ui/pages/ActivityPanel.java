@@ -160,12 +160,7 @@ public class ActivityPanel {
 
         feedListPanel = vbox(SURFACE_1);
 
-        JScrollPane scrollPane = new JScrollPane(feedListPanel);
-        scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-        scrollPane.setBorder(null);
-        scrollPane.setBackground(SURFACE_1);
-        scrollPane.getViewport().setBackground(SURFACE_1);
+        JScrollPane scrollPane = PanelElements.scroll(feedListPanel, SURFACE_1);
         scrollPane.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 30, 260));
         scrollPane.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 30, 280));
         card.add(scrollPane);
@@ -381,12 +376,7 @@ public class ActivityPanel {
         // Built empty here; refreshGroupConfigs() populates it from the in-memory list.
         buildGroupConfigPanels(groupsContainer, null);
 
-        groupsScrollPane = new JScrollPane(groupsContainer);
-        groupsScrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        groupsScrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
-        groupsScrollPane.setBorder(null);
-        groupsScrollPane.setBackground(SURFACE_1);
-        groupsScrollPane.getViewport().setBackground(SURFACE_1);
+        groupsScrollPane = PanelElements.scroll(groupsContainer, SURFACE_1);
         size(groupsScrollPane, PluginPanel.PANEL_WIDTH - 20, 150);
 
         wrapperPanel.add(groupsScrollPane);

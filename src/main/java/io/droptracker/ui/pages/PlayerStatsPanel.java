@@ -46,27 +46,12 @@ public class PlayerStatsPanel extends SearchPage {
             defaultPanel.add(gap(10));
         }
 
-        if (config.useApi()) {
-            leaderboardPlaceholder = StateViews.loading("Loading top players…");
-            defaultPanel.add(leaderboardPlaceholder);
-            LeaderboardComponents.loadLeaderboardAsync(leaderboardPlaceholder, () -> {
-                try {
-                    return api.getTopPlayers();
-                } catch (Exception e) {
-                    return null;
-                }
-            }, this::showPlayerLeaderboard);
-        }
+        addLeaderboard(defaultPanel, "Loading top players…", api::getTopPlayers, "Top Players", "Player", row -> performPlayerSearch(row.getName()));
 
         defaultPanel.add(Box.createVerticalGlue());
         show(defaultPanel);
     }
 
-    private JPanel showPlayerLeaderboard(PanelCard.Top top) {
-        // Search for this player when clicked
-        return LeaderboardComponents.createLeaderboardTable("Top Players", "Player", top.rows(),
-            row -> performPlayerSearch(row.getName()));
-    }
 
     public void performPlayerSearch(String searchQuery) {
         String toSearch;
