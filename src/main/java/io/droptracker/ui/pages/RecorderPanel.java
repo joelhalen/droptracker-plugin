@@ -12,7 +12,7 @@ import javax.swing.*;
 import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 import lombok.RequiredArgsConstructor;
-import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.*;
 import net.runelite.client.ui.*;
 
 /**
@@ -81,7 +81,7 @@ public class RecorderPanel {
         stop.addActionListener(e -> recorder.stop());
         clip.addActionListener(e -> recorder.clip());
         pause.setToolTipText("What happens during a pause is left out of the clip");
-        clip.setToolTipText("Clip what just happened, and the seconds after it");
+        clip.setToolTipText("Clip what just happened, and the seconds after it. Give it a hotkey under Screenshots, in the plugin settings");
         clip.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
         card.add(DropTrackerTheme.left(buttons));
         card.add(DropTrackerTheme.gap(10));
@@ -165,6 +165,8 @@ public class RecorderPanel {
         pause.setEnabled(mine);
         pause.setText(now == ReplayRecorder.Status.PAUSED ? "Resume" : "Pause");
         stop.setEnabled(mine);
+        Keybind key = config.videoHotkey();
+        clip.setText(Keybind.NOT_SET.equals(key) ? "Clip now" : "Clip now (" + key + ")");
         clip.setEnabled(now == ReplayRecorder.Status.READY);
         boxes.forEach((type, box) -> {
             boolean tracked = SubmissionManager.tracks(config, type);

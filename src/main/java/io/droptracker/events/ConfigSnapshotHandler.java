@@ -51,7 +51,7 @@ public class ConfigSnapshotHandler extends BaseEventHandler {
     /** Bookkeeping the plugin keeps in its config group, and display-only colors; not settings. */
     static final Set<String> EXCLUDED = Set.of(
         "pinnedEventId", "lastVersionNotified", "lastAccountName",
-        "customApiEndpoint", "lastAccountHash", "codewordColor", "codewordTimestampColor");
+        "customApiEndpoint", "lastAccountHash", "codewordColor", "codewordTimestampColor", "videoHotkey");
 
     /** One setting in the snapshot: its section, key, and how to read it. */
     static final class Setting {

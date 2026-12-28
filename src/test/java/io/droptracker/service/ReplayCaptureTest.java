@@ -93,7 +93,7 @@ public class ReplayCaptureTest {
 		// The clock is real, so this is a short clip: the end is forced rather than waited for.
 		ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null,
 			fake(DropTrackerConfig.class, Map.of("videoBefore", 15, "videoAfter", 5, "videoEvents", "PVP_KILL,BOSS_KILL",
-				"videoWholeKill", true, "videoWholeBoss", true, "videoLengths", "PET=15:9")), null, null);
+				"videoWholeKill", true, "videoWholeBoss", true, "videoLengths", "PET=15:9")), null, null, null);
 		for (int i = 0; i < 30; i++) {
 			selfA.put("getAnimationFrame", i % 8);
 			npcA.put("getLocalLocation", new LocalPoint((22 * 128) + 64 + i * 4, 20 * 128 + 64));

@@ -34,7 +34,7 @@ public class DropTrackerConfigKeyNamesTest {
         // Screenshots
         "screenshots", "screenshotValue", "screenshotUntradeables",
         "minLevelToScreenshot", "privacyMode", "compressImages",
-        "screenshotCompressionKb", "xpMilestoneScreenshots", "videoCapture",
+        "screenshotCompressionKb", "xpMilestoneScreenshots", "videoCapture", "videoHotkey",
         // Set in the side panel (Recorder)
         "videoBefore", "videoAfter", "videoDropValue", "videoEvents", "videoWholeKill",
         "videoLengths", "videoUntradeables", "videoMinLevel", "videoWholeBoss", "videoWholePvp",

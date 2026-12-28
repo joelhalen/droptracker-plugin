@@ -25,7 +25,8 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.*;
 import net.runelite.client.game.ItemManager;
-import net.runelite.client.util.Text;
+import net.runelite.client.input.KeyManager;
+import net.runelite.client.util.*;
 import okhttp3.*;
 import org.apache.commons.lang3.math.NumberUtils;
 
@@ -95,6 +96,7 @@ public class ReplayRecorder {
 	private final DropTrackerConfig config;
 	private final ChatMessageUtil chat;
 	private final ItemManager items;
+	private final KeyManager keys;
 
 	/** {@code v} is [type, time, ...]; {@code look} is set for players. */
 	@RequiredArgsConstructor
@@ -106,6 +108,7 @@ public class ReplayRecorder {
 	}
 
 	private String key;
+	private HotkeyListener hotkey;
 	volatile boolean recording;
 	/** Milliseconds the clip being recorded reaches back. */
 	int before = 15_000;
@@ -170,6 +173,12 @@ public class ReplayRecorder {
 		}
 		if (key != null) {
 			screen = new ReplayScreen(client);
+			hotkey = new HotkeyListener(config::videoHotkey) {
+				@Override
+				public void hotkeyPressed() {
+					clip();
+				}
+			};
 		}
 		refresh();
 	}
@@ -188,8 +197,10 @@ public class ReplayRecorder {
 		recording = on;
 		if (on) {
 			eventBus.register(this);
+			keys.registerKeyListener(hotkey);
 		} else {
 			eventBus.unregister(this);
+			keys.unregisterKeyListener(hotkey);
 			clientThread.invoke(this::clear);
 		}
 	}
@@ -381,7 +392,10 @@ public class ReplayRecorder {
 	/** Clips the last seconds, and the ones after too. */
 	public void clip() {
 		clientThread.invoke(() -> {
-			if (pressedAt < 0 && start("", true)) {
+			if (pressedAt >= 0) {
+				// Only the hotkey gets here: the button is greyed out.
+				chat.sendChatMessage("Already recording a clip.");
+			} else if (start("", true)) {
 				before = within(config.videoBefore(), MAX_BEFORE) * 1000;
 				endsAt = now + within(config.videoAfter(), MAX_AFTER) * 1000;
 			}

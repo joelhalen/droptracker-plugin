@@ -326,6 +326,18 @@ public interface DropTrackerConfig extends Config {
         return false;
     }
 
+    @ConfigItem(
+        keyName = "videoHotkey",
+        name = "Clip hotkey",
+        description = "<html>Clip what just happened, and the seconds after it. Set how many seconds in the<br />"
+            + "side panel, under Recorder. Only works while Capture video clips is on.</html>",
+        position = 10,
+        section = screenshotSection
+    )
+    default Keybind videoHotkey() {
+        return Keybind.NOT_SET;
+    }
+
     /* The clip options below are edited in the side panel (Recorder). */
 
     /** Of "Clip now", and of every moment without a length in {@link #videoLengths}. */
