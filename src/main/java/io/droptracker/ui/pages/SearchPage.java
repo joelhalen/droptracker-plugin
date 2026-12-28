@@ -50,7 +50,7 @@ abstract class SearchPage {
 
         // Content panel that will change based on state
         contentPanel = vbox(SURFACE_0);
-        contentPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(contentPanel);
 
         showDefaultState();
 
@@ -65,8 +65,7 @@ abstract class SearchPage {
     protected void show(JComponent view) {
         contentPanel.removeAll();
         contentPanel.add(view);
-        contentPanel.revalidate();
-        contentPanel.repaint();
+        refreshView(contentPanel);
     }
 
     /** Clears the search box and goes back to the default view. */
@@ -119,13 +118,13 @@ abstract class SearchPage {
 
     protected static JPanel defaultPanel() {
         JPanel panel = vbox(SURFACE_0);
-        panel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(panel);
         return panel;
     }
 
     protected static JLabel instructions(String text) {
         JLabel label = label(text, FontManager.getRunescapeFont(), TEXT_MUTED);
-        label.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(label);
         label.setHorizontalAlignment(JLabel.CENTER);
         return label;
     }
@@ -134,7 +133,7 @@ abstract class SearchPage {
     protected static JPanel buttonRow(Component button, int gap) {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, gap, gap));
         row.setBackground(SURFACE_0);
-        row.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(row);
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
         row.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, 30));
         row.add(button);
@@ -148,7 +147,7 @@ abstract class SearchPage {
         panel.setBackground(SURFACE_1);
         panel.setMaximumSize(new Dimension(width, height));
         panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(panel);
         return panel;
     }
 
@@ -200,7 +199,7 @@ abstract class SearchPage {
         PanelCard.Subtitle sub = card.getSubtitle();
         if (sub != null) {
             names.add(gap(5));
-            JLabel label = label(sub.getText(), FontManager.getRunescapeSmallFont(),
+            JLabel label = small(sub.getText(),
                 "good".equals(sub.getTone()) ? GREEN
                     : "warn".equals(sub.getTone()) ? EMBER : TEXT_MUTED);
             label.setToolTipText(html(sub.getTip(), 0));
@@ -215,13 +214,13 @@ abstract class SearchPage {
         }
         lines.addAll(card.getList());
         for (String line : lines) {
-            names.add(left(richLabel(html(line, width), FontManager.getRunescapeSmallFont(),
+            names.add(left(smallHtml(html(line, width),
                 TEXT_MUTED)));
         }
 
         JPanel header = new JPanel(new BorderLayout(10, 0));
         header.setBackground(SURFACE_1);
-        header.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(header);
         if (icon != null) {
             header.add(top(icon), BorderLayout.WEST);
         }
@@ -231,7 +230,7 @@ abstract class SearchPage {
         JComponent[] boxes = card.getStats().stream().map(this::statBox).toArray(JComponent[]::new);
         // One button per row: two side by side don't fit the panel's width.
         JPanel actions = vbox(SURFACE_1);
-        actions.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(actions);
         for (PanelCard.Button b : card.getActions()) {
             Runnable run = () -> perform(b.getAction());
             JButton button;
@@ -246,7 +245,7 @@ abstract class SearchPage {
             }
             JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 2));
             row.setOpaque(false);
-            row.setAlignmentX(Component.LEFT_ALIGNMENT);
+            left(row);
             row.add(button);
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
             actions.add(row);
@@ -260,24 +259,9 @@ abstract class SearchPage {
     private JComponent statBox(PanelCard.Stat stat) {
         JPanel box = PanelElements.createStatBox(stat.getLabel(), stat.getValue());
         if (stat.getAction() != null) {
-            box.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             box.setToolTipText(html(stat.getTip(), 0));
-            box.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    perform(stat.getAction());
-                }
-
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    box.setBackground(SURFACE_3);
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    box.setBackground(SURFACE_2);
-                }
-            });
+            onClick(box, () -> perform(stat.getAction()));
+            onHover(box, () -> box.setBackground(SURFACE_3), () -> box.setBackground(SURFACE_2));
         }
         return box;
     }
@@ -314,10 +298,6 @@ abstract class SearchPage {
         return wrap;
     }
 
-    private static JComponent left(JComponent c) {
-        c.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return c;
-    }
 
     /** Shows a detail card: header, stats, recent submissions, actions. */
     protected void showCard(JPanel header, JPanel stats, JPanel recent, JPanel actions) {

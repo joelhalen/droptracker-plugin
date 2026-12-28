@@ -33,7 +33,7 @@ public class EventWindow extends JPanel {
 
     private final EventsPanel panel;
     private final JLabel name = label(" ", FontManager.getRunescapeBoldFont().deriveFont(18f), GOLD);
-    private final JLabel subtitle = label(" ", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+    private final JLabel subtitle = small(" ", TEXT_MUTED);
     private final JComboBox<String> switcher = new JComboBox<>();
     private final JPanel tabs = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
     private final JPanel column = new EventsPanel.ScrollableColumn();
@@ -55,7 +55,7 @@ public class EventWindow extends JPanel {
 
         JPanel header = new JPanel(new BorderLayout(10, 6));
         header.setBackground(SURFACE_1);
-        header.setBorder(new CompoundBorder(new MatteBorder(0, 0, 1, 0, BRONZE), new EmptyBorder(10, 14, 8, 14)));
+        header.setBorder(underline(BRONZE, 10, 14, 8, 14));
         JPanel title = vbox(SURFACE_1);
         title.add(name);
         title.add(subtitle);
@@ -209,8 +209,7 @@ public class EventWindow extends JPanel {
     private void status(String text) {
         column.removeAll();
         column.add(text(text, TEXT_MUTED));
-        column.revalidate();
-        column.repaint();
+        refreshView(column);
     }
 
     private void render(EventView view) {
@@ -227,8 +226,7 @@ public class EventWindow extends JPanel {
             tab.addActionListener(e -> show(eventId, p.getKey()));
             tabs.add(tab);
         }
-        tabs.revalidate();
-        tabs.repaint();
+        refreshView(tabs);
 
         int scrollValue = scroll.getVerticalScrollBar().getValue();
         boolean samePage = page.equals(column.getName());
@@ -237,14 +235,13 @@ public class EventWindow extends JPanel {
         for (EventView.Block b : view.getBlocks()) {
             JComponent c = block(b);
             if (c != null) {
-                c.setAlignmentX(LEFT_ALIGNMENT);
+                left(c);
                 column.add(c);
                 column.add(gap(10));
             }
         }
         column.add(Box.createVerticalGlue());
-        column.revalidate();
-        column.repaint();
+        refreshView(column);
         // A refresh keeps the reader's place; a new page starts at the top.
         SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar().setValue(samePage ? scrollValue : 0));
     }
@@ -255,8 +252,8 @@ public class EventWindow extends JPanel {
     private JComponent block(EventView.Block b) {
         switch (String.valueOf(b.getType())) {
             case "heading":
-                JLabel h = label(b.getText(), FontManager.getRunescapeBoldFont(), GOLD);
-                h.setBorder(new CompoundBorder(new MatteBorder(0, 0, 1, 0, BRONZE), new EmptyBorder(4, 0, 3, 0)));
+                JLabel h = bold(b.getText(), GOLD);
+                h.setBorder(underline(BRONZE, 4, 0, 3, 0));
                 return fit(h);
             case "text":
                 return text(b.getText(), "muted".equals(b.getTone()) ? TEXT_MUTED : TEXT);
@@ -327,13 +324,7 @@ public class EventWindow extends JPanel {
             row.add(cell, c);
         }
         if (link != null) {
-            row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            row.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    show(eventId, link);
-                }
-            });
+            onClick(row, () -> show(eventId, link));
         }
         return row;
     }
@@ -356,19 +347,19 @@ public class EventWindow extends JPanel {
             JPanel body = vbox(SURFACE_1);
             JPanel top = new JPanel(new BorderLayout(6, 0));
             top.setOpaque(false);
-            top.add(label(i.getLabel(), FontManager.getRunescapeBoldFont(), TEXT), CENTER);
+            top.add(bold(i.getLabel(), TEXT), CENTER);
             if (i.getPoints() != null) {
                 top.add(chip(i.getPoints(), GOLD), EAST);
             }
             body.add(fit(top));
             if (i.getDetail() != null) {
-                body.add(fit(label(i.getDetail(), FontManager.getRunescapeSmallFont(), TEXT_MUTED)));
+                body.add(fit(small(i.getDetail(), TEXT_MUTED)));
             }
             for (EventView.Bar bar : i.getBars()) {
                 JPanel line = new FitPanel(new BorderLayout(8, 0));
                 line.setOpaque(false);
                 line.setBorder(new EmptyBorder(3, 0, 0, 0));
-                line.setAlignmentX(LEFT_ALIGNMENT);
+                left(line);
                 JLabel team = label(bar.getLabel(), bar.isHighlight() ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeSmallFont(),
                     bar.isHighlight() ? GOLD_BRIGHT : TEXT_MUTED);
                 team.setPreferredSize(new Dimension(130, 14));
@@ -382,13 +373,7 @@ public class EventWindow extends JPanel {
             if (i.getPage() != null) {
                 String link = i.getPage();
                 card.setToolTipText(PanelElements.tip((i.getTip() != null ? i.getTip() + " " : "") + "Click to see what counts and who has it."));
-                card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                card.addMouseListener(new MouseAdapter() {
-                    @Override
-                    public void mouseClicked(MouseEvent e) {
-                        show(eventId, link);
-                    }
-                });
+                onClick(card, () -> show(eventId, link));
             }
             list.add(card);
             list.add(gap(4));
@@ -403,7 +388,7 @@ public class EventWindow extends JPanel {
         full.addActionListener(e -> PanelElements.showRemoteImage(panel.client, name.getText(), url));
         box.add(full);
         box.add(gap(8));
-        JLabel image = label("Loading the board...", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+        JLabel image = small("Loading the board...", TEXT_MUTED);
         box.add(image);
         int width = Math.max(scroll.getViewport().getWidth() - 30, 300);
         CompletableFuture.supplyAsync(() -> PanelElements.fetchImage(url)).thenAccept(img ->
@@ -432,7 +417,7 @@ public class EventWindow extends JPanel {
     }
 
     private static JComponent fit(JComponent c) {
-        c.setAlignmentX(LEFT_ALIGNMENT);
+        left(c);
         c.setMaximumSize(new Dimension(Integer.MAX_VALUE, c.getPreferredSize().height));
         return c;
     }

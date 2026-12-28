@@ -144,9 +144,7 @@ public class GroupPanel extends SearchPage {
         BufferedImage placeholderImg = new BufferedImage(50, 50, BufferedImage.TYPE_INT_ARGB);
         JLabel groupIcon = new JLabel(new ImageIcon(placeholderImg));
         groupIcon.setBackground(SURFACE_2);
-        groupIcon.setPreferredSize(new Dimension(50, 50));
-        groupIcon.setMaximumSize(new Dimension(50, 50));
-        groupIcon.setMinimumSize(new Dimension(50, 50));
+        fixedSize(groupIcon, 50, 50);
         loadGroupIcon(groupIcon, card.getIconPath());
         return groupIcon;
     }

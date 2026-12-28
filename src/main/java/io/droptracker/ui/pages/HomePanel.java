@@ -55,7 +55,7 @@ public class HomePanel {
 
         JPanel buttonPanel = new JPanel(new GridLayout(1, 1, 5, 0));
         buttonPanel.setBackground(SURFACE_0);
-        buttonPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(buttonPanel);
         buttonPanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 30));
         buttonPanel.add(viewGlobalButton);
         homePanel.add(buttonPanel);
@@ -85,10 +85,10 @@ public class HomePanel {
         JPanel card = vbox(SURFACE_1);
         card.setBorder(accentCardBorder(10, 10, 10, 10));
         card.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 170));
-        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(card);
 
-        JLabel title = label("Unlock the full DropTracker", FontManager.getRunescapeBoldFont(), GOLD);
-        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel title = bold("Unlock the full DropTracker", GOLD);
+        left(title);
 
         JTextArea body = new JTextArea(
             "Turn on \"Use API\" (settings, under Advanced) to unlock:\n"
@@ -104,11 +104,11 @@ public class HomePanel {
         body.setForeground(TEXT_MUTED);
         body.setFont(FontManager.getRunescapeSmallFont());
         body.setBorder(new EmptyBorder(5, 0, 5, 0));
-        body.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(body);
 
         JButton learnMore = button("Learn more");
         learnMore.setToolTipText("Read about the DropTracker API");
-        learnMore.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(learnMore);
         learnMore.addActionListener(e -> LinkBrowser.browse(DropTrackerUrls.web("docs", "runelite-plugin").toString()));
 
         card.add(title);
@@ -121,7 +121,7 @@ public class HomePanel {
     /** 2x2 grid of quick links: docs, discord, suggestions, bug reports. */
     private JPanel createQuickLinks() {
         JPanel quickAccessPanel = vbox(SURFACE_0);
-        quickAccessPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(quickAccessPanel);
 
         JPanel topButtonRow = new JPanel(new GridLayout(1, 2, 5, 0));
         topButtonRow.setBackground(SURFACE_0);
@@ -168,7 +168,7 @@ public class HomePanel {
         if (config.useApi() && config.lastAccountName() != null && !config.lastAccountName().isEmpty()) {
             playerButtonRow = new JPanel(new GridLayout(1, 1));
             playerButtonRow.setBackground(SURFACE_0);
-            playerButtonRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+            left(playerButtonRow);
             playerButtonRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 30));
 
             JButton playerStatsButton = button("View your Stats");
@@ -185,7 +185,6 @@ public class HomePanel {
         }
 
         // Refresh the panel
-        homePanel.revalidate();
-        homePanel.repaint();
+        refreshView(homePanel);
     }
 }

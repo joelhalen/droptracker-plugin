@@ -48,16 +48,22 @@ public final class DropTrackerTheme {
 
     /** Matte card border with custom inner padding. */
     public static Border cardBorder(int top, int left, int bottom, int right) {
-        return BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(SURFACE_3, 1),
-            new EmptyBorder(top, left, bottom, right));
+        return border(SURFACE_3, top, left, bottom, right);
+    }
+
+    /** A 1px outline around the given padding. */
+    public static Border border(Color line, int top, int left, int bottom, int right) {
+        return new CompoundBorder(BorderFactory.createLineBorder(line, 1), new EmptyBorder(top, left, bottom, right));
+    }
+
+    /** A 1px line under the given padding. */
+    public static Border underline(Color line, int top, int left, int bottom, int right) {
+        return new CompoundBorder(new MatteBorder(0, 0, 1, 0, line), new EmptyBorder(top, left, bottom, right));
     }
 
     /** Accented card border (bronze), for panels that should stand out. */
     public static Border accentCardBorder(int top, int left, int bottom, int right) {
-        return BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(BRONZE, 1),
-            new EmptyBorder(top, left, bottom, right));
+        return border(BRONZE, top, left, bottom, right);
     }
 
     /** Creates a SURFACE_1 card panel with the standard matte border. */
@@ -99,6 +105,19 @@ public final class DropTrackerTheme {
      */
     public static JLabel richLabel(String html, Font font, Color color) {
         return richLabel(html, font, color, true);
+    }
+
+    public static JLabel small(String text, Color color) {
+        return label(text, FontManager.getRunescapeSmallFont(), color);
+    }
+
+    public static JLabel bold(String text, Color color) {
+        return label(text, FontManager.getRunescapeBoldFont(), color);
+    }
+
+    /** {@link #richLabel} in the small font. */
+    public static JLabel smallHtml(String html, Color color) {
+        return richLabel(html, FontManager.getRunescapeSmallFont(), color);
     }
 
     private static JLabel richLabel(String text, Font font, Color color, boolean html) {
@@ -144,9 +163,7 @@ public final class DropTrackerTheme {
         button.setBackground(SURFACE_2);
         button.setForeground(TEXT);
         button.setFont(FontManager.getRunescapeSmallFont());
-        button.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(SURFACE_3, 1),
-            new EmptyBorder(4, 8, 4, 8)));
+        button.setBorder(border(SURFACE_3, 4, 8, 4, 8));
         button.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseEntered(MouseEvent e) {
@@ -183,14 +200,61 @@ public final class DropTrackerTheme {
         label.setForeground(accent);
         label.setOpaque(true);
         label.setBackground(SURFACE_2);
-        label.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(SURFACE_3, 1),
-            new EmptyBorder(1, 4, 1, 4)));
+        label.setBorder(border(SURFACE_3, 1, 4, 1, 4));
         return label;
     }
-    public static JComponent left(JComponent c) {
+    public static <T extends JComponent> T left(T c) {
         c.setAlignmentX(Component.LEFT_ALIGNMENT);
         return c;
+    }
+
+    public static <T extends JComponent> T center(T c) {
+        c.setAlignmentX(Component.CENTER_ALIGNMENT);
+        return c;
+    }
+
+    /** Preferred and maximum size in one go. */
+    public static void size(JComponent c, int width, int height) {
+        Dimension size = new Dimension(width, height);
+        c.setPreferredSize(size);
+        c.setMaximumSize(size);
+    }
+
+    /** A size the layout may neither grow nor shrink. */
+    public static void fixedSize(JComponent c, int width, int height) {
+        size(c, width, height);
+        c.setMinimumSize(new Dimension(width, height));
+    }
+
+    /** Makes any component clickable, with the hand cursor to show it. */
+    public static void onClick(JComponent c, Runnable action) {
+        c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        c.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                action.run();
+            }
+        });
+    }
+
+    public static void onHover(JComponent c, Runnable enter, Runnable exit) {
+        c.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent e) {
+                enter.run();
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                exit.run();
+            }
+        });
+    }
+
+    /** Lays the component out again and redraws it, after its contents changed. */
+    public static void refreshView(Component c) {
+        c.revalidate();
+        c.repaint();
     }
 
     /** Runs {@code onChange} whenever the text is edited. */

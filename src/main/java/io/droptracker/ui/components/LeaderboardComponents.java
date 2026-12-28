@@ -26,27 +26,22 @@ public class LeaderboardComponents {
         JPanel headerPanel = new JPanel(new BorderLayout());
         headerPanel.setBackground(SURFACE_1);
         headerPanel.setBorder(cardBorder(10, 10, 10, 10));
-        headerPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        headerPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, 90));
-        headerPanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 90));
-        headerPanel.setMinimumSize(new Dimension(PluginPanel.PANEL_WIDTH, 90));
+        left(headerPanel);
+        fixedSize(headerPanel, PluginPanel.PANEL_WIDTH, 90);
         
         JPanel titleAndSearchPanel = vbox(SURFACE_1);
         
-        JLabel titleLabel = label(title, FontManager.getRunescapeBoldFont(), TEXT);
-        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel titleLabel = bold(title, TEXT);
+        center(titleLabel);
         titleLabel.setHorizontalAlignment(JLabel.CENTER);
-        titleLabel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
-        titleLabel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
+        size(titleLabel, PluginPanel.PANEL_WIDTH - 40, 25);
         
         // Search field
         JPanel searchPanel = new JPanel(new BorderLayout(5, 0));
         searchPanel.setBackground(SURFACE_2);
         searchPanel.setBorder(new StrokeBorder(new BasicStroke(1), SURFACE_3));
-        searchPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
-        searchPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 35));
-        searchPanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 35));
-        searchPanel.setMinimumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 35));
+        center(searchPanel);
+        fixedSize(searchPanel, PluginPanel.PANEL_WIDTH - 40, 35);
         
         JTextField searchField = new JTextField();
         searchField.setBackground(SURFACE_2);
@@ -61,9 +56,7 @@ public class LeaderboardComponents {
         searchField.setMinimumSize(new Dimension(100, 35));
         
         JButton searchButton = button("Search");
-        searchButton.setPreferredSize(new Dimension(70, 35));
-        searchButton.setMaximumSize(new Dimension(70, 35));
-        searchButton.setMinimumSize(new Dimension(70, 35));
+        fixedSize(searchButton, 70, 35);
         searchButton.setMargin(new Insets(5, 5, 5, 5));
         searchButton.addActionListener(e -> searchAction.run());
         
@@ -86,22 +79,22 @@ public class LeaderboardComponents {
             List<PanelCard.Row> data, Consumer<PanelCard.Row> onClick) {
         
         JPanel leaderboardPanel = vbox(SURFACE_0);
-        leaderboardPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(leaderboardPanel);
         
         // Title for the leaderboard
-        JLabel leaderboardTitle = label(title, FontManager.getRunescapeBoldFont(), TEXT);
-        leaderboardTitle.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel leaderboardTitle = bold(title, TEXT);
+        center(leaderboardTitle);
         leaderboardTitle.setHorizontalAlignment(JLabel.CENTER);
         
         JPanel tableContainer = vbox(SURFACE_1);
         tableContainer.setBorder(cardBorder(10, 10, 10, 10));
-        tableContainer.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(tableContainer);
         tableContainer.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 200));
         
         JPanel headerRow = createTableHeader(nameColumnHeader);
         
         JPanel dataContainer = vbox(SURFACE_1);
-        dataContainer.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(dataContainer);
         
         if (data != null && !data.isEmpty()) {
             int displayRank = 1;
@@ -118,9 +111,9 @@ public class LeaderboardComponents {
             }
         } else {
             // No data fallback
-            JLabel noDataLabel = label("No leaderboard data available", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+            JLabel noDataLabel = small("No leaderboard data available", TEXT_MUTED);
             noDataLabel.setHorizontalAlignment(JLabel.CENTER);
-            noDataLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+            center(noDataLabel);
             dataContainer.add(noDataLabel);
         }
         
@@ -142,20 +135,19 @@ public class LeaderboardComponents {
     private static JPanel createTableHeader(String nameColumnHeader) {
         JPanel headerRow = new JPanel(new BorderLayout(5, 0));
         headerRow.setBackground(SURFACE_1);
-        headerRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
-        headerRow.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
+        size(headerRow, PluginPanel.PANEL_WIDTH - 40, 25);
         
-        JLabel rankHeader = label("Rank", FontManager.getRunescapeBoldFont(), TEXT_MUTED);
+        JLabel rankHeader = bold("Rank", TEXT_MUTED);
         rankHeader.setHorizontalAlignment(JLabel.LEFT);
         rankHeader.setPreferredSize(new Dimension(40, 25));
         
         JPanel nameAndLootHeader = new JPanel(new BorderLayout(10, 0));
         nameAndLootHeader.setBackground(SURFACE_1);
         
-        JLabel nameHeader = label(nameColumnHeader, FontManager.getRunescapeBoldFont(), TEXT_MUTED);
+        JLabel nameHeader = bold(nameColumnHeader, TEXT_MUTED);
         nameHeader.setHorizontalAlignment(JLabel.LEFT);
         
-        JLabel lootHeader = label("Loot", FontManager.getRunescapeBoldFont(), TEXT_MUTED);
+        JLabel lootHeader = bold("Loot", TEXT_MUTED);
         lootHeader.setHorizontalAlignment(JLabel.RIGHT);
         lootHeader.setPreferredSize(new Dimension(50, 25));
         
@@ -174,14 +166,13 @@ public class LeaderboardComponents {
     private static JPanel createDataRow(PanelCard.Row item, int displayRank, Consumer<PanelCard.Row> onClick) {
         JPanel dataRow = new JPanel(new BorderLayout(5, 0));
         dataRow.setBackground(SURFACE_1);
-        dataRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
-        dataRow.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 25));
+        size(dataRow, PluginPanel.PANEL_WIDTH - 40, 25);
         
         // Rank
         Integer apiRank = item.getRank();
         int rankToShow = (apiRank != null) ? apiRank : displayRank;
         
-        JLabel rankLabel = label("#" + rankToShow, FontManager.getRunescapeSmallFont(), rankToShow <= 3 ? GOLD : TEXT);
+        JLabel rankLabel = small("#" + rankToShow, rankToShow <= 3 ? GOLD : TEXT);
         rankLabel.setHorizontalAlignment(JLabel.LEFT);
         rankLabel.setPreferredSize(new Dimension(40, 25));
         
@@ -202,22 +193,12 @@ public class LeaderboardComponents {
         nameButton.setFocusPainted(false);
         nameButton.setToolTipText(PanelElements.tip(name));
         nameButton.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-        nameButton.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseEntered(java.awt.event.MouseEvent e) {
-                nameButton.setForeground(GOLD_BRIGHT);
-            }
-
-            @Override
-            public void mouseExited(java.awt.event.MouseEvent e) {
-                nameButton.setForeground(TEXT);
-            }
-        });
+        onHover(nameButton, () -> nameButton.setForeground(GOLD_BRIGHT), () -> nameButton.setForeground(TEXT));
         nameButton.addActionListener(e -> onClick.accept(item));
         
         // Loot value
         String lootValue = item.getTotalLoot() != null && !item.getTotalLoot().trim().isEmpty() ? item.getTotalLoot() : "0 GP";
-        JLabel lootLabel = label(lootValue, FontManager.getRunescapeSmallFont(), GOLD);
+        JLabel lootLabel = small(lootValue, GOLD);
         lootLabel.setHorizontalAlignment(JLabel.RIGHT);
         lootLabel.setPreferredSize(new Dimension(50, 25));
         
@@ -250,8 +231,7 @@ public class LeaderboardComponents {
                     if (index != -1) {
                         parent.remove(index);
                         parent.add(replacement, index);
-                        parent.revalidate();
-                        parent.repaint();
+                        refreshView(parent);
                     }
                 }
             }
@@ -267,9 +247,7 @@ public class LeaderboardComponents {
         clearButton.setForeground(TEXT_MUTED);
         clearButton.setBackground(SURFACE_1);
         clearButton.setBorder(new EmptyBorder(5, 8, 5, 8));
-        clearButton.setPreferredSize(new Dimension(30, 30));
-        clearButton.setMaximumSize(new Dimension(30, 30));
-        clearButton.setMinimumSize(new Dimension(30, 30));
+        fixedSize(clearButton, 30, 30);
         clearButton.setToolTipText("Clear search");
         clearButton.setOpaque(false);
         clearButton.setContentAreaFilled(false);

@@ -17,6 +17,7 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.*;
 import java.time.*;
+import java.util.function.Consumer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -87,7 +88,7 @@ public class ActivityPanel {
         JPanel card = vbox(SURFACE_1);
         card.setBorder(cardBorder(8, 8, 8, 8));
         card.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 70));
-        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(card);
 
         rebuildStatsCard(card);
         return card;
@@ -96,8 +97,8 @@ public class ActivityPanel {
     private void rebuildStatsCard(JPanel card) {
         card.removeAll();
 
-        JLabel title = label("This Session", FontManager.getRunescapeBoldFont(), TEXT);
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel title = bold("This Session", TEXT);
+        center(title);
         card.add(title);
         card.add(gap(4));
 
@@ -114,22 +115,21 @@ public class ActivityPanel {
         row.setToolTipText("Submissions that qualified for notifications in your groups this session");
         card.add(row);
 
-        JLabel gpLabel = label("Session loot: " + formatValue(submissionManager.getTotalValue()) + " GP", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
-        gpLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel gpLabel = small("Session loot: " + formatValue(submissionManager.getTotalValue()) + " GP", TEXT_MUTED);
+        center(gpLabel);
         card.add(gap(3));
         card.add(gpLabel);
 
-        card.revalidate();
-        card.repaint();
+        refreshView(card);
     }
 
     private JPanel compactStat(String label, String value, Color valueColor) {
         JPanel stat = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 0));
         stat.setBackground(SURFACE_1);
 
-        JLabel labelComponent = label(label, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+        JLabel labelComponent = small(label, TEXT_MUTED);
 
-        JLabel valueComponent = label(value, FontManager.getRunescapeSmallFont(), valueColor);
+        JLabel valueComponent = small(value, valueColor);
 
         stat.add(labelComponent);
         stat.add(valueComponent);
@@ -151,10 +151,10 @@ public class ActivityPanel {
         JPanel card = vbox(SURFACE_1);
         card.setBorder(cardBorder(8, 8, 8, 8));
         card.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 320));
-        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(card);
 
-        JLabel title = label("Submission Feed", FontManager.getRunescapeBoldFont(), TEXT);
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel title = bold("Submission Feed", TEXT);
+        center(title);
         card.add(title);
         card.add(gap(4));
 
@@ -190,24 +190,22 @@ public class ActivityPanel {
                 feedListPanel.add(gap(3));
             }
         } else {
-            JLabel emptyLabel = richLabel("<html>Qualifying drops and achievements will appear here as you receive them. Failed sends can be retried.</html>", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+            JLabel emptyLabel = smallHtml("<html>Qualifying drops and achievements will appear here as you receive them. Failed sends can be retried.</html>", TEXT_MUTED);
             emptyLabel.setBorder(new EmptyBorder(5, 5, 5, 5));
             feedListPanel.add(emptyLabel);
         }
 
-        feedListPanel.revalidate();
-        feedListPanel.repaint();
+        refreshView(feedListPanel);
     }
 
     private JPanel createFeedRow(ValidSubmission submission) {
         JPanel row = new JPanel(new BorderLayout(5, 0));
         row.setBackground(SURFACE_2);
         row.setBorder(cardBorder(4, 5, 4, 5));
-        row.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 42));
-        row.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 42));
+        size(row, PluginPanel.PANEL_WIDTH - 40, 42);
 
         // Type indicator
-        JLabel typeLabel = label(submission.getTypeShortLabel(), FontManager.getRunescapeSmallFont(), typeColor(submission.getTypeShortLabel()));
+        JLabel typeLabel = small(submission.getTypeShortLabel(), typeColor(submission.getTypeShortLabel()));
         typeLabel.setHorizontalAlignment(SwingConstants.CENTER);
         typeLabel.setPreferredSize(new Dimension(32, 32));
         row.add(typeLabel, WEST);
@@ -216,16 +214,16 @@ public class ActivityPanel {
         JPanel textPanel = vbox(SURFACE_2);
 
         String displayText = submission.getDisplayText();
-        JLabel nameLabel = label(displayText.length() > 24 ? displayText.substring(0, 21) + "..." : displayText, FontManager.getRunescapeSmallFont(), TEXT);
-        nameLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel nameLabel = small(displayText.length() > 24 ? displayText.substring(0, 21) + "..." : displayText, TEXT);
+        left(nameLabel);
 
         JPanel metaRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         metaRow.setBackground(SURFACE_2);
-        metaRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(metaRow);
 
         String timestamp = formatReceivedTime(submission.getTimeReceived());
         if (timestamp != null) {
-            JLabel timeLabel = label(timestamp, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+            JLabel timeLabel = small(timestamp, TEXT_MUTED);
             metaRow.add(timeLabel);
         }
         metaRow.add(statusChip(submission.getStatus()));
@@ -389,8 +387,7 @@ public class ActivityPanel {
         groupsScrollPane.setBorder(null);
         groupsScrollPane.setBackground(SURFACE_1);
         groupsScrollPane.getViewport().setBackground(SURFACE_1);
-        groupsScrollPane.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 150));
-        groupsScrollPane.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 20, 150));
+        size(groupsScrollPane, PluginPanel.PANEL_WIDTH - 20, 150);
 
         wrapperPanel.add(groupsScrollPane);
         this.groupsContainerPanel = groupsContainer;
@@ -403,52 +400,20 @@ public class ActivityPanel {
         JPanel panel = vbox(SURFACE_1);
         panel.setBorder(cardBorder(8, 8, 8, 8));
 
-        panel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 200));
-        panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, 200));
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        size(panel, PluginPanel.PANEL_WIDTH, 200);
+        left(panel);
 
         JPanel headerPanel = new JPanel(new BorderLayout());
         headerPanel.setBackground(SURFACE_1);
 
-        JLabel titleLabel = label(title, FontManager.getRunescapeBoldFont(), TEXT);
-
-        final ImageIcon expandedIcon = PanelElements.getExpandedIcon();
-        final ImageIcon collapsedIcon = PanelElements.getCollapsedIcon();
-        final JLabel toggleIcon = new JLabel(expandedIcon);
+        JLabel titleLabel = bold(title, TEXT);
 
         headerPanel.add(titleLabel, WEST);
-        headerPanel.add(toggleIcon, EAST);
 
-        final boolean[] isCollapsed = {false};
-
-        headerPanel.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                isCollapsed[0] = !isCollapsed[0];
-                toggleIcon.setIcon(isCollapsed[0] ? collapsedIcon : expandedIcon);
-                content.setVisible(!isCollapsed[0]);
-
-                if (isCollapsed[0]) {
-                    panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, headerPanel.getPreferredSize().height + 20));
-                    panel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, headerPanel.getPreferredSize().height + 20));
-                } else {
-                    panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH, 200));
-                    panel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 200));
-                }
-
-                panel.revalidate();
-                panel.repaint();
-            }
-
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                headerPanel.setCursor(new Cursor(Cursor.HAND_CURSOR));
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                headerPanel.setCursor(new Cursor(Cursor.DEFAULT_CURSOR));
-            }
+        PanelElements.addToggle(headerPanel, false, collapsed -> {
+            content.setVisible(!collapsed);
+            size(panel, PluginPanel.PANEL_WIDTH, collapsed ? headerPanel.getPreferredSize().height + 20 : 200);
+            refreshView(panel);
         });
 
         JSeparator separator = new JSeparator();
@@ -480,8 +445,8 @@ public class ActivityPanel {
             emptyPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
             emptyPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 30));
 
-            JLabel noConfigsLabel = label("No group configurations loaded.", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
-            noConfigsLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+            JLabel noConfigsLabel = small("No group configurations loaded.", TEXT_MUTED);
+            center(noConfigsLabel);
             emptyPanel.add(Box.createVerticalGlue());
             emptyPanel.add(noConfigsLabel);
             emptyPanel.add(Box.createVerticalGlue());
@@ -493,67 +458,30 @@ public class ActivityPanel {
     private JPanel createCompactCollapsiblePanel(String title, JPanel content, String groupKey, boolean isCollapsed) {
         JPanel panel = vbox(SURFACE_1);
         panel.setBorder(new EmptyBorder(2, 5, 2, 5));
-        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
 
         JPanel headerPanel = new JPanel(new BorderLayout());
         headerPanel.setBackground(SURFACE_1);
         headerPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
         headerPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 18));
 
-        JLabel titleLabel = label(title, FontManager.getRunescapeSmallFont(), TEXT);
-
-        final ImageIcon expandedIcon = PanelElements.getExpandedIcon();
-        final ImageIcon collapsedIcon = PanelElements.getCollapsedIcon();
-        final JLabel toggleIcon = new JLabel(isCollapsed ? collapsedIcon : expandedIcon);
+        JLabel titleLabel = small(title, TEXT);
 
         headerPanel.add(titleLabel, WEST);
-        headerPanel.add(toggleIcon, EAST);
 
-        content.setVisible(!isCollapsed);
-
-        if (isCollapsed) {
-            panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
-            panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 24));
-        }
-
-        final boolean[] isCollapsedRef = {isCollapsed};
-
-        MouseAdapter clickListener = new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                isCollapsedRef[0] = !isCollapsedRef[0];
-                toggleIcon.setIcon(isCollapsedRef[0] ? collapsedIcon : expandedIcon);
-                content.setVisible(!isCollapsedRef[0]);
-                groupExpandStates.put(groupKey, isCollapsedRef[0]);
-
-                if (isCollapsedRef[0]) {
-                    panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
-                    panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 24));
-                } else {
-                    panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 130));
-                    panel.setPreferredSize(null);
-                }
-
-                panel.revalidate();
-                panel.repaint();
-                if (panel.getParent() != null) {
-                    panel.getParent().revalidate();
-                    panel.getParent().repaint();
-                }
-            }
-
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                headerPanel.setCursor(new Cursor(Cursor.HAND_CURSOR));
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                headerPanel.setCursor(new Cursor(Cursor.DEFAULT_CURSOR));
-            }
+        Consumer<Boolean> layOut = collapsed -> {
+            content.setVisible(!collapsed);
+            panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, collapsed ? 24 : 130));
+            panel.setPreferredSize(collapsed ? new Dimension(PluginPanel.PANEL_WIDTH - 40, 24) : null);
         };
-
-        headerPanel.addMouseListener(clickListener);
+        layOut.accept(isCollapsed);
+        PanelElements.addToggle(headerPanel, isCollapsed, collapsed -> {
+            groupExpandStates.put(groupKey, collapsed);
+            layOut.accept(collapsed);
+            refreshView(panel);
+            if (panel.getParent() != null) {
+                refreshView(panel.getParent());
+            }
+        });
 
         JSeparator separator = new JSeparator();
         separator.setBackground(SURFACE_3);
@@ -576,7 +504,7 @@ public class ActivityPanel {
         headerPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
         headerPanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 70, 18));
 
-        JLabel notificationsLabel = label("Notifications:", FontManager.getRunescapeSmallFont(), TEXT);
+        JLabel notificationsLabel = small("Notifications:", TEXT);
         headerPanel.add(notificationsLabel);
 
         panel.add(headerPanel);
@@ -602,14 +530,14 @@ public class ActivityPanel {
         row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 18));
         row.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 70, 18));
 
-        JLabel nameLabel = label(label + ":", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+        JLabel nameLabel = small(label + ":", TEXT_MUTED);
         row.add(nameLabel);
 
-        JLabel statusLabel = label(enabled ? "On" : "Off", FontManager.getRunescapeSmallFont(), enabled ? GREEN : RED);
+        JLabel statusLabel = small(enabled ? "On" : "Off", enabled ? GREEN : RED);
         row.add(statusLabel);
 
         if (details != null && !details.isEmpty()) {
-            JLabel detailsLabel = label("(" + details + ")", FontManager.getRunescapeSmallFont(), STONE);
+            JLabel detailsLabel = small("(" + details + ")", STONE);
             row.add(detailsLabel);
         }
 
@@ -632,14 +560,12 @@ public class ActivityPanel {
             int scrollPosition = groupsScrollPane.getVerticalScrollBar().getValue();
 
             buildGroupConfigPanels(groupsContainerPanel, groupConfigs);
-            groupsContainerPanel.revalidate();
-            groupsContainerPanel.repaint();
+            refreshView(groupsContainerPanel);
 
             SwingUtilities.invokeLater(() -> groupsScrollPane.getVerticalScrollBar().setValue(scrollPosition));
 
             if (groupConfigPanel != null) {
-                groupConfigPanel.revalidate();
-                groupConfigPanel.repaint();
+                refreshView(groupConfigPanel);
             }
         });
     }

@@ -118,7 +118,7 @@ public class DeathMessageEditor extends JPanel {
         setBackground(SURFACE_0);
         setBorder(new EmptyBorder(10, 12, 10, 12));
 
-        JLabel title = label("Your messages", FontManager.getRunescapeBoldFont(), GOLD);
+        JLabel title = bold("Your messages", GOLD);
         add(row(title));
 
         add(row(wrapped(
@@ -164,7 +164,7 @@ public class DeathMessageEditor extends JPanel {
         add(row(rows));
         add(gap(6));
 
-        JLabel tokensTitle = label("Click a placeholder to add it:", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+        JLabel tokensTitle = small("Click a placeholder to add it:", TEXT_MUTED);
         add(row(tokensTitle));
         tokenPanel.setBackground(SURFACE_0);
         setTokens(TOKENS);
@@ -428,7 +428,7 @@ public class DeathMessageEditor extends JPanel {
         JPanel wrap = new JPanel(new BorderLayout());
         wrap.setBackground(SURFACE_0);
         wrap.add(component, BorderLayout.CENTER);
-        wrap.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(wrap);
         wrap.setMaximumSize(new Dimension(WIDTH, Integer.MAX_VALUE));
         if (component instanceof JTextArea) {
             wrap.setPreferredSize(new Dimension(WIDTH - 24, component.getPreferredSize().height));

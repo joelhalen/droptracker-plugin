@@ -34,7 +34,7 @@ public class ExtrasPanel {
     public JPanel create() {
         JPanel page = vbox(SURFACE_0);
         page.setBorder(new EmptyBorder(8, 0, 8, 0));
-        page.add(left(label("Extras", FontManager.getRunescapeBoldFont(), GOLD)));
+        page.add(left(bold("Extras", GOLD)));
         page.add(gap(4));
         page.add(wrapped("Set these up once. Your messages, character and privacy are saved to your account on "
             + "the DropTracker, so they follow you to every clan.", 60));
@@ -166,8 +166,8 @@ public class ExtrasPanel {
      * spare height, which pushed each button to the bottom of its card.
      */
     static JComponent wrapped(String text, int inset) {
-        return left(richLabel("<html><div style='width:" + (PluginPanel.PANEL_WIDTH - inset)
-            + "px'>" + io.droptracker.ui.components.PanelElements.escapeHtml(text) + "</div></html>", FontManager.getRunescapeSmallFont(), TEXT_MUTED));
+        return left(smallHtml("<html><div style='width:" + (PluginPanel.PANEL_WIDTH - inset)
+            + "px'>" + io.droptracker.ui.components.PanelElements.escapeHtml(text) + "</div></html>", TEXT_MUTED));
     }
 
 }

@@ -19,6 +19,7 @@ import javax.swing.border.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -198,9 +199,7 @@ public class PanelElements {
         JLabel container = new JLabel();
         container.setVerticalAlignment(SwingConstants.CENTER);
         container.setHorizontalAlignment(SwingConstants.CENTER);
-        container.setPreferredSize(new Dimension(32, 32));
-        container.setMinimumSize(new Dimension(32, 32));
-        container.setMaximumSize(new Dimension(32, 32));
+        fixedSize(container, 32, 32);
 
         // Add styling with border and background
         container.setOpaque(true);
@@ -209,18 +208,12 @@ public class PanelElements {
 
         // Add hover effect
         if (withEffects) {
-            container.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    container.setBackground(SURFACE_3);
-                    container.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    container.setBackground(SURFACE_2);
-                    container.setCursor(Cursor.getDefaultCursor());
-                }
+            onHover(container, () -> {
+                container.setBackground(SURFACE_3);
+                container.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            }, () -> {
+                container.setBackground(SURFACE_2);
+                container.setCursor(Cursor.getDefaultCursor());
             });
         }
 
@@ -235,7 +228,7 @@ public class PanelElements {
 
     /** Fills a fresh image dialog with a click-to-close loading message. */
     private static JLabel showLoading(JDialog imageDialog, JFrame parentFrame, String text) {
-        JLabel loadingLabel = label(text, FontManager.getRunescapeBoldFont(), TEXT);
+        JLabel loadingLabel = bold(text, TEXT);
         loadingLabel.setHorizontalAlignment(JLabel.CENTER);
         loadingLabel.setVerticalAlignment(JLabel.CENTER);
         loadingLabel.setPreferredSize(new Dimension(400, 300));
@@ -259,8 +252,7 @@ public class PanelElements {
             loadingLabel.setText(failure);
             loadingLabel.setForeground(RED);
         }
-        imageDialog.revalidate();
-        imageDialog.repaint();
+        refreshView(imageDialog);
     }
 
     // Method to show lootboard popup for a specific group ID
@@ -274,8 +266,7 @@ public class PanelElements {
         // Check if we already have the right group cached
         if (isLootboardCacheValid(groupId)) {
             displayImageInDialog(imageDialog, cachedLootboardImage, parentFrame);
-            imageDialog.revalidate();
-            imageDialog.repaint();
+            refreshView(imageDialog);
             imageDialog.setVisible(true);
             return;
         }
@@ -346,11 +337,11 @@ public class PanelElements {
         JPanel box = vbox(SURFACE_2);
         box.setBorder(cardBorder(5, 5, 5, 5));
 
-        JLabel nameLabel = label(label, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
-        nameLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel nameLabel = small(label, TEXT_MUTED);
+        center(nameLabel);
 
-        JLabel valueLabel = label(value, FontManager.getRunescapeBoldFont(), GOLD);
-        valueLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel valueLabel = bold(value, GOLD);
+        center(valueLabel);
         // Long values are cut to the tile; the tooltip has them whole.
         valueLabel.setToolTipText(tip(value));
 
@@ -372,8 +363,7 @@ public class PanelElements {
         api.getLatestWelcomeString(welcomeText -> {
             // Update the text area with the loaded content
             textArea.setText(welcomeText != null ? welcomeText : "Welcome to the DropTracker!");
-            textArea.revalidate();
-            textArea.repaint();
+            refreshView(textArea);
         });
         
 
@@ -398,8 +388,7 @@ public class PanelElements {
         api.getLatestUpdateString(updateText -> {
             // Update the text area with the loaded content
             textArea.setText(updateText != null ? updateText : "No updates found.");
-            textArea.revalidate();
-            textArea.repaint();
+            refreshView(textArea);
         });
         
 
@@ -443,55 +432,46 @@ public class PanelElements {
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.setBackground(SURFACE_1);
         panel.setBorder(BorderFactory.createLineBorder(SURFACE_3, 1));
-        panel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(panel);
 
         // Header strip: darker bar with the title and chevron; the whole strip
         // toggles, and its height is pinned to its content.
         JPanel headerPanel = new FitPanel(new BorderLayout());
         headerPanel.setBackground(SURFACE_2);
         headerPanel.setBorder(new EmptyBorder(6, 8, 6, 8));
-        headerPanel.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        JLabel titleLabel = label(title, FontManager.getRunescapeBoldFont(), isUnderlined ? GOLD : TEXT);
-
-        JLabel toggleIcon = new JLabel(EXPANDED_ICON);
+        JLabel titleLabel = bold(title, isUnderlined ? GOLD : TEXT);
 
         headerPanel.add(titleLabel, WEST);
-        headerPanel.add(toggleIcon, EAST);
 
         JPanel contentWrapper = new JPanel(new BorderLayout());
         contentWrapper.setBackground(SURFACE_1);
         contentWrapper.setBorder(new EmptyBorder(4, 6, 6, 6));
         contentWrapper.add(content, CENTER);
 
-        final boolean[] isCollapsed = {false};
-        headerPanel.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                isCollapsed[0] = !isCollapsed[0];
-                toggleIcon.setIcon(isCollapsed[0] ? COLLAPSED_ICON : EXPANDED_ICON);
-                // Height follows automatically: the panel's maximum size is
-                // derived from its preferred size, which excludes hidden content.
-                contentWrapper.setVisible(!isCollapsed[0]);
-                panel.revalidate();
-                panel.repaint();
-            }
-
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                headerPanel.setBackground(SURFACE_3);
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                headerPanel.setBackground(SURFACE_2);
-            }
+        // Height follows automatically: the panel's maximum size is derived
+        // from its preferred size, which excludes hidden content.
+        addToggle(headerPanel, false, collapsed -> {
+            contentWrapper.setVisible(!collapsed);
+            refreshView(panel);
         });
+        onHover(headerPanel, () -> headerPanel.setBackground(SURFACE_3), () -> headerPanel.setBackground(SURFACE_2));
 
         panel.add(headerPanel);
         panel.add(contentWrapper);
 
         return panel;
+    }
+
+    /** Puts a chevron at the end of a header and makes the whole header open and close its section. */
+    public static void addToggle(JPanel header, boolean startCollapsed, Consumer<Boolean> onToggle) {
+        JLabel chevron = new JLabel(startCollapsed ? COLLAPSED_ICON : EXPANDED_ICON);
+        header.add(chevron, EAST);
+        onClick(header, () -> {
+            boolean collapsed = chevron.getIcon() == EXPANDED_ICON;
+            chevron.setIcon(collapsed ? COLLAPSED_ICON : EXPANDED_ICON);
+            onToggle.accept(collapsed);
+        });
     }
 
     public static JFrame getParentFrame(Client client) {
@@ -558,8 +538,8 @@ public class PanelElements {
         titlePanel.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 50)); // Increased from 20 to 50
         titlePanel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, 50));
 
-        JLabel title = label("Recent Submissions", FontManager.getRunescapeSmallFont(), TEXT);
-        title.setAlignmentX(Component.CENTER_ALIGNMENT); // Center the title
+        JLabel title = small("Recent Submissions", TEXT);
+        center(title); // Center the title
 
         titlePanel.add(title);
         titlePanel.add(gap(3));
@@ -568,7 +548,7 @@ public class PanelElements {
         JLabel combinedLabel = new JLabel("<html><div style='text-align: center;'><font color='orange'>!</font> <font color='#C0C0C0'>Clicking an icon opens a screenshot, if available.</font></div></html>");
         combinedLabel.setFont(FontManager.getRunescapeSmallFont());
         combinedLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        combinedLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(combinedLabel);
 
         titlePanel.add(combinedLabel);
         titlePanel.add(gap(8));
@@ -602,11 +582,11 @@ public class PanelElements {
         JPanel container = submissionsContainer(64);
 
         JPanel titlePanel = centeredRow(20);
-        titlePanel.add(label("Recent Submissions", FontManager.getRunescapeSmallFont(), TEXT));
+        titlePanel.add(small("Recent Submissions", TEXT));
 
         JPanel contentWrapper = centeredRow(20);
 
-        JLabel messageLabel = label(message, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+        JLabel messageLabel = small(message, TEXT_MUTED);
         messageLabel.setHorizontalAlignment(JLabel.CENTER);
         contentWrapper.add(messageLabel);
 
@@ -620,9 +600,8 @@ public class PanelElements {
     private static JPanel submissionsContainer(int height) {
         JPanel container = vbox(SURFACE_1);
         container.setBorder(new EmptyBorder(10, 0, 10, 0));
-        container.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
-        container.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
-        container.setAlignmentX(Component.LEFT_ALIGNMENT); // Keep consistent with parent
+        size(container, PluginPanel.PANEL_WIDTH - 40, height);
+        left(container); // Keep consistent with parent
         return container;
     }
 
@@ -630,8 +609,7 @@ public class PanelElements {
     private static JPanel centeredRow(int height) {
         JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
         row.setBackground(SURFACE_1);
-        row.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
-        row.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
+        size(row, PluginPanel.PANEL_WIDTH - 40, height);
         return row;
     }
 
@@ -707,8 +685,7 @@ public class PanelElements {
                                 SwingUtilities.invokeLater(() -> {
                                     pbContainer.setText(""); // Remove text
                                     pbContainer.setIcon(imageIcon);
-                                    pbContainer.revalidate();
-                                    pbContainer.repaint();
+                                    refreshView(pbContainer);
                                 });
                             }
                         });
@@ -723,12 +700,7 @@ public class PanelElements {
                         final String submissionTypeForListener = submission.getSubmissionType();
                         final HttpUrl submissionImageUrlForListener = submission.submissionImageUrl();
                         // Add hover effect and click listener
-                        iconContainer.addMouseListener(new MouseAdapter() {
-                            @Override
-                            public void mouseClicked(MouseEvent e) {
-                                PanelElements.showSubmissionImage(client, submissionTypeForListener, submissionImageUrlForListener);
-                            }
-                        });
+                        onClick(iconContainer, () -> PanelElements.showSubmissionImage(client, submissionTypeForListener, submissionImageUrlForListener));
                     }
 
                     panel.add(iconContainer, c);
@@ -749,7 +721,7 @@ public class PanelElements {
 
         // If no icons were added, show a message
         if (successfullyAdded == 0) {
-            JLabel debugLabel = label("No recent submissions to display", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+            JLabel debugLabel = small("No recent submissions to display", TEXT_MUTED);
             c.gridx = 0;
             c.gridy = 0;
             c.gridwidth = ITEMS_PER_ROW;
@@ -757,8 +729,7 @@ public class PanelElements {
             panel.add(debugLabel, c);
         }
 
-        panel.revalidate();
-        panel.repaint();
+        refreshView(panel);
         return panel;
     }
 
@@ -790,8 +761,7 @@ public class PanelElements {
             if (retip) {
                 container.setToolTipText(buildSubmissionTooltip(submission, forGroup));
             }
-            container.revalidate();
-            container.repaint();
+            refreshView(container);
         }));
         return container;
     }

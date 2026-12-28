@@ -27,7 +27,7 @@ public class RecorderPanel {
     private final ReplayRecorder recorder;
     private final ConfigManager configManager;
 
-    private final JLabel status = label("", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+    private final JLabel status = small("", TEXT_MUTED);
     private final JButton start = button("Start"), pause = button("Pause"),
         stop = button("Stop"), clip = button("Clip now");
     private final Map<SubmissionType, JCheckBox> boxes = new LinkedHashMap<>();
@@ -38,7 +38,7 @@ public class RecorderPanel {
     public JPanel create() {
         JPanel page = vbox(SURFACE_0);
         page.setBorder(new EmptyBorder(8, 0, 8, 0));
-        page.add(left(label("Recorder", FontManager.getRunescapeBoldFont(), GOLD)));
+        page.add(left(bold("Recorder", GOLD)));
         page.add(gap(4));
         page.add(ExtrasPanel.wrapped("Short 3D replays of your game. Record one yourself, or let your achievements clip themselves.", 60));
         page.add(gap(10));
@@ -202,17 +202,17 @@ public class RecorderPanel {
 
     private static JComponent seconds(JSpinner before, JSpinner after) {
         JPanel row = row();
-        row.add(small("Before"));
+        row.add(small("Before", TEXT_MUTED));
         row.add(before);
-        row.add(small("After"));
+        row.add(small("After", TEXT_MUTED));
         row.add(after);
-        row.add(small("sec"));
+        row.add(small("sec", TEXT_MUTED));
         return row;
     }
 
     private static JComponent line(String text, JSpinner value) {
         JPanel row = row();
-        row.add(small(text));
+        row.add(small(text, TEXT_MUTED));
         row.add(value);
         return row;
     }
@@ -224,7 +224,4 @@ public class RecorderPanel {
         return row;
     }
 
-    private static JLabel small(String text) {
-        return label(text, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
-    }
 }

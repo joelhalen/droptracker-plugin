@@ -199,9 +199,7 @@ public class DropTrackerPanel extends PluginPanel {
 	 */
 	private JPanel buildHeader() {
 		JPanel header = vbox(SURFACE_1);
-		header.setBorder(BorderFactory.createCompoundBorder(
-			BorderFactory.createMatteBorder(0, 0, 1, 0, SURFACE_3),
-			new EmptyBorder(6, 8, 6, 8)));
+		header.setBorder(underline(SURFACE_3, 6, 8, 6, 8));
 
 		// Row 1: logo | title + version | refresh
 		JPanel topRow = new JPanel(new BorderLayout(8, 0));
@@ -213,11 +211,11 @@ public class DropTrackerPanel extends PluginPanel {
 
 		JPanel titleCol = vbox(SURFACE_1);
 
-		JLabel titleLabel = label("DropTracker", FontManager.getRunescapeBoldFont(), TEXT);
-		titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+		JLabel titleLabel = bold("DropTracker", TEXT);
+		left(titleLabel);
 
-		JLabel versionLabel = label("v" + plugin.pluginVersion, FontManager.getRunescapeSmallFont(), TEXT_MUTED);
-		versionLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+		JLabel versionLabel = small("v" + plugin.pluginVersion, TEXT_MUTED);
+		left(versionLabel);
 
 		titleCol.add(Box.createVerticalGlue());
 		titleCol.add(titleLabel);
@@ -270,7 +268,7 @@ public class DropTrackerPanel extends PluginPanel {
 		JPanel connectionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 3, 0));
 		connectionPanel.setBackground(SURFACE_1);
 		statusDotLabel = statusDot(STONE);
-		statusTextLabel = label("…", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+		statusTextLabel = small("…", TEXT_MUTED);
 		connectionPanel.add(statusDotLabel);
 		connectionPanel.add(statusTextLabel);
 		statusRow.add(connectionPanel, EAST);
@@ -375,8 +373,7 @@ public class DropTrackerPanel extends PluginPanel {
 		statusTextLabel.setText(state.label);
 		statusTextLabel.setForeground(state.color);
 		if (headerPanel != null) {
-			headerPanel.revalidate();
-			headerPanel.repaint();
+			refreshView(headerPanel);
 		}
 	}
 }

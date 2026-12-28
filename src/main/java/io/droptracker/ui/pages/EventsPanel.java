@@ -97,7 +97,7 @@ public class EventsPanel {
 
         JPanel header = new JPanel(new BorderLayout());
         header.setBackground(SURFACE_0);
-        JLabel title = label("Your events", FontManager.getRunescapeBoldFont(), GOLD);
+        JLabel title = bold("Your events", GOLD);
         header.add(title, WEST);
         JPanel buttons = new JPanel(new GridLayout(1, 2, 4, 0));
         buttons.setOpaque(false);
@@ -202,8 +202,7 @@ public class EventsPanel {
             }
         }
         listPanel.add(Box.createVerticalGlue());
-        listPanel.revalidate();
-        listPanel.repaint();
+        refreshView(listPanel);
         if (scrollPane != null && scrollValue > 0) {
             // After the new layout pass — setValue clamps to the new extent.
             SwingUtilities.invokeLater(() ->
@@ -215,7 +214,7 @@ public class EventsPanel {
         JLabel label = new JLabel("<html><div style='text-align:center;'>" + escape(text) + "</div></html>");
         label.setFont(FontManager.getRunescapeSmallFont());
         label.setForeground(TEXT_MUTED);
-        label.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(label);
         label.setBorder(new EmptyBorder(12, 8, 12, 8));
         return label;
     }
@@ -227,15 +226,13 @@ public class EventsPanel {
         EventState.EventInfo event = entry.getEvent();
         JPanel row = new FitPanel(new BorderLayout(4, 0));
         row.setBackground(active ? SURFACE_3 : SURFACE_1);
-        row.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(active ? GOLD : BRONZE, 1),
-            new EmptyBorder(4, 6, 4, 4)));
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setBorder(border(active ? GOLD : BRONZE, 4, 6, 4, 4));
+        left(row);
         JPanel text = vbox(row.getBackground());
-        JLabel name = label(event.getName(), FontManager.getRunescapeBoldFont(), active ? GOLD : TEXT);
+        JLabel name = bold(event.getName(), active ? GOLD : TEXT);
         name.setToolTipText(PanelElements.tip(event.getName()));
         text.add(name);
-        text.add(label(subtitle(event), FontManager.getRunescapeSmallFont(), TEXT_MUTED));
+        text.add(small(subtitle(event), TEXT_MUTED));
         row.add(text, CENTER);
         JPanel east = new JPanel(new GridLayout(2, 1, 0, 2));
         east.setOpaque(false);
@@ -272,18 +269,18 @@ public class EventsPanel {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBackground(SURFACE_1);
         card.setBorder(BorderFactory.createLineBorder(BRONZE, 1));
-        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(card);
 
         card.add(cardHeader(entry));
 
         JPanel body = vbox(SURFACE_1);
         body.setBorder(new EmptyBorder(8, 8, 8, 8));
-        body.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(body);
 
         // Stat tiles: tasks done + team standing.
         JPanel stats = new JPanel(new GridLayout(1, 2, 6, 0));
         stats.setBackground(SURFACE_1);
-        stats.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(stats);
         stats.add(PanelElements.createStatBox("Tasks done",
             entry.getTasksCompleted() + " / " + entry.getTasksTotal()));
         if (team != null && team.getRank() != null) {
@@ -341,20 +338,18 @@ public class EventsPanel {
 
         JPanel header = new FitPanel(new BorderLayout(6, 0));
         header.setBackground(SURFACE_2);
-        header.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(0, 0, 1, 0, BRONZE),
-            new EmptyBorder(6, 8, 6, 8)));
-        header.setAlignmentX(Component.LEFT_ALIGNMENT);
+        header.setBorder(underline(BRONZE, 6, 8, 6, 8));
+        left(header);
 
         JPanel titleCol = vbox(SURFACE_2);
 
-        JLabel name = label(event.getName(), FontManager.getRunescapeBoldFont(), GOLD);
+        JLabel name = bold(event.getName(), GOLD);
         name.setToolTipText(PanelElements.tip(event.getName()));
-        name.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(name);
         titleCol.add(name);
 
-        JLabel subLabel = label(subtitle(event), FontManager.getRunescapeSmallFont(), TEXT_MUTED);
-        subLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel subLabel = small(subtitle(event), TEXT_MUTED);
+        left(subLabel);
         titleCol.add(subLabel);
 
         header.add(titleCol, CENTER);
@@ -374,13 +369,11 @@ public class EventsPanel {
     private JPanel trackedTaskBox(EventState.Entry entry,
                                   EventNotificationService.DisplayTask task) {
         JPanel box = vbox(SURFACE_2);
-        box.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(SURFACE_3, 1),
-            new EmptyBorder(6, 6, 6, 6)));
-        box.setAlignmentX(Component.LEFT_ALIGNMENT);
+        box.setBorder(border(SURFACE_3, 6, 6, 6, 6));
+        left(box);
 
         JPanel head = new JPanel(new BorderLayout());
-        head.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(head);
         head.setBackground(SURFACE_2);
         // With several pins the headline is simply the first one still open,
         // so say which of them the player is looking at.
@@ -391,17 +384,13 @@ public class EventsPanel {
         caption.setForeground(task.tracked ? GOLD_BRIGHT : TEXT_MUTED);
         head.add(caption, WEST);
         if (task.tracked) {
-            JLabel reset = label("unpin ×", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+            JLabel reset = small("unpin ×", TEXT_MUTED);
             reset.setToolTipText(pins > 1
                 ? "Unpin this task and track the next pin instead"
                 : "Unpin this task and let the server pick again");
-            reset.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            reset.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    taskPrefs.unpin(entry, task.id);
-                    rebuild();
-                }
+            onClick(reset, () -> {
+                taskPrefs.unpin(entry, task.id);
+                rebuild();
             });
             head.add(reset, EAST);
         }
@@ -409,14 +398,14 @@ public class EventsPanel {
         box.add(vgap(4));
 
         JPanel row = new FitPanel(new BorderLayout(6, 0));
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(row);
         row.setBackground(SURFACE_2);
         JLabel icon = new JLabel();
         icon.setPreferredSize(new Dimension(24, 24));
         applyTaskIcon(icon, task.iconItemId, task.iconPath, 24);
         row.add(icon, WEST);
 
-        JLabel label = richLabel("<html>" + escape(task.label) + "</html>", FontManager.getRunescapeSmallFont(), TEXT);
+        JLabel label = smallHtml("<html>" + escape(task.label) + "</html>", TEXT);
         row.add(label, CENTER);
         box.add(row);
 
@@ -469,7 +458,7 @@ public class EventsPanel {
             + escape(description) + "</div></html>");
         label.setFont(FontManager.getRunescapeSmallFont());
         label.setForeground(TEXT_MUTED);
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(label);
         return label;
     }
 
@@ -478,16 +467,16 @@ public class EventsPanel {
      *  when still needed (the same obtained flag the tooltip strikes through). */
     private JComponent requirementStrip(List<EventState.Requirement> requirements) {
         JPanel wrap = vbox(SURFACE_2);
-        wrap.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(wrap);
 
-        JLabel caption = label("Required items", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
-        caption.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel caption = small("Required items", TEXT_MUTED);
+        left(caption);
         wrap.add(caption);
         wrap.add(vgap(3));
 
         JPanel grid = new FitPanel(new GridBagLayout());
         grid.setBackground(SURFACE_2);
-        grid.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(grid);
 
         GridBagConstraints c = new GridBagConstraints();
         c.anchor = GridBagConstraints.WEST;
@@ -616,10 +605,8 @@ public class EventsPanel {
     private JPanel rollBanner() {
         JPanel banner = new JPanel(new BorderLayout());
         banner.setBackground(SURFACE_2);
-        banner.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(GOLD, 1),
-            new EmptyBorder(6, 8, 6, 8)));
-        banner.setAlignmentX(Component.LEFT_ALIGNMENT);
+        banner.setBorder(border(GOLD, 6, 8, 6, 8));
+        left(banner);
         JLabel label = new JLabel("Your team can roll the dice!", SwingConstants.CENTER);
         label.setFont(FontManager.getRunescapeBoldFont());
         label.setForeground(GOLD_BRIGHT);
@@ -633,7 +620,7 @@ public class EventsPanel {
                                  @Nullable EventNotificationService.DisplayTask display,
                                  boolean pickable) {
         JPanel list = vbox(SURFACE_1);
-        list.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(list);
         int displayedId = display != null ? display.id : -1;
         if (!pickable) {
             // Board games force the current tile: nothing to pin or hide.
@@ -693,7 +680,7 @@ public class EventsPanel {
         hint.setFont(FontManager.getRunescapeSmallFont());
         hint.setForeground(TEXT_MUTED);
         hint.setBorder(new EmptyBorder(2, 2, 0, 0));
-        hint.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(hint);
         list.add(hint);
         return list;
     }
@@ -703,44 +690,27 @@ public class EventsPanel {
         JPanel row = new FitPanel(new BorderLayout(5, 0));
         row.setBackground(SURFACE_1);
         row.setBorder(new EmptyBorder(2, 2, 2, 4));
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
-        row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        left(row);
 
         JLabel chevron = new JLabel(revealed
             ? PanelElements.getExpandedIcon() : PanelElements.getCollapsedIcon());
         row.add(chevron, WEST);
 
-        JLabel label = label(count + " hidden", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+        JLabel label = small(count + " hidden", TEXT_MUTED);
         row.add(label, CENTER);
 
-        row.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                hiddenRevealed.put(key, !revealed);
-                rebuild();
-            }
+        onClick(row, () -> {
+            hiddenRevealed.put(key, !revealed);
+            rebuild();
         });
 
-        JLabel unhideAll = label("unhide all", FontManager.getRunescapeSmallFont(), TEXT_MUTED);
+        JLabel unhideAll = small("unhide all", TEXT_MUTED);
         unhideAll.setToolTipText("Show every hidden task again");
-        unhideAll.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        unhideAll.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                taskPrefs.unhideAll(entry.getEvent().getId());
-                rebuild();
-            }
-
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                unhideAll.setForeground(GOLD_BRIGHT);
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                unhideAll.setForeground(TEXT_MUTED);
-            }
+        onClick(unhideAll, () -> {
+            taskPrefs.unhideAll(entry.getEvent().getId());
+            rebuild();
         });
+        onHover(unhideAll, () -> unhideAll.setForeground(GOLD_BRIGHT), () -> unhideAll.setForeground(TEXT_MUTED));
         row.add(unhideAll, EAST);
         return row;
     }
@@ -763,7 +733,7 @@ public class EventsPanel {
                 isDisplayed ? GOLD
                     : (pinned ? BRONZE : SURFACE_3)),
             new EmptyBorder(3, 4, 3, 4)));
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(row);
 
         JLabel icon = new JLabel();
         icon.setPreferredSize(new Dimension(20, 20));
@@ -821,23 +791,8 @@ public class EventsPanel {
         row.setToolTipText(taskTooltip(task));
 
         if (controls && !hidden && (!task.isCompleted() || pinned)) {
-            row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            row.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    togglePin(entry, task.getId(), pinned);
-                }
-
-                @Override
-                public void mouseEntered(MouseEvent e) {
-                    row.setBackground(SURFACE_3);
-                }
-
-                @Override
-                public void mouseExited(MouseEvent e) {
-                    row.setBackground(baseBg);
-                }
-            });
+            onClick(row, () -> togglePin(entry, task.getId(), pinned));
+            onHover(row, () -> row.setBackground(SURFACE_3), () -> row.setBackground(baseBg));
         }
         return row;
     }
@@ -874,24 +829,9 @@ public class EventsPanel {
     private static JLabel wireControlGlyph(JLabel glyph, String tooltip, Runnable action,
                                            Runnable onEnter, Runnable onExit) {
         glyph.setToolTipText(tooltip);
-        glyph.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         glyph.setBorder(new EmptyBorder(0, 2, 0, 2));
-        glyph.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                action.run();
-            }
-
-            @Override
-            public void mouseEntered(MouseEvent e) {
-                onEnter.run();
-            }
-
-            @Override
-            public void mouseExited(MouseEvent e) {
-                onExit.run();
-            }
-        });
+        onClick(glyph, action);
+        onHover(glyph, onEnter, onExit);
         return glyph;
     }
 
@@ -922,9 +862,7 @@ public class EventsPanel {
      * is exactly the "rows indented off the left edge" bug.
      */
     private static Component vgap(int height) {
-        Box.Filler gap = (Box.Filler) Box.createVerticalStrut(height);
-        gap.setAlignmentX(Component.LEFT_ALIGNMENT);
-        return gap;
+        return left((JComponent) Box.createVerticalStrut(height));
     }
 
     /**
@@ -936,37 +874,22 @@ public class EventsPanel {
     private JPanel section(String key, String title, JComponent body, boolean defaultCollapsed) {
         boolean startCollapsed = sectionCollapsed.getOrDefault(key, defaultCollapsed);
         JPanel wrap = vbox(SURFACE_1);
-        wrap.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(wrap);
 
         JPanel head = new FitPanel(new BorderLayout());
-        head.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(head);
         head.setBackground(SURFACE_1);
-        head.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createMatteBorder(0, 0, 1, 0, SURFACE_3),
-            new EmptyBorder(0, 0, 3, 0)));
-        head.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        head.setBorder(underline(SURFACE_3, 0, 0, 3, 0));
 
-        JLabel titleLabel = label(title, FontManager.getRunescapeBoldFont(), TEXT);
+        JLabel titleLabel = bold(title, TEXT);
         head.add(titleLabel, WEST);
 
-        JLabel chevron = new JLabel(startCollapsed
-            ? PanelElements.getCollapsedIcon() : PanelElements.getExpandedIcon());
-        head.add(chevron, EAST);
-
-        body.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(body);
         body.setVisible(!startCollapsed);
-        final boolean[] collapsed = {startCollapsed};
-        head.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                collapsed[0] = !collapsed[0];
-                sectionCollapsed.put(key, collapsed[0]);
-                chevron.setIcon(collapsed[0]
-                    ? PanelElements.getCollapsedIcon() : PanelElements.getExpandedIcon());
-                body.setVisible(!collapsed[0]);
-                wrap.revalidate();
-                wrap.repaint();
-            }
+        PanelElements.addToggle(head, startCollapsed, collapsed -> {
+            sectionCollapsed.put(key, collapsed);
+            body.setVisible(!collapsed);
+            refreshView(wrap);
         });
 
         wrap.add(head);
@@ -1020,7 +943,7 @@ public class EventsPanel {
             }
         };
         bar.setToolTipText(ValueFormat.commas(have) + " / " + ValueFormat.commas(need));
-        bar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        left(bar);
         return bar;
     }
 
@@ -1045,8 +968,7 @@ public class EventsPanel {
     /** EDT: an icon that arrived after its row was built. */
     private static void setIconNow(JLabel target, Icon icon) {
         target.setIcon(icon);
-        target.revalidate();
-        target.repaint();
+        refreshView(target);
     }
 
     /** Remote-fetch callback (background thread): hop to the EDT and apply. */

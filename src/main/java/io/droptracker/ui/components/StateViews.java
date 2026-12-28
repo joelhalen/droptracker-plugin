@@ -28,21 +28,21 @@ public final class StateViews {
     /** Error message with a retry (or back) button. */
     public static JPanel error(String message, String buttonText, Runnable retryAction) {
         JPanel panel = vbox(SURFACE_0);
-        panel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(panel);
 
         panel.add(gap(20));
 
         JLabel errorLabel = new JLabel("<html><div style='text-align:center;'>" + PanelElements.escapeHtml(message) + "</div></html>");
         errorLabel.setFont(FontManager.getRunescapeSmallFont());
         errorLabel.setForeground(RED);
-        errorLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(errorLabel);
         errorLabel.setHorizontalAlignment(JLabel.CENTER);
         panel.add(errorLabel);
 
         if (retryAction != null) {
             panel.add(gap(12));
             JButton retryButton = button(buttonText != null ? buttonText : "Retry");
-            retryButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+            center(retryButton);
             retryButton.addActionListener(e -> retryAction.run());
             panel.add(retryButton);
         }
@@ -53,14 +53,14 @@ public final class StateViews {
 
     private static JPanel centeredLabelPanel(String text, java.awt.Color color, int topGap) {
         JPanel panel = vbox(SURFACE_0);
-        panel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(panel);
 
         panel.add(Box.createRigidArea(new Dimension(0, topGap)));
 
         JLabel label = new JLabel("<html><div style='text-align:center;'>" + PanelElements.escapeHtml(text) + "</div></html>");
         label.setFont(FontManager.getRunescapeSmallFont());
         label.setForeground(color);
-        label.setAlignmentX(Component.CENTER_ALIGNMENT);
+        center(label);
         label.setHorizontalAlignment(JLabel.CENTER);
         panel.add(label);
 
