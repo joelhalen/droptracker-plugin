@@ -9,13 +9,11 @@ Track your drops, compete in leaderboards, and share achievements with your clan
 ![image](https://www.droptracker.io/img/clans/2/lb/lootboard.png)
 
 ---
+![image](https://i.imgur.com/4AcNxp8.png)
+
 
 ## Features
-
-The DropTracker plugin listens for in-game events and sends “submissions” that can be routed to:
-- **Our own API endpoint** (preferred, provides the highest level of reliability)
-- **Discord webhooks** (default, uses discord webhooks as a sole method of communication (one-way))
-
+### RuneLite plugin:
 **Tracked events:**
 - **Loot** (non-PvP sources)
 - **Collection log** slot unlocks
@@ -24,8 +22,11 @@ The DropTracker plugin listens for in-game events and sends “submissions” th
 - **Quest completions**
 - **Pets**
 - **Experience / level-ups**
+- **Deaths**
+- **Slayer Tasks**
+- **Achievement Diaries**
 
-![image](https://www.droptracker.io/img/drop_embed.png)
+![image](https://i.imgur.com/UIEN02S.png)
 
 ---
 
