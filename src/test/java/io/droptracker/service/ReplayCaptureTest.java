@@ -92,7 +92,8 @@ public class ReplayCaptureTest {
 
 		// The clock is real, so this is a short clip: the end is forced rather than waited for.
 		ReplayRecorder recorder = new ReplayRecorder(client, null, null, null, null, null, null,
-			fake(DropTrackerConfig.class, Map.of("videoBefore", 15, "videoAfter", 5, "videoEvents", "PVP_KILL")), null, null);
+			fake(DropTrackerConfig.class, Map.of("videoBefore", 15, "videoAfter", 5, "videoEvents", "PVP_KILL,BOSS_KILL",
+				"videoWholeKill", true, "videoWholeBoss", true, "videoLengths", "PET=15:9")), null, null);
 		for (int i = 0; i < 30; i++) {
 			selfA.put("getAnimationFrame", i % 8);
 			npcA.put("getLocalLocation", new LocalPoint((22 * 128) + 64 + i * 4, 20 * 128 + 64));
@@ -209,6 +210,42 @@ public class ReplayCaptureTest {
 		recorder.join(SubmissionType.KILL_TIME, "Personal Best", "g4", 3_600_000);
 		assertEquals("an hour does not fit", 120_000, recorder.before, 1000);
 
+		// A boss without a kill time: back to the first hit on it, however its count is announced.
+		recorder.moments().clear();
+		NPC boss = fake(NPC.class, Map.of("getCombatLevel", 1001, "getName", "Nex"));
+		hit.setActor(boss);
+		recorder.onHitsplatApplied(hit);
+		ChatMessage line = new ChatMessage();
+		line.setType(ChatMessageType.SPAM);
+		line.setMessage("Your Nex kill count is: <col=ff0000>8,391</col>.");
+		recorder.onChatMessage(line);
+		Thread.sleep(750);
+		recorder.onClientTick(new ClientTick());
+		assertArrayEquals(new Object[] {"BOSS_KILL", "Boss Kill: Nex", ""}, Arrays.copyOf(recorder.moments().get(0), 3));
+
+		// The player's own recording: a pause leaves no gap, keeps what changed in the world, and nothing else.
+		recorder.begin();
+		recorder.onClientTick(new ClientTick());
+		assertEquals(ReplayRecorder.Status.RECORDING, recorder.status());
+		recorder.hold();
+		recorder.onClientTick(new ClientTick());
+		assertEquals(ReplayRecorder.Status.PAUSED, recorder.status());
+		int size = rows(recorder).size(), last = rows(recorder).get(size - 1)[1];
+		Thread.sleep(300);
+		recorder.onHitsplatApplied(hit);
+		recorder.onItemDespawned(new ItemDespawned(tile, bones));
+		recorder.join(SubmissionType.PET, "Pet: Smolcano", "g5", 0);
+		recorder.onClientTick(new ClientTick());
+		assertEquals("only the item", size + 1, rows(recorder).size());
+		assertEquals("no moment while paused", 1, recorder.moments().size());
+		recorder.hold();
+		recorder.onClientTick(new ClientTick());
+		Thread.sleep(45);
+		recorder.onClientTick(new ClientTick());
+		List<int[]> after = rows(recorder);
+		assertTrue("it goes on", after.size() > size + 1);
+		assertTrue("the pause is cut out", after.get(after.size() - 1)[1] - last < 200);
+
 		// Kept for feeding the converter by hand.
 		clip.put("pressed", rows.get(rows.size() - 1)[1]);
 		Path out = Paths.get("build", "replay-capture-test.json.gz");
@@ -216,6 +253,11 @@ public class ReplayCaptureTest {
 		try (Writer w = new OutputStreamWriter(new GZIPOutputStream(Files.newOutputStream(out)))) {
 			new Gson().toJson(clip, w);
 		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<int[]> rows(ReplayRecorder recorder) {
+		return (List<int[]>) recorder.export().get("rows");
 	}
 
 	static IndexedObjectSet<?> indexed(Object... all) {

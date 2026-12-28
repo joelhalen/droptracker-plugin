@@ -121,6 +121,28 @@ public class ReplayRecorderTest {
 	}
 
 	@Test
+	public void readsBossKills() {
+		assertEquals("Nex", ReplayRecorder.boss("Your Nex kill count is: 8,391."));
+		assertEquals("Theatre of Blood", ReplayRecorder.boss("Your completed Theatre of Blood count is: 12."));
+		assertEquals("Barrows", ReplayRecorder.boss("Your Barrows chest count is: 5."));
+		assertEquals("Corrupted Gauntlet", ReplayRecorder.boss("Your Corrupted Gauntlet completion count is: 7."));
+		assertNull(ReplayRecorder.boss("Your Ape Atoll Agility lap count is: 7."));
+		assertNull(ReplayRecorder.boss("Your Herbiboar harvest count is: 7."));
+		assertEquals((184 + 5) * 1000, ReplayRecorder.time("Fight duration: 3:04.20. Personal best: 0:59.40"));
+		assertEquals(0, ReplayRecorder.time("Overall time target time: 3:04"));
+		assertEquals(0, ReplayRecorder.time("Your Nex kill count is: 8,391."));
+	}
+
+	@Test
+	public void everyMomentHasItsOwnLength() {
+		io.droptracker.DropTrackerConfig config = ReplayCaptureTest.fake(io.droptracker.DropTrackerConfig.class,
+			Map.of("videoBefore", 20, "videoAfter", 5, "videoLengths", "DROP=10:3,EXPERIENCE_MILESTONE=99:99"));
+		assertArrayEquals(new int[] {10, 3}, ReplayRecorder.length(config, SubmissionType.DROP));
+		assertArrayEquals("no more than a clip holds", new int[] {45, 15}, ReplayRecorder.length(config, SubmissionType.EXPERIENCE_MILESTONE));
+		assertArrayEquals("or the usual one", new int[] {20, 5}, ReplayRecorder.length(config, SubmissionType.PET));
+	}
+
+	@Test
 	public void aClipLeavesTheLongerBufferAlone() {
 		recorder.add(at(ReplayRecorder.SCENE, 0, 1, 3200, 3200, 0, 0), null);
 		recorder.add(at(ReplayRecorder.SELF, 100), new int[] {1});

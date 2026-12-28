@@ -99,8 +99,7 @@ public class SubmissionManager {
         debugLogEventFlow("received", type, "useApi=" + config.useApi() + ", privacy=" + privacyMode);
 
         // Check if the user has this event type enabled locally
-        Predicate<DropTrackerConfig> embedsOn = EMBED_TOGGLES.get(type);
-        if (embedsOn != null && !embedsOn.test(config)) {
+        if (type != SubmissionType.DROP && !tracks(config, type)) {
             debugLogEventFlow("skipped", type, "embeds off");
             return;
         }
@@ -171,8 +170,8 @@ public class SubmissionManager {
                 break;
         }
 
-        if (type != SubmissionType.LEVEL_UP || maxNewLevelIn(webhook) >= config.minLevelToScreenshot()) {
-            replayRecorder.moment(type, webhook, 0);
+        if (type != SubmissionType.LEVEL_UP || maxNewLevelIn(webhook) >= config.videoMinLevel()) {
+            replayRecorder.moment(type, webhook);
         }
 
         // Create ValidSubmission if the event qualifies for any group
@@ -204,6 +203,12 @@ public class SubmissionManager {
         SubmissionType.DIARY, DropTrackerConfig::diaryEmbeds,
         SubmissionType.SLAYER_TASK, DropTrackerConfig::slayerEmbeds,
         SubmissionType.EXPERIENCE_MILESTONE, DropTrackerConfig::xpMilestoneEmbeds);
+
+    /** Whether the player has this kind of submission turned on under Tracking. */
+    public static boolean tracks(DropTrackerConfig config, SubmissionType type) {
+        Predicate<DropTrackerConfig> on = type == SubmissionType.DROP ? DropTrackerConfig::lootEmbeds : EMBED_TOGGLES.get(type);
+        return on == null || on.test(config);
+    }
 
     private int maxNewLevelIn(CustomWebhookBody webhook) {
         int max = 0;
@@ -244,7 +249,9 @@ public class SubmissionManager {
                 + ", modified=" + valueModified + ", screenshot=" + requiredScreenshot
                 + ", threshold=" + config.screenshotValue() + ", privacy=" + config.privacyMode());
 
-        replayRecorder.moment(SubmissionType.DROP, customWebhookBody, totalValue);
+        if (totalValue >= config.videoDropValue() || valueModified && config.videoUntradeables()) {
+            replayRecorder.moment(SubmissionType.DROP, customWebhookBody);
+        }
 
         // Create ValidSubmission if the drop qualifies for any group
         ValidSubmission submission = createSubmissionIfQualified(customWebhookBody, SubmissionType.DROP, requiredScreenshot, totalValue, singleValue);

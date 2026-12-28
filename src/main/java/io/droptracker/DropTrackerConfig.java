@@ -310,7 +310,7 @@ public interface DropTrackerConfig extends Config {
         keyName = "videoCapture",
         name = "Capture video clips",
         description = "<html>Save a short 3D replay of your drops, personal bests and other moments.<br />"
-            + "Choose the length and which moments in the side panel, under Extras. Needs Use API.</html>",
+            + "Choose which moments and how long in the side panel, under Recorder. Needs Use API.</html>",
         position = 9,
         section = screenshotSection,
         warning = "<html><b>What a clip sends to the DropTracker</b><br>"
@@ -326,7 +326,9 @@ public interface DropTrackerConfig extends Config {
         return false;
     }
 
-    /* The clip options below are edited in the side panel (Extras). */
+    /* The clip options below are edited in the side panel (Recorder). */
+
+    /** Of "Clip now", and of every moment without a length in {@link #videoLengths}. */
     @ConfigItem(keyName = "videoBefore", name = "Seconds before", description = "", hidden = true)
     default int videoBefore() {
         return 15;
@@ -337,9 +339,10 @@ public interface DropTrackerConfig extends Config {
         return 5;
     }
 
-    @ConfigItem(keyName = "videoDropValue", name = "Drops worth at least", description = "", hidden = true)
-    default int videoDropValue() {
-        return 1_000_000;
+    /** Seconds before and after for each kind of moment, as in {@code DROP=15:5,PET=30:10}. */
+    @ConfigItem(keyName = "videoLengths", name = "Lengths", description = "", hidden = true)
+    default String videoLengths() {
+        return "";
     }
 
     /** Names of the {@code SubmissionType}s to clip, separated by commas. */
@@ -348,8 +351,34 @@ public interface DropTrackerConfig extends Config {
         return "DROP,KILL_TIME,COLLECTION_LOG,COMBAT_ACHIEVEMENT,PET,DEATH,PVP_KILL";
     }
 
+    @ConfigItem(keyName = "videoDropValue", name = "Drops worth at least", description = "", hidden = true)
+    default int videoDropValue() {
+        return 1_000_000;
+    }
+
+    @ConfigItem(keyName = "videoUntradeables", name = "Clip notable untradeables", description = "", hidden = true)
+    default boolean videoUntradeables() {
+        return true;
+    }
+
+    /** Starts out as the level that gets a screenshot. */
+    @ConfigItem(keyName = "videoMinLevel", name = "Clip levels from", description = "", hidden = true)
+    default int videoMinLevel() {
+        return minLevelToScreenshot();
+    }
+
     @ConfigItem(keyName = "videoWholeKill", name = "Whole kill for personal bests", description = "", hidden = true)
     default boolean videoWholeKill() {
+        return true;
+    }
+
+    @ConfigItem(keyName = "videoWholeBoss", name = "Whole kill for boss kills", description = "", hidden = true)
+    default boolean videoWholeBoss() {
+        return true;
+    }
+
+    @ConfigItem(keyName = "videoWholePvp", name = "Whole fight for PvP kills", description = "", hidden = true)
+    default boolean videoWholePvp() {
         return true;
     }
 
