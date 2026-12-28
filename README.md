@@ -26,6 +26,9 @@ Track your drops, compete in leaderboards, and share achievements with your clan
   - **Deaths**
   - **Slayer Tasks**
   - **Achievement Diaries**
+
+![image](https://i.imgur.com/UIEN02S.png)
+
 ### Discord Bot / Website
   **Features**:
   - **Automatic** event management
@@ -39,9 +42,8 @@ Track your drops, compete in leaderboards, and share achievements with your clan
     - **Engagement rewards**: Award members for time spent in voice chat with others, and for general discord activity
     - **Achievements**: Automatically award points based on achievements + drops your players receive, even optionally splitting them amongst participating members.
     - **View Leaderboards**: Send an always-up-to-date message with a points leaderboard to your Discord, or view it any time on our site.
-  - 
+<img width="1133" height="943" alt="image" src="https://github.com/user-attachments/assets/d0af9b55-3c56-4375-9012-c172159d2b22" />
 
-![image](https://i.imgur.com/UIEN02S.png)
 
 ---
 
