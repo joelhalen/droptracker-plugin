@@ -29,6 +29,7 @@ Each one has its own switch, so you can turn off anything you'd rather keep to y
 - **A profile page** with your drops, personal bests, collection log and progress. [See the leaderboards](https://www.droptracker.io/leaderboards) to find out where you'd rank.
 - **A side panel in RuneLite** where you can look up players and clans, check what you've submitted, and follow your events.
 - **Events on your screen**: your team's task, progress and standing, with a pop-up when something is completed.
+- **Clips of your best moments.** The Recorder saves a short 3D replay of a drop, a pet or a personal best, and you can watch it back on the website from any angle or download it as a video. It's off until you turn on **Capture video clips** under **Screenshots**. Pick which moments to keep in the side panel's **Recorder** tab, or set a hotkey for everything else.
 
 ## For your clan
 
@@ -70,6 +71,7 @@ The plugin sends us things about your account, so here's what to expect:
 - **Each thing you track** arrives with your account name and the details of what happened. Drops also list the players near you, which is how a raid split gets shared out fairly. Personal bests include the gear you used, and deaths include where you died and what you had on you. Player kills include who you killed and where.
 - **Screenshots** are taken for drops worth 250k or more, level-ups from 75, and your other achievements. Change those limits or turn screenshots off under **Screenshots**.
 - **Privacy mode** keeps private messages, what you're typing, or the whole chatbox out of screenshots. It's off until you set it.
+- **Clips** are only recorded if you turn them on. A clip holds what the game showed around you: your screen, camera, mouse and game sounds, and the names and gear of players near you. What people say and what you type are never in it. Only you can watch your clips on the website, with other players' names left out (our site admins can open one to fix a problem or handle abuse). If your clan adds videos to its Discord posts, those do show names.
 - **Clan chat** is only sent if your clan has set up the bridge to Discord. **Clan chat sync** turns it off for you.
 - **Your levels and the plugin's own settings** are sent when you log in, so your profile stays current and we can help when something breaks.
 - **With Use API on**, your profile also gets your quests, diaries, combat achievements and collection log, and what your character looks like. Both have a switch under **Advanced**.
