@@ -99,8 +99,12 @@ and the adapted files carry a notice pointing back to their source:
 
 | Source | Used for |
 |---|---|
-| [RuneProfile](https://github.com/ReinhardtR/runeprofile-plugin) (Reinhardt Rijna) | glTF export of the player's character model — `io.droptracker.modelexport` |
-| [WikiSync](https://github.com/weirdgloop/WikiSync) (andmcadams) | Full collection-log read technique, by way of RuneProfile — `CollectionLogScraper` |
-| [RuneLite](https://github.com/runelite/runelite) (Abex) | Jagex HSL colour conversion — `modelexport/JagexColor` |
+| [HC Kill Cam](https://github.com/Dextiz/hcw-killcam) (SANDR) | The Recorder: reading the scene around the player so it can be replayed in 3D — `ReplayRecorder` |
+| [RuneProfile](https://github.com/ReinhardtR/runeprofile-plugin) (Reinhardt Rijna) | Achievement diary counts, and the collection-log read below — `AchievementDiaryArea`, `CollectionLogScraper` |
+| [WikiSync](https://github.com/weirdgloop/WikiSync) (andmcadams) | Full collection-log read technique, by way of RuneProfile — `CollectionLogScraper`, `CollectionLogSlots` |
+| [RuneLite](https://github.com/runelite/runelite)'s Chat Commands (l2-, Adam) | Reading the adventure log and pet list — `WidgetEventHandler` |
 | [TrackScape Connector](https://github.com/fatfingers23/trackscape-connector-plugin) (Bailey Townsend) | Clan broadcast/chat relay and the Discord→game chat bridge — `ClanRelayService`, `ChatMessageUtil` |
 | [Dink](https://github.com/pajlads/DinkPlugin) (pajlads, Jake Barter) | Chat/popup watcher patterns used across the event handlers |
+
+The page that plays clips back on our website builds on more projects. They're
+listed there under **Credits**.

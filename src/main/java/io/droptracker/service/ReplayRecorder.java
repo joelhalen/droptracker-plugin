@@ -1,3 +1,7 @@
+/*
+ * Based in part on HC Kill Cam (github.com/Dextiz/hcw-killcam),
+ * Copyright (c) 2026, SANDR, BSD 2-Clause License (see LICENSE).
+ */
 package io.droptracker.service;
 
 import static net.runelite.api.KeyCode.*;
