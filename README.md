@@ -1,176 +1,93 @@
-# [The DropTracker](https://www.droptracker.io/)
+# DropTracker
 
-Track your drops, compete in leaderboards, and share achievements with your clan.
+Get a drop, and your clan's Discord knows about it a few seconds later, screenshot included.
 
-- **Website**: [droptracker.io](https://www.droptracker.io/)
-- **Discord**: [Join the DropTracker Discord](https://discord.gg/droptracker)
-- **Docs/Wiki** (WIP): [droptracker.io/wiki](https://www.droptracker.io/wiki)
+DropTracker keeps track of your loot, personal bests, collection log and more while you play. It posts the good stuff to your clan's Discord, ranks you on the leaderboards, and scores your clan's bingos and competitions for you. There are no forms to fill in and no screenshots to paste.
 
-![image](https://www.droptracker.io/img/clans/2/lb/lootboard.png)
+It's free, and you don't need a clan to use it.
 
----
-![image](https://i.imgur.com/4AcNxp8.png)
+[Website](https://www.droptracker.io/) · [Discord](https://discord.gg/droptracker) · [Docs](https://www.droptracker.io/docs)
 
+![A collection log slot posted to a clan's Discord, with the screenshot the plugin took](https://raw.githubusercontent.com/joelhalen/droptracker-plugin/master/.github/readme/discord-post.png)
 
-## What we offer
-### RuneLite plugin:
-  **Tracked events:**
-  - **Sync clan chat with Discord**
-  - **Loot** (non-PvP sources)
-  - **Collection log** slot unlocks
-  - **Combat achievements**
-  - **Personal bests** (PBs)
-  - **Quest completions**
-  - **Pets**
-  - **Experience / level-ups**
-  - **Deaths**
-  - **Slayer Tasks**
-  - **Achievement Diaries**
+## What it tracks
 
-![image](https://i.imgur.com/UIEN02S.png)
+- **Loot** from monsters, bosses, raids, clues, player kills and other activities
+- **Collection log** slots
+- **Personal bests**, raids included
+- **Combat achievements**
+- **Pets**
+- **Levels** and XP milestones past 99
+- **Quests** and **achievement diaries**
+- **Slayer tasks**
+- **Deaths**
 
-### Discord Bot / Website
-  **Features**:
-  - **Automatic** event management
-  - **Sync Discord roles** to your clan members
-  - **Clan Coffer** tracking + a dedicated **Clan Bank**
-  - **Monthly Recaps** + **Annual Wrapped**
-  - **Hall of Fame** - a leaderboard of your group's best-ranking personal bests
-  - **Audit Logs** - see who changed what in your group + event(s), and when.
-  - **Clan Log** - track what items your clan has ever received towards a shared [Clan Log](https://www.droptracker.io/groups/pegasus-pvm/log)
-  - **Configurable Points** - award points to your members
-    - **Engagement rewards**: Award members for time spent in voice chat with others, and for general discord activity
-    - **Achievements**: Automatically award points based on achievements + drops your players receive, even optionally splitting them amongst participating members.
-    - **View Leaderboards**: Send an always-up-to-date message with a points leaderboard to your Discord, or view it any time on our site.
-<img width="1133" height="943" alt="image" src="https://github.com/user-attachments/assets/d0af9b55-3c56-4375-9012-c172159d2b22" />
+Each one has its own switch, so you can turn off anything you'd rather keep to yourself.
 
+## For you
 
----
+- **A profile page** with your drops, personal bests, collection log and progress. [See the leaderboards](https://www.droptracker.io/leaderboards) to find out where you'd rank.
+- **A side panel in RuneLite** where you can look up players and clans, check what you've submitted, and follow your events.
+- **Events on your screen**: your team's task, progress and standing, with a pop-up when something is completed.
 
-## Installation
+## For your clan
 
-### From RuneLite Plugin Hub
+Every clan gets a loot leaderboard that updates itself, right in Discord:
 
-Search for **DropTracker** in the RuneLite Plugin Hub and install it.
+![A clan lootboard showing the month's top looters and most valuable drops](https://www.droptracker.io/img/clans/2/lb/lootboard.png)
 
-## Getting started (recommended path)
+**Run events without a spreadsheet.** Set up a bingo, a board game or a boss or skill of the week, and tiles fill in as your members play.
 
-### 1) Decide whether you want API features
+![A bingo board with three teams, showing who contributed to a tile](https://raw.githubusercontent.com/joelhalen/droptracker-plugin/master/.github/readme/bingo-board.png)
 
-Many enhanced features require API connectivity (e.g., group config rules, side panel features).
+There's plenty more once your clan is set up:
 
-In RuneLite: **Configuration (wrench icon)** → search **DropTracker** → **API Configuration**:
-- Enable **Use API Connections**
-- (Optional) keep **Receive in-game messages** enabled for confirmation notices
+- **Clan chat in Discord**, and Discord messages back in your clan chat
+- **Points** for drops, achievements, and even time spent in voice chat, with a leaderboard in Discord
+- **Hall of Fame** with your clan's fastest kills
+- **Clan Log**: a collection log your whole clan fills together ([here's one](https://www.droptracker.io/groups/pegasus-pvm/log))
+- **Clan bank** that follows your coffer, donations and event prizes
+- **Discord roles** kept up to date for your members
+- **Monthly recaps** and a yearly **Wrapped**
+- **Audit logs**, so you can see who changed what
 
-### 2) Enable the tracking you want
+![The clan bank page, with the balance, donations and payouts](https://raw.githubusercontent.com/joelhalen/droptracker-plugin/master/.github/readme/clan-bank.png)
 
-In RuneLite: **DropTracker** config:
-- **Loot Tracking** → enable drops, ensure that the screenshot threshold matches your group's, or your preference.
-- **PBs / Clogs / CAs / Pets / Quests / XP** → toggle each category and screenshot options according to your liking.
+## Getting started
 
-### 3) (Optional) Turn on the Side Panel
+1. Install **DropTracker** from the Plugin Hub.
+2. Open its settings and, under **Advanced**, turn on **Use API**. RuneLite will warn you that it connects to our server. This is what makes the side panel, events and lookups work.
+3. In the game's own settings, turn on **Collection log - New addition notification**, with the pop-up. Without it, we can't see new log slots.
+4. Go get a drop!
+5. Sign in at [droptracker.io](https://www.droptracker.io/) and [claim your account](https://www.droptracker.io/docs/link-account), so your profile is yours to manage.
 
-The plugin can add a RuneLite side panel for DropTracker-related UI.
+**Setting up a clan?** Follow [this guide](https://www.droptracker.io/docs/create-group). It takes a few minutes, and you'll need a [Wise Old Man](https://wiseoldman.net/) group, since that's where we get your member list.
 
-- **Side Panel** → enable **Show Side Panel**
-- Note: the panel is designed to work primarily with **Use API Connections** enabled.
+## What gets sent
 
----
+The plugin sends us things about your account, so here's what to expect:
 
-## Proof capture (Screenshots)
+- **Each thing you track** arrives with your account name and the details of what happened. Drops also list the players near you, which is how a raid split gets shared out fairly. Personal bests include the gear you used, and deaths include where you died and what you had on you. Player kills include who you killed and where.
+- **Screenshots** are taken for drops worth 250k or more, level-ups from 75, and your other achievements. Change those limits or turn screenshots off under **Screenshots**.
+- **Privacy mode** keeps private messages, what you're typing, or the whole chatbox out of screenshots. It's off until you set it.
+- **Clan chat** is only sent if your clan has set up the bridge to Discord. **Clan chat sync** turns it off for you.
+- **Your levels and the plugin's own settings** are sent when you log in, so your profile stays current and we can help when something breaks.
+- **With Use API on**, your profile also gets your quests, diaries, combat achievements and collection log, and what your character looks like. Both have a switch under **Advanced**.
+- **With Use API off**, the plugin doesn't connect to our server, but what you track still reaches us through Discord webhooks.
 
-Submissions that qualify for proof capture attach a screenshot of your client.
+We never send your bank. The [privacy policy](https://www.droptracker.io/privacy) has the complete list, and you can [have your data removed](https://www.droptracker.io/docs/data-removal) whenever you like.
 
-### What actually gets sent
+## Something not working?
 
-- A single image file (`image.png` or `image.jpeg`, depending on your compression threshold) attached to the submission.
+- **Collection log slots are missing:** check the game setting from step 3.
+- **Nothing shows up at all:** make sure that kind of submission is on under **Tracking**, then look at the **Activity** tab in the side panel. It shows what was sent and lets you retry anything that failed.
+- **Drops show on the site but not in your clan's Discord:** you may not be in your clan's Wise Old Man group yet, or the drop was below the value your clan posts.
 
----
-
-## How it works (high-level)
-
-- **Event detection**
-  - Drops: triggered by RuneLite loot events
-  - Achievements: detected via chat messages and widget events (PBs, CAs, Clogs, quests, etc.)
-- **Qualification**
-  - Locally: your config toggles decide whether the plugin should send a given event type
-  - Via API (when enabled): the plugin fetches group configs and checks per-group rules (minimum value, screenshot-only groups, stacked item rules, etc.)
-- **Capture**
-  - If the event type/config exceeds your configured requirements for a screen capture, a screenshot is taken
-- **Submission**
-  - A webhook payload is posted as multipart form-data (Discord-style `payload_json`, regardless of Webhook or API configuration the data is 1:1)
-  - If a screenshot was captured, the image file is attached
-
----
-
-## Configuration guide (what the important toggles mean)
-
-These names match what you’ll see in RuneLite’s config UI.
-
-- **Loot Tracking**
-  - **Enable Loot Tracking**: sends loot events
-  - **Screenshot Drops** + **Screenshot minimum**: attaches screen capture for drops above the threshold
-- **Personal Bests**
-  - **Enable PBs**: sends PB events
-  - **Screenshot PBs**: attaches screen capture when a PB happens
-- **Collection Logs**
-  - **Enable Clogs** / **Screenshot Clogs**
-  - Note: requires OSRS collection log notification settings (see Troubleshooting)
-- **Combat Achievements**
-  - **Enable CAs** / **Screenshot CAs**
-- **Pet Tracking**
-  - **Enable Pets** / **Screenshot Pets**
-- **Experience / Level**
-  - **Track Experience**: sends XP gains
-  - **Enable Levels**: sends level-up events
-  - **Screenshot Levels** + **Minimum Level to Screenshot**: screen capture rules for level-ups
-- **Quest Tracking**
-  - **Track Quests** / **Screenshot Quests**
-- **Miscellaneous**
-  - **Hide PMs**: hides private chat during proof capture
-  - **Image Compression Threshold (KB)**: screenshots under this size are sent as lossless PNG; larger ones are compressed to JPEG
-- **API Configuration**
-  - **Use API Connections**: enables the DropTracker API integration
-  - **Receive in-game messages**: shows confirmations/notices
-  - **Debug Logging**: writes extra local debug data to a file
-
----
-
-## Troubleshooting
-
-### Collection log not detected
-
-OSRS-side settings are required:
-- **Settings → Notifications → Collection log**: ON
-- Ensure game message/popup settings are enabled as required by your OSRS client configuration
-
-### Events not sending at all
-
-- Confirm the category is enabled (Loot/PBs/CAs/etc.)
-- If using API features, ensure **Use API Connections** is enabled
-- Check your RuneLite logs folder: **Help → Open Logs Folder**
-- Reach out to us in our [Discord server](https://discord.gg/droptracker)
-
----
-
-## Privacy & security notes
-
-- **Hide PMs (proof capture)**: optional privacy toggle for screenshot capture (may not always hide messages from *prior* to the achievement...)
-- **Network**: enabling API features allows outbound connections to DropTracker’s API (see the warning in RuneLite config).
-
----
-
-## Support
-
-- **Docs/Wiki**: [droptracker.io/wiki](https://www.droptracker.io/wiki)
-- **Discord**: [Join the DropTracker Discord](https://discord.gg/droptracker)
-
----
+Still stuck, or have an idea? Come and talk to us [on Discord](https://discord.gg/droptracker). You can also [suggest a feature](https://www.droptracker.io/suggestions), and we do read them.
 
 ## License
 
-See [`LICENSE`](LICENSE)
+BSD 2-Clause, see [`LICENSE`](LICENSE).
 
 ### Third-party code
 
