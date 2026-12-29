@@ -52,6 +52,9 @@ public class KCService {
     @Inject
     private RaidLootDeduplicator raidLootDeduplicator;
 
+    @Inject
+    private SlayerKillLog slayerKillLog;
+
     private List<Integer> whispererIds = Arrays.asList(12204, 12205, 12206, 12207);
 
 
@@ -59,6 +62,18 @@ public class KCService {
             .expireAfterAccess(10, TimeUnit.MINUTES)
             .maximumSize(64L)
             .build();
+
+    /** Running count per source from the Loot Tracker's own tally. Only ever
+     *  sent under {@link #ESTIMATE_FIELD}, never as a kill count. */
+    private final Cache<String, Integer> estimates = CacheBuilder.newBuilder()
+            .expireAfterAccess(10, TimeUnit.MINUTES)
+            .maximumSize(64L)
+            .build();
+
+    /** A count for the server to show on posts and store nowhere, and whether
+     *  it is the game's own figure or a guess. */
+    private static final String ESTIMATE_FIELD = "display_kc";
+    private static final String ESTIMATE_EXACT_FIELD = "display_kc_exact";
 
     /** The count the game itself last announced for a source, and when its
      *  loot last arrived. The game's "kill count is" line is the truth; the
@@ -84,6 +99,10 @@ public class KCService {
     public void reset() {
         plugin.lastDrop = null;
         KCService.killCounts.invalidateAll();
+        estimates.invalidateAll();
+        if (slayerKillLog != null) {
+            slayerKillLog.reset();
+        }
         announced.clear();
         lastLootAt.clear();
     }
@@ -245,9 +264,67 @@ public class KCService {
         return killCounts.getIfPresent(getCacheKey(type, sourceName));
     }
 
+    /**
+     * For a source the game announces no count for: adds the best figure there
+     * is, in fields of its own. The server prints it on posts only. Sent as a
+     * real count, these figures ended up in players' stats (see
+     * {@link #getStoredKillCount}).
+     */
+    public void addDisplayCount(Map<String, Object> fields, @Nullable Integer killCount,
+                                LootRecordType type, @Nullable String sourceName) {
+        if ((killCount != null && killCount > 0) || sourceName == null || type == LootRecordType.PLAYER) {
+            return;
+        }
+        Integer count = type == LootRecordType.PICKPOCKET ? null : slayerKillLog.exact(sourceName);
+        boolean exact = count != null;
+        if (!exact) {
+            Integer log = type == LootRecordType.PICKPOCKET ? null : slayerKillLog.lastKnown(sourceName);
+            Integer tally = estimates.getIfPresent(getCacheKey(type, sourceName));
+            if (tally == null) {
+                tally = getLootTrackerKills(type, sourceName);
+            }
+            // Both can only miss kills, so the higher one is closer.
+            count = log == null ? tally : tally == null ? log : Integer.valueOf(Math.max(log, tally));
+        }
+        if (count != null && count > 0) {
+            fields.put(ESTIMATE_FIELD, count);
+            fields.put(ESTIMATE_EXACT_FIELD, exact);
+        }
+    }
+
+    /** Kills in the Loot Tracker's saved record of a source, or null. */
+    @Nullable
+    private Integer getLootTrackerKills(LootRecordType type, String sourceName) {
+        if (isPluginDisabled(RL_LOOT_PLUGIN_NAME)) {
+            return null;
+        }
+        String json = configManager.getConfiguration(LootTrackerConfig.GROUP,
+                configManager.getRSProfileKey(), "drops_" + type + "_" + sourceName);
+        if (json == null) {
+            return null;
+        }
+        try {
+            int kills = gson.fromJson(json, SerializedDrop.class).getKills();
+            // It records no kill that dropped nothing: scale up for those.
+            // https://github.com/runelite/runelite/issues/5077
+            double nothing = rarityService.getRarity(sourceName, -1, 0).orElse(0);
+            return nothing < 1 ? (int) Math.round(kills / (1 - nothing)) : kills;
+        } catch (JsonSyntaxException e) {
+            log.warn("Failed to read kills from loot tracker config", e);
+            return null;
+        }
+    }
+
     private void incrementKills(@NotNull LootRecordType type, @NotNull String sourceName, @NotNull Collection<ItemStack> items) {
         String cacheKey = getCacheKey(type, sourceName);
         noteLoot(cacheKey, System.currentTimeMillis());
+        Integer tally = estimates.getIfPresent(cacheKey);
+        if (tally == null) {
+            tally = getLootTrackerKills(type, sourceName);
+        }
+        if (tally != null) {
+            estimates.put(cacheKey, tally + 1);
+        }
         killCounts.asMap().compute(cacheKey, (key, cachedKc) -> {
             if (cachedKc != null) {
                 // increment kill count
@@ -280,7 +357,8 @@ public class KCService {
         // up here from the Loot Tracker's own tally, scaled up for kills
         // that drop nothing. It is a count of loot seen on this computer,
         // not a kill count, and it reached the server as one (a player 28
-        // kills above their real count for a whole session).
+        // kills above their real count for a whole session). That tally now
+        // goes out separately, for posts only: see addDisplayCount.
         return null;
     }
 
@@ -294,6 +372,7 @@ public class KCService {
         if ("The Corrupted Gauntlet".equalsIgnoreCase(boss) || NpcUtilities.CG_BOSS.equalsIgnoreCase(boss)) return "corrupted gauntlet";
         if ("The Leviathan".equalsIgnoreCase(boss)) return "leviathan";
         if ("The Whisperer".equalsIgnoreCase(boss)) return "whisperer";
+        if ("The Hueycoatl".equalsIgnoreCase(boss)) return "hueycoatl";
         if (boss.startsWith("Barrows")) return "barrows chests";
         if (boss.endsWith("Hallowed Sepulchre)")) return "hallowed sepulchre";
         if (boss.endsWith("Tempoross)")) return "tempoross";
@@ -311,6 +390,8 @@ public class KCService {
             default:
                 if ("The Gauntlet".equals(sourceName)) return NpcUtilities.GAUNTLET_BOSS;
                 if (NpcUtilities.CG_NAME.equals(sourceName) || "The Corrupted Gauntlet".equals(sourceName)) return NpcUtilities.CG_BOSS;
+                // The kill count line leaves off the article, the loot has it.
+                if ("Hueycoatl".equals(sourceName)) return "The Hueycoatl";
                 return sourceName;
         }
     }

@@ -1,7 +1,7 @@
 package io.droptracker.util;
 
 import java.io.*;
-import java.nio.file.*;
+import java.nio.file.StandardOpenOption;
 import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -11,53 +11,51 @@ import io.droptracker.DropTrackerConfig;
 import javax.inject.Inject;
 
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.client.RuneLite;
+import net.runelite.client.util.Filepath;
+import org.jetbrains.annotations.Nullable;
+
 @Slf4j
 public class DebugLogger {
 
-    private static final String PLUGIN_DIR_NAME = "droptracker";
     private static final String LOGS_DIR_NAME = "logs";
     private static final String BASE_LOG_FILENAME = "droptracker.log";
 
     private static volatile DebugLogger activeInstance;
 
     private final DropTrackerConfig config;
-    private final File logsDir;
-    private final File currentLogFile;
     private final Object writeLock = new Object();
     private volatile boolean sessionHeaderWritten = false;
-    private FileWriter writer;
+    private Writer writer;
 
     @Inject
     public DebugLogger(DropTrackerConfig config) {
         this.config = config;
-
-        File pluginDir = new File(RuneLite.RUNELITE_DIR, PLUGIN_DIR_NAME);
-        this.logsDir = new File(pluginDir, LOGS_DIR_NAME);
-        if (!logsDir.exists()) {
-            logsDir.mkdirs();
-        }
-
-        this.currentLogFile = new File(logsDir, BASE_LOG_FILENAME);
-        open();
     }
 
     /**
-     * (Re)open the log for a plugin session. RuneLite reuses the plugin object
+     * (Re)open the log for a plugin session, in the plugin's own folder (null:
+     * there is none, so nothing is written). RuneLite reuses the plugin object
      * (and this injected logger) across a plugin disable/enable, and shutDown
      * closes the writer, so without reopening here debug logging stayed
      * silently dead until the whole client restarted. Rotates the previous
      * session's file away first. Safe to call when already open.
      */
-    public void open() {
+    public void open(@Nullable Filepath folder) {
         synchronized (writeLock) {
-            if (writer == null) {
-                rotateIfExists(currentLogFile);
+            if (writer == null && folder != null) {
                 try {
-                    this.writer = new FileWriter(currentLogFile, true);
+                    Filepath logs = folder.join(LOGS_DIR_NAME);
+                    logs.createDirectories();
+                    Filepath file = logs.join(BASE_LOG_FILENAME);
+                    try {
+                        rotateIfExists(logs, file);
+                    } catch (IOException e) {
+                        log.debug("Last session's log stays where it is: {}", e.toString());
+                    }
+                    writer = file.openWriter(StandardOpenOption.CREATE, StandardOpenOption.APPEND);
                 } catch (IOException e) {
-                    // If we cannot open the writer, logging will become a no-op
-                    this.writer = null;
+                    // Without a writer, logging is a no-op.
+                    log.debug("Could not open the debug log: {}", e.toString());
                 }
                 sessionHeaderWritten = false;
             }
@@ -114,39 +112,18 @@ public class DebugLogger {
         }
     }
 
-    private void rotateIfExists(File file) {
+    /** Puts the previous session's log away under the time it was last written. */
+    private static void rotateIfExists(Filepath folder, Filepath file) throws IOException {
         if (!file.exists()) {
             return;
         }
-
-        long lastModified = file.lastModified();
-        String ts = new SimpleDateFormat("yyyy-MM-dd_HHmmss").format(new Date(lastModified));
-        File target = new File(logsDir, "droptracker-" + ts + ".log");
-
-        if (target.exists()) {
-            int idx = 1;
-            File candidate;
-            do {
-                candidate = new File(logsDir, "droptracker-" + ts + "-" + idx + ".log");
-                idx++;
-            } while (candidate.exists());
-            target = candidate;
+        String name = "droptracker-" + new SimpleDateFormat("yyyy-MM-dd_HHmmss")
+                .format(new Date(file.getLastModifiedTime().toMillis()));
+        Filepath target = folder.joinSegment(name + ".log");
+        for (int i = 1; target.exists(); i++) {
+            target = folder.joinSegment(name + "-" + i + ".log");
         }
-
-        try {
-            Files.move(file.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException moveEx) {
-            // Fallback to simple numeric roll if atomic move fails
-            int idx = 1;
-            File candidate;
-            do {
-                candidate = new File(logsDir, "droptracker-" + idx + ".log");
-                idx++;
-            } while (candidate.exists());
-            // Best-effort rename; ignore result
-            //noinspection ResultOfMethodCallIgnored
-            file.renameTo(candidate);
-        }
+        file.moveTo(target);
     }
 
     public void close() {

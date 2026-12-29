@@ -62,6 +62,7 @@ import net.runelite.client.plugins.loottracker.LootReceived;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.OverlayManager;
 
+import net.runelite.client.util.Filepath;
 import net.runelite.client.util.ImageUtil;
 
 
@@ -69,7 +70,9 @@ import net.runelite.client.util.ImageUtil;
 @PluginDescriptor(
 		name = "DropTracker",
 		description = "Track your drops, compete in events, and send Discord webhooks!",
-		tags = {"droptracker", "drop", "webhook", "events"}
+		tags = {"droptracker", "drop", "webhook", "events"},
+		internalName = "droptracker",
+		legacyDataDirectory = "droptracker"
 )
 public class DropTrackerPlugin extends Plugin {
 	@Inject
@@ -83,6 +86,9 @@ public class DropTrackerPlugin extends Plugin {
 
 	@Inject
 	private KCService kcService;
+
+	@Inject
+	private SlayerKillLog slayerKillLog;
 
 	@Inject
 	private RaidLootDeduplicator raidLootDeduplicator;
@@ -211,7 +217,7 @@ public class DropTrackerPlugin extends Plugin {
 	@Inject
 	private ClientThread clientThread;
 
-	public String pluginVersion = "6.1.52";
+	public String pluginVersion = "6.1.53";
 	// Add a new flag to track when we need to update on next available tick
 	private boolean needsPanelUpdateOnLogin = false;
 
@@ -224,8 +230,15 @@ public class DropTrackerPlugin extends Plugin {
 
 	@Override
 	protected void startUp() {
+		Filepath folder = null;
+		try {
+			folder = getPluginDirectory();
+		} catch (Exception e) {
+			log.debug("No data folder, so nothing is saved on this computer: {}", e.toString());
+		}
+		submissionManager.setDataFolder(folder);
 		// Reopen after a plugin disable/enable: shutDown closed it (see DebugLogger.open).
-		debugLogger.open();
+		debugLogger.open(folder);
 		migrateLegacyPrivacyConfig();
 		api.setOnGroupConfigsLoadedCallback(() -> submissionManager.onGroupConfigsLoaded());
 		// Before the panel, which shows a button for it when available.
@@ -490,6 +503,7 @@ public class DropTrackerPlugin extends Plugin {
 			dropHandler.onLootChestOpened();
 		}
 		widgetEventHandler.onWidgetLoaded(widget);
+		slayerKillLog.onWidgetLoaded(widget.getGroupId());
 		// Also check for quest completion widgets
 		questHandler.onWidgetLoaded(widget);
 	}
@@ -764,6 +778,22 @@ public class DropTrackerPlugin extends Plugin {
 	@Subscribe
 	public void onActorDeath(ActorDeath actorDeath) {
 		deathHandler.onActorDeath(actorDeath);
+		if (actorDeath.getActor() instanceof NPC) {
+			slayerKillLog.onNpcDeath((NPC) actorDeath.getActor());
+		}
+	}
+
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event) {
+		Hitsplat hit = event.getHitsplat();
+		if (event.getActor() instanceof NPC && (hit.isMine() || hit.isOthers())) {
+			slayerKillLog.onHitsplat((NPC) event.getActor(), hit.getAmount(), hit.isMine());
+		}
+	}
+
+	@Subscribe
+	public void onNpcDespawned(NpcDespawned event) {
+		slayerKillLog.onNpcDespawned(event.getNpc());
 	}
 
 	@Subscribe
@@ -806,6 +836,7 @@ public class DropTrackerPlugin extends Plugin {
 		// A login or hop re-sends the slayer varps, so a count reading zero
 		// then is not a finished task.
 		slayerHandler.onGameStateChanged(newState);
+		slayerKillLog.onGameStateChanged(newState);
 		configSnapshotHandler.onGameStateChanged(newState);
 
 		// Clear per-session handler state so a partially-coalesced PB, pet or

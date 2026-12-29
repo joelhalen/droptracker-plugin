@@ -9,23 +9,41 @@ Track your drops, compete in leaderboards, and share achievements with your clan
 ![image](https://www.droptracker.io/img/clans/2/lb/lootboard.png)
 
 ---
+![image](https://i.imgur.com/4AcNxp8.png)
 
-## Features
 
-The DropTracker plugin listens for in-game events and sends “submissions” that can be routed to:
-- **Our own API endpoint** (preferred, provides the highest level of reliability)
-- **Discord webhooks** (default, uses discord webhooks as a sole method of communication (one-way))
+## What we offer
+### RuneLite plugin:
+  **Tracked events:**
+  - **Sync clan chat with Discord**
+  - **Loot** (non-PvP sources)
+  - **Collection log** slot unlocks
+  - **Combat achievements**
+  - **Personal bests** (PBs)
+  - **Quest completions**
+  - **Pets**
+  - **Experience / level-ups**
+  - **Deaths**
+  - **Slayer Tasks**
+  - **Achievement Diaries**
 
-**Tracked events:**
-- **Loot** (non-PvP sources)
-- **Collection log** slot unlocks
-- **Combat achievements**
-- **Personal bests** (PBs)
-- **Quest completions**
-- **Pets**
-- **Experience / level-ups**
+![image](https://i.imgur.com/UIEN02S.png)
 
-![image](https://www.droptracker.io/img/drop_embed.png)
+### Discord Bot / Website
+  **Features**:
+  - **Automatic** event management
+  - **Sync Discord roles** to your clan members
+  - **Clan Coffer** tracking + a dedicated **Clan Bank**
+  - **Monthly Recaps** + **Annual Wrapped**
+  - **Hall of Fame** - a leaderboard of your group's best-ranking personal bests
+  - **Audit Logs** - see who changed what in your group + event(s), and when.
+  - **Clan Log** - track what items your clan has ever received towards a shared [Clan Log](https://www.droptracker.io/groups/pegasus-pvm/log)
+  - **Configurable Points** - award points to your members
+    - **Engagement rewards**: Award members for time spent in voice chat with others, and for general discord activity
+    - **Achievements**: Automatically award points based on achievements + drops your players receive, even optionally splitting them amongst participating members.
+    - **View Leaderboards**: Send an always-up-to-date message with a points leaderboard to your Discord, or view it any time on our site.
+<img width="1133" height="943" alt="image" src="https://github.com/user-attachments/assets/d0af9b55-3c56-4375-9012-c172159d2b22" />
+
 
 ---
 

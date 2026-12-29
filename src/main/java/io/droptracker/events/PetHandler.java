@@ -305,6 +305,11 @@ public class PetHandler extends BaseEventHandler {
             if (kc != null && kc > 0) {
                 fieldData.put("source", source);
                 fieldData.put("killcount", kc);
+            } else {
+                kcService.addDisplayCount(fieldData, kc, LootRecordType.NPC, source);
+                if (fieldData.containsKey("display_kc")) {
+                    fieldData.put("source", source);
+                }
             }
         }
         
