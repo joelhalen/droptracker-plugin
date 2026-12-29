@@ -86,6 +86,8 @@ public class DropTrackerApi {
      * (e.g. custom API endpoints that predate the route).
      */
     private final Object panelDataLock = new Object();
+    /** Held during a request, so never take it on the EDT. */
+    private final Object panelFetchLock = new Object();
     private PanelData cachedPanelData;
     private long cachedPanelDataAtMs = 0;
     /** Last time an aggregate fetch failed; used to briefly stop retrying old endpoints. */
@@ -250,7 +252,7 @@ public class DropTrackerApi {
     }
 
     /** Cache-only read of the latest aggregate snapshot; safe to call from the EDT. */
-    private PanelData getCachedPanelData() {
+    PanelData getCachedPanelData() {
         synchronized (panelDataLock) {
             return cachedPanelData;
         }
@@ -258,14 +260,17 @@ public class DropTrackerApi {
 
     /**
      * Returns a fresh aggregate snapshot, fetching one if the cache is stale. The
-     * fetch happens under the lock so concurrent panel loaders share one request.
+     * fetch happens under a lock of its own so concurrent panel loaders share one
+     * request, while cache reads on the EDT never wait for it.
      * Returns null when the aggregate endpoint is unavailable. Blocking - off-EDT only.
      */
     private PanelData getPanelDataFreshOrFetch() {
-        synchronized (panelDataLock) {
-            if (cachedPanelData != null
-                && (System.currentTimeMillis() - cachedPanelDataAtMs) < PANEL_DATA_TTL_SECONDS * 1000L) {
-                return cachedPanelData;
+        synchronized (panelFetchLock) {
+            synchronized (panelDataLock) {
+                if (cachedPanelData != null
+                    && (System.currentTimeMillis() - cachedPanelDataAtMs) < PANEL_DATA_TTL_SECONDS * 1000L) {
+                    return cachedPanelData;
+                }
             }
             return fetchPanelData(null, null);
         }
