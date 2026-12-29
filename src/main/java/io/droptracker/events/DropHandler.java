@@ -300,6 +300,7 @@ public class DropHandler extends BaseEventHandler {
 				if (npcName != null) {
 					Integer killCount = kcService.getKillCountWithStorage(lootRecordType, npcName);
 					fieldData.put("killcount", killCount != null ? killCount : 0);
+					kcService.addDisplayCount(fieldData, killCount, lootRecordType, npcName);
 				}
 				if (extraFields != null) {
 					fieldData.putAll(extraFields);

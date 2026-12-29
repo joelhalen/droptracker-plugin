@@ -20,6 +20,9 @@ public class KCServiceKeyTest {
         assertEquals("corrupted gauntlet", KCService.cleanBossName("Corrupted Hunllef"));
         assertEquals("leviathan", KCService.cleanBossName("The Leviathan"));
         assertEquals("whisperer", KCService.cleanBossName("The Whisperer"));
+        assertEquals("hueycoatl", KCService.cleanBossName("The Hueycoatl"));
+        assertEquals(KCService.getCacheKey(LootRecordType.NPC, "The Hueycoatl"),
+                KCService.getCacheKey(LootRecordType.UNKNOWN, "Hueycoatl"));
     }
 
     @Test

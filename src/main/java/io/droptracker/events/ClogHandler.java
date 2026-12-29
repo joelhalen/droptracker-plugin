@@ -175,6 +175,9 @@ public class ClogHandler extends BaseEventHandler {
             fieldData.put("source", loot != null && loot.getSource() != null ? loot.getSource() : "unknown");
             fieldData.put("item", itemName);
             fieldData.put("kc", killCount);
+            if (loot != null && kcService != null) {
+                kcService.addDisplayCount(fieldData, killCount, loot.getCategory(), loot.getSource());
+            }
             fieldData.put("rarity", itemRarity.isPresent() ? itemRarity.getAsDouble() : "unknown");
             fieldData.put("item_id", itemId);
             fieldData.put("slots", varpValid ? completed + "/" + total : "unknown");

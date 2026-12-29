@@ -4,6 +4,7 @@ import com.google.gson.*;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.models.CustomWebhookBody;
 import io.droptracker.models.submissions.SubmissionType;
+import io.droptracker.service.SlayerKillLog;
 import io.droptracker.util.DebugLogger;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.GameState;
@@ -146,7 +147,8 @@ public class ConfigSnapshotHandler extends BaseEventHandler {
 
     /** Config hook: a snapshot once the player stops changing settings. */
     public void onConfigChanged(String group, String key) {
-        if (DropTrackerConfig.GROUP.equals(group) && !EXCLUDED.contains(key)) {
+        if (DropTrackerConfig.GROUP.equals(group) && !EXCLUDED.contains(key)
+                && !key.startsWith(SlayerKillLog.KEY_PREFIX)) {
             schedule(CHANGE_DEBOUNCE_SECONDS);
         } else if (RuneLiteConfig.GROUP_NAME.equals(group) && "loottrackerplugin".equals(key)) {
             schedule(CHANGE_DEBOUNCE_SECONDS);
