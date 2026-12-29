@@ -12,7 +12,7 @@ import io.droptracker.util.*;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
-import net.runelite.client.RuneLite;
+import net.runelite.client.util.Filepath;
 import net.runelite.client.util.Text;
 import okhttp3.*;
 import org.jetbrains.annotations.*;
@@ -22,8 +22,6 @@ import javax.inject.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.lang.reflect.Type;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -73,9 +71,12 @@ public class SubmissionManager {
     private final AtomicBoolean saveScheduled = new AtomicBoolean(false);
 
     /** Directory for persisting submissions */
-    private static final String PERSISTENCE_DIR = "droptracker";
     private static final String PERSISTENCE_FILE_PREFIX = "submissions_";
     private static final int MAX_PERSISTED_SUBMISSIONS = 50;
+
+    /** The plugin's own folder; null when there is none to save in. */
+    @Setter
+    private Filepath dataFolder;
 
     /** Whose submissions are listed, and whether the ones saved earlier have been
      *  read back: until then a save would overwrite them. */
@@ -1063,8 +1064,8 @@ public class SubmissionManager {
 
     private void writeSubmissions(String accountHash, List<ValidSubmission> submissions) {
         try {
-            Path filePath = getSubmissionFilePath(accountHash);
-            Files.createDirectories(filePath.getParent());
+            Filepath file = getSubmissionFile(accountHash);
+            file.getParent().createDirectories();
 
             List<ValidSubmission> toSave = new ArrayList<>();
             for (ValidSubmission s : submissions) {
@@ -1074,7 +1075,7 @@ public class SubmissionManager {
             }
 
             String json = gson.newBuilder().setPrettyPrinting().create().toJson(toSave);
-            Files.write(filePath, json.getBytes(StandardCharsets.UTF_8));
+            file.write(json);
             debugLogEventFlow("persistence", null, "saved " + toSave.size() + " for " + accountHash);
         } catch (Exception e) {
             log.debug("Failed to persist submissions: {}", e.getMessage());
@@ -1116,11 +1117,12 @@ public class SubmissionManager {
     private void readSubmissions(String accountHash) {
         List<ValidSubmission> loaded = null;
         try {
-            Path filePath = getSubmissionFilePath(accountHash);
-            if (Files.exists(filePath)) {
-                String json = new String(Files.readAllBytes(filePath), StandardCharsets.UTF_8);
+            Filepath file = getSubmissionFile(accountHash);
+            if (file.exists()) {
                 Type listType = new TypeToken<List<ValidSubmission>>() {}.getType();
-                loaded = gson.fromJson(json, listType);
+                try (Reader reader = file.openBufferedReader()) {
+                    loaded = gson.fromJson(reader, listType);
+                }
             }
         } catch (Exception e) {
             log.debug("Failed to load persisted submissions: {}", e.getMessage());
@@ -1155,9 +1157,11 @@ public class SubmissionManager {
         return owner != null && owner.matches("-?\\d+") && !owner.equals(accountHash);
     }
 
-    @VisibleForTesting
-    Path getSubmissionFilePath(String accountHash) {
-        return RuneLite.RUNELITE_DIR.toPath().resolve(PERSISTENCE_DIR).resolve(PERSISTENCE_FILE_PREFIX + accountHash + ".json");
+    private Filepath getSubmissionFile(String accountHash) throws IOException {
+        if (dataFolder == null) {
+            throw new IOException("no data folder");
+        }
+        return dataFolder.joinSegment(PERSISTENCE_FILE_PREFIX + accountHash + ".json");
     }
 
     private ValidSubmission findByUuid(String uuid) {

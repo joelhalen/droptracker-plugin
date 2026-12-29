@@ -695,7 +695,11 @@ public class DropTrackerApi {
             String host = parsed.host().toLowerCase();
             if (host.equals("droptracker.io") || host.equals("www.droptracker.io")) {
                 log.warn("customApiEndpoint points at the website ({}); using https://api.droptracker.io instead", custom);
-                return DropTrackerUrls.DEFAULT_API;
+                return config.useApi() ? DropTrackerUrls.DEFAULT_API : "";
+            }
+            // Our own host is no custom endpoint: Use API decides, as without one.
+            if (host.endsWith(".droptracker.io") && !config.useApi()) {
+                return "";
             }
         }
         return normalized;

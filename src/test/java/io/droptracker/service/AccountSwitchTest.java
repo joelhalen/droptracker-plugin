@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import io.droptracker.models.CustomWebhookBody;
 import io.droptracker.models.submissions.SubmissionType;
 import io.droptracker.models.submissions.ValidSubmission;
+import net.runelite.client.util.Filepath;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -38,23 +39,24 @@ public class AccountSwitchTest {
     private SubmissionManager manager;
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
+        folder.newFolder("droptracker");
         manager = newManager();
     }
 
     private SubmissionManager newManager() {
-        SubmissionManager m = new SubmissionManager(null, null, null, gson, null, null, null, null, null) {
-            @Override
-            Path getSubmissionFilePath(String accountHash) {
-                return folder.getRoot().toPath().resolve(accountHash + ".json");
-            }
-        };
+        SubmissionManager m = new SubmissionManager(null, null, null, gson, null, null, null, null, null);
+        m.setDataFolder(Filepath.Unchecked.getRooted(folder.getRoot().toPath().resolve("droptracker")));
         m.executor = (ScheduledExecutorService) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{ScheduledExecutorService.class}, (proxy, method, args) -> {
                     background.add((Runnable) args[0]);
                     return null;
                 });
         return m;
+    }
+
+    private Path file(String account) {
+        return folder.getRoot().toPath().resolve("droptracker").resolve("submissions_" + account + ".json");
     }
 
     private void runBackground() {
@@ -82,12 +84,12 @@ public class AccountSwitchTest {
     }
 
     private List<String> saved(String account) throws Exception {
-        String json = new String(Files.readAllBytes(manager.getSubmissionFilePath(account)), StandardCharsets.UTF_8);
+        String json = new String(Files.readAllBytes(file(account)), StandardCharsets.UTF_8);
         return uuids(Arrays.asList(gson.fromJson(json, ValidSubmission[].class)));
     }
 
     private void save(String account, ValidSubmission... submissions) throws Exception {
-        Files.write(manager.getSubmissionFilePath(account), gson.toJson(submissions).getBytes(StandardCharsets.UTF_8));
+        Files.write(file(account), gson.toJson(submissions).getBytes(StandardCharsets.UTF_8));
     }
 
     private void login(String account) {
@@ -163,10 +165,19 @@ public class AccountSwitchTest {
 
     @Test
     public void anUnreadableFileDoesNotStopLaterSaves() throws Exception {
-        Files.write(manager.getSubmissionFilePath(MAIN), "{nope".getBytes(StandardCharsets.UTF_8));
+        Files.write(file(MAIN), "{nope".getBytes(StandardCharsets.UTF_8));
         login(MAIN);
         manager.addSubmissionToMemory(submission("a", MAIN));
         runBackground();
         assertEquals(Collections.singletonList("a"), saved(MAIN));
+    }
+
+    @Test
+    public void withoutADataFolderTheListStillWorks() {
+        manager.setDataFolder(null);
+        login(MAIN);
+        manager.addSubmissionToMemory(submission("a", MAIN));
+        runBackground();
+        assertEquals(Collections.singletonList("a"), listed());
     }
 }

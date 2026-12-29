@@ -62,6 +62,7 @@ import net.runelite.client.plugins.loottracker.LootReceived;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.OverlayManager;
 
+import net.runelite.client.util.Filepath;
 import net.runelite.client.util.ImageUtil;
 
 
@@ -69,7 +70,9 @@ import net.runelite.client.util.ImageUtil;
 @PluginDescriptor(
 		name = "DropTracker",
 		description = "Track your drops, compete in events, and send Discord webhooks!",
-		tags = {"droptracker", "drop", "webhook", "events"}
+		tags = {"droptracker", "drop", "webhook", "events"},
+		internalName = "droptracker",
+		legacyDataDirectory = "droptracker"
 )
 public class DropTrackerPlugin extends Plugin {
 	@Inject
@@ -223,8 +226,15 @@ public class DropTrackerPlugin extends Plugin {
 
 	@Override
 	protected void startUp() {
+		Filepath folder = null;
+		try {
+			folder = getPluginDirectory();
+		} catch (Exception e) {
+			log.debug("No data folder, so nothing is saved on this computer: {}", e.toString());
+		}
+		submissionManager.setDataFolder(folder);
 		// Reopen after a plugin disable/enable: shutDown closed it (see DebugLogger.open).
-		debugLogger.open();
+		debugLogger.open(folder);
 		migrateLegacyPrivacyConfig();
 		api.setOnGroupConfigsLoadedCallback(() -> submissionManager.onGroupConfigsLoaded());
 		if(config.showSidePanel()) {
