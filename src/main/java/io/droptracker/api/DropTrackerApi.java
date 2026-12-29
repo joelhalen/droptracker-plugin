@@ -1032,7 +1032,7 @@ public class DropTrackerApi {
         }
     }
 
-    /* ============== Event notifications + HUD state (P2) ============== */
+    /* ============== Event notifications + HUD state ============== */
 
     /** Response of GET /notifications. */
     public static class NotificationsResponse {

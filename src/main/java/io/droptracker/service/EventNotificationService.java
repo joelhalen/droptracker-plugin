@@ -22,7 +22,7 @@ import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * In-game event notifications + HUD state (EVENT_PLUGIN_NOTIFICATIONS_PLAN P2).
+ * In-game event notifications + HUD state.
  *
  * Long-polls GET /notifications?wait={@value #LONG_POLL_WAIT_SECONDS} while
  * the server reports a live event tracking this player (the

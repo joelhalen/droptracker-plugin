@@ -167,7 +167,7 @@ public class DropTrackerPlugin extends Plugin {
 	@Inject
 	private ReplayRecorder replayRecorder;
 
-	/* Event notifications + HUD (EVENT_PLUGIN_NOTIFICATIONS_PLAN P2) */
+	/* Event notifications + HUD */
 	@Inject
 	private EventNotificationService eventNotificationService;
 	/* Clan-chat team badges during an event (suggestion #150) */
