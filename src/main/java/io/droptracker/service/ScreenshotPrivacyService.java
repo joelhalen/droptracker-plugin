@@ -23,6 +23,8 @@ import net.runelite.api.*;
 import net.runelite.api.annotations.Component;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.SpriteID;
+import net.runelite.api.gameval.VarClientID;
+import net.runelite.api.vars.InputType;
 import net.runelite.api.widgets.*;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.SpriteManager;
@@ -47,6 +49,8 @@ import org.jetbrains.annotations.VisibleForTesting;
  * <p>When an interface is open inside the chatbox (a dialog, Make-X, bank
  * search), hiding the whole box would hide something the player is interacting
  * with, so the capture degrades to hiding the transcript + DMs for that shot.
+ * A private message being typed is the exception: it is a DM like any other,
+ * so its prompt is hidden under every mode and never keeps the chatbox in frame.
  *
  * <p>Every capture in the plugin comes through here, and only one runs at a
  * time. That is a correctness requirement, not an optimisation: hiding is a flag
@@ -361,8 +365,10 @@ public class ScreenshotPrivacyService {
 
         // Hiding the whole chatbox. With an interface open inside it (a dialog,
         // Make-X, bank search) that would hide something the player is using, so
-        // the capture degrades to the transcript + DMs.
-        if (isChatboxInterfaceOpen()) {
+        // the capture degrades to the transcript + DMs. A private message being
+        // typed is not such an interface: it is hidden in its own right, and
+        // the player asked for the whole box to go.
+        if (!isComposingPrivateMessage() && isChatboxInterfaceOpen()) {
             return new CapturePlan(true, true, false, false);
         }
 
@@ -387,6 +393,11 @@ public class ScreenshotPrivacyService {
      */
     private boolean dmsAreInTranscript() {
         return client.getWidget(InterfaceID.PmChat.CONTAINER) == null;
+    }
+
+    /** Whether the chatbox is showing the "Enter message to send to ..." prompt. */
+    private boolean isComposingPrivateMessage() {
+        return client.getVarcIntValue(VarClientID.MESLAYERMODE) == InputType.PRIVATE_MESSAGE.getType();
     }
 
     private long elapsedSinceLastImage() {
@@ -449,6 +460,14 @@ public class ScreenshotPrivacyService {
     private void applyPlan(boolean transition) {
         if (activePlan.dms) {
             hideIfVisible(InterfaceID.PmChat.CONTAINER);
+
+            // A DM still being typed sits in the chatbox's own prompt layer
+            // ("Enter message to send to ..."), outside both the PM overlay
+            // and the transcript. Checked per frame: the player may open the
+            // prompt between the plan being made and the frame being drawn.
+            if (isComposingPrivateMessage()) {
+                hideIfVisible(InterfaceID.Chatbox.MES_LAYER);
+            }
         }
 
         if (activePlan.chatbox) {

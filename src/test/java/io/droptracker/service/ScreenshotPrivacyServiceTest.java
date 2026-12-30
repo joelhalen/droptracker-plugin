@@ -18,6 +18,7 @@ import io.droptracker.testing.RuneLiteStubs;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.vars.InputType;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.DrawManager;
@@ -44,6 +45,7 @@ public class ScreenshotPrivacyServiceTest {
 
     private final Map<Integer, Widget> widgets = new HashMap<>();
     private int tick;
+    private int mesLayerMode;
 
     /** What the chat looked like in the frame the client last handed over. */
     private boolean pmChatHiddenInFrame;
@@ -53,12 +55,14 @@ public class ScreenshotPrivacyServiceTest {
     public void setUp() {
         widgets.clear();
         tick = 0;
+        mesLayerMode = InputType.NONE.getType();
 
         client = RuneLiteStubs.stub(Client.class, "client");
         Map<String, Object> state = RuneLiteStubs.state(client);
         state.put("isResized", true);
         state.put("getGameState", GameState.LOGGED_IN);
         state.put("getTickCount", (RuneLiteStubs.Answer) args -> tick);
+        state.put("getVarcIntValue", (RuneLiteStubs.Answer) args -> mesLayerMode);
         state.put("getWidget", (RuneLiteStubs.Answer) args -> args.length == 1
             ? widgets.get((Integer) args[0])
             : null);
@@ -177,6 +181,54 @@ public class ScreenshotPrivacyServiceTest {
         assertFalse("and restored afterwards", universe.isSelfHidden());
     }
 
+    // --- a DM being typed (ticket #612) ------------------------------------
+
+    @Test
+    public void aPrivateMessageBeingTypedIsHiddenLikeAnyOtherDm() {
+        givenChat(SPLIT_CHAT_ON);
+        Widget prompt = givenPrivateMessagePrompt();
+
+        capture(PrivacyMode.HIDE_DMS);
+        service.onBeforeRender();
+
+        assertTrue("the half-typed DM is out of the shot", prompt.isSelfHidden());
+
+        renderFrame();
+
+        assertFalse("and the player gets their prompt back", prompt.isSelfHidden());
+    }
+
+    @Test
+    public void typingAPrivateMessageDoesNotKeepTheChatboxInTheShot() {
+        givenChat(SPLIT_CHAT_ON);
+        Widget prompt = givenPrivateMessagePrompt();
+        Widget universe = widgets.get(InterfaceID.Chatbox.UNIVERSE);
+
+        capture(PrivacyMode.HIDE_CHATBOX);
+        service.onBeforeRender();
+
+        assertTrue("whole chatbox still hidden", universe.isSelfHidden());
+        assertTrue(prompt.isSelfHidden());
+
+        renderFrame();
+
+        assertFalse(universe.isSelfHidden());
+        assertFalse(prompt.isSelfHidden());
+    }
+
+    @Test
+    public void anotherChatboxPromptIsLeftAlone() {
+        givenChat(SPLIT_CHAT_ON);
+        Widget prompt = widget();
+        widgets.put(InterfaceID.Chatbox.MES_LAYER, prompt);
+        mesLayerMode = InputType.SEARCH.getType();
+
+        capture(PrivacyMode.HIDE_DMS);
+        service.onBeforeRender();
+
+        assertFalse("a bank search is not a DM", prompt.isSelfHidden());
+    }
+
     // --- never leave a submission hanging ----------------------------------
 
     @Test
@@ -230,6 +282,14 @@ public class ScreenshotPrivacyServiceTest {
         }
         widgets.put(InterfaceID.Chatbox.CHATDISPLAY, widget());
         widgets.put(InterfaceID.Chatbox.UNIVERSE, widget());
+    }
+
+    /** The chatbox prompt the client shows while a private message is typed. */
+    private Widget givenPrivateMessagePrompt() {
+        Widget prompt = widget();
+        widgets.put(InterfaceID.Chatbox.MES_LAYER, prompt);
+        mesLayerMode = InputType.PRIVATE_MESSAGE.getType();
+        return prompt;
     }
 
     private Capture capture(PrivacyMode mode) {
