@@ -384,7 +384,14 @@ public class EventTeamIndicatorService {
             return;
         }
         MessageNode node = client.getMessages().get(intStack[intStackSize - 1]);
-        if (node == null || !isBadgedChannel(node.getType())) {
+        if (node == null) {
+            return;
+        }
+        if (isBroadcastChannel(node.getType())) {
+            badgeBroadcast(node, badges, objectStack, objectStackSize - 2);
+            return;
+        }
+        if (!isBadgedChannel(node.getType())) {
             return;
         }
         // Identify the sender by the node's own name, not the drawn one, which
@@ -415,8 +422,60 @@ public class EventTeamIndicatorService {
     }
 
     /**
-     * The chat channels a badge belongs on. Everything else, including private
-     * messages, trade requests and broadcasts, is never touched.
+     * A clan broadcast ("Zezima received a drop: ...") has no sender: the
+     * player is the start of the message. When that player is on the roster
+     * their team's badge leads the line, so a clanmate's drop reads as ours or
+     * theirs at a glance (suggestion #295). Only the sprite is added; the
+     * wording and its colour stay the game's.
+     */
+    private void badgeBroadcast(MessageNode node, Map<String, TeamBadge> badges,
+                                Object[] objectStack, int messageIndex) {
+        Object shown = objectStack[messageIndex];
+        TeamBadge badge = broadcastBadge(node.getValue(), badges);
+        if (badge == null || !(shown instanceof String)) {
+            return;
+        }
+        int slot = iconSlot(badge.teamId);
+        if (slot >= 0) {
+            objectStack[messageIndex] = "<img=" + slot + ">" + shown;
+        }
+    }
+
+    /**
+     * The badge of the roster member a broadcast is about, or null. A name is
+     * up to 12 characters and may hold spaces, so every leading run of words
+     * that short is tried, longest first: "Iron Man Btw received a drop" must
+     * find "iron man btw" and not a clanmate called "Iron".
+     */
+    @Nullable
+    static TeamBadge broadcastBadge(@Nullable String message, Map<String, TeamBadge> badges) {
+        if (message == null) {
+            return null;
+        }
+        String text = Text.removeTags(message).replace('\u00A0', ' ');
+        for (int end = Math.min(text.length(), 13); end > 0; end--) {
+            if (end < text.length() && text.charAt(end) != ' ') {
+                continue;
+            }
+            TeamBadge badge = badges.get(normalize(text.substring(0, end)));
+            if (badge != null) {
+                return badge;
+            }
+        }
+        return null;
+    }
+
+    /** Clan channels' system lines, which is where the game's broadcasts arrive. */
+    private static boolean isBroadcastChannel(@Nullable ChatMessageType type) {
+        return type == ChatMessageType.CLAN_MESSAGE
+            || type == ChatMessageType.CLAN_GUEST_MESSAGE
+            || type == ChatMessageType.CLAN_GIM_MESSAGE;
+    }
+
+    /**
+     * The chat channels whose sender name is badged. Clan broadcasts are
+     * handled apart ({@link #badgeBroadcast}); everything else, including
+     * private messages and trade requests, is never touched.
      */
     boolean isBadgedChannel(@Nullable ChatMessageType type) {
         if (type == null) {

@@ -552,6 +552,99 @@ public class EventTeamIndicatorTest {
             draw(ChatMessageType.CLAN_CHAT, "Beast\u00A0Owned", "<img=5>Beast Owned", false));
     }
 
+    // ── clan broadcasts (suggestion #295) ────────────────────────────────────
+
+    /** Draw a clan system line and return the message it would show. */
+    private String drawBroadcast(ChatMessageType type, String message, String shown) {
+        long uid = nodes.size() + 1;
+        MessageNode node = RuneLiteStubs.stub(MessageNode.class, "broadcast");
+        state(node).put("getType", type);
+        state(node).put("getName", "");
+        state(node).put("getValue", message);
+        nodes.put(uid, node);
+
+        int[] ints = {7, 0, (int) uid};
+        Object[] objects = {"below", "Clan", "", shown, ""};
+        state(client).put("getIntStack", ints);
+        state(client).put("getIntStackSize", ints.length);
+        state(client).put("getObjectStack", objects);
+        state(client).put("getObjectStackSize", objects.length);
+
+        ScriptCallbackEvent event = new ScriptCallbackEvent();
+        event.setEventName("chatMessageBuilding");
+        service.onScriptCallbackEvent(event);
+
+        assertEquals("a broadcast has no name to badge", "", objects[2]);
+        return (String) objects[3];
+    }
+
+    @Test
+    public void aTeammatesBroadcastLeadsWithTheirTeamBadge() {
+        String line = "Zezima received a drop: Magic fang (2,297,300 coins) from Zulrah.";
+        for (ChatMessageType type : new ChatMessageType[] {
+            ChatMessageType.CLAN_MESSAGE, ChatMessageType.CLAN_GUEST_MESSAGE,
+            ChatMessageType.CLAN_GIM_MESSAGE}) {
+            assertEquals(type.name(), "<img=42>" + line, drawBroadcast(type, line, line));
+        }
+    }
+
+    @Test
+    public void aBroadcastKeepsTheColourTheGameGaveIt() {
+        String line = "Beast\u00A0Owned received a new collection log item: Tanzanite fang (120/1,699)";
+        String shown = "<col=7f0000>" + line + "</col>";
+        assertEquals("<img=42>" + shown, drawBroadcast(ChatMessageType.CLAN_MESSAGE, line, shown));
+    }
+
+    @Test
+    public void aBroadcastAboutSomeoneOffTheRosterIsLeftAlone() {
+        String line = "Woox received a drop: Magic fang (2,297,300 coins) from Zulrah.";
+        assertEquals(line, drawBroadcast(ChatMessageType.CLAN_MESSAGE, line, line));
+        // A longer name that merely starts with a rostered one is someone else.
+        String other = "Zezimas Alt has reached 99 Slayer.";
+        assertEquals(other, drawBroadcast(ChatMessageType.CLAN_MESSAGE, other, other));
+    }
+
+    @Test
+    public void theLongestRosterNameWins() {
+        Map<String, EventTeamIndicatorService.TeamBadge> badges = new HashMap<>();
+        EventTeamIndicatorService.TeamBadge shortName = badge();
+        EventTeamIndicatorService.TeamBadge longName =
+            new EventTeamIndicatorService.TeamBadge(102, "BB", Color.BLUE, null);
+        badges.put("iron", shortName);
+        badges.put("iron man btw", longName);
+        assertEquals(longName, EventTeamIndicatorService.broadcastBadge(
+            "Iron Man Btw received a drop: Abyssal whip", badges));
+        assertEquals(shortName, EventTeamIndicatorService.broadcastBadge(
+            "<img=2>Iron has reached 99 Slayer.", badges));
+        assertNull(EventTeamIndicatorService.broadcastBadge("To talk in your clan's channel, ...", badges));
+        assertNull(EventTeamIndicatorService.broadcastBadge(null, badges));
+    }
+
+    @Test
+    public void otherLinesInThoseChannelsAreNotBadgedByTheirWording() {
+        // An ordinary game message is not a clan channel line, whatever it says.
+        assertEquals("hello", String.valueOf(drawPlain(ChatMessageType.GAMEMESSAGE, "Zezima received a drop")));
+    }
+
+    private Object drawPlain(ChatMessageType type, String message) {
+        long uid = nodes.size() + 1;
+        MessageNode node = RuneLiteStubs.stub(MessageNode.class, "plain");
+        state(node).put("getType", type);
+        state(node).put("getName", "");
+        state(node).put("getValue", message);
+        nodes.put(uid, node);
+        int[] ints = {7, 0, (int) uid};
+        Object[] objects = {"below", "Clan", "", "hello", ""};
+        state(client).put("getIntStack", ints);
+        state(client).put("getIntStackSize", ints.length);
+        state(client).put("getObjectStack", objects);
+        state(client).put("getObjectStackSize", objects.length);
+        ScriptCallbackEvent event = new ScriptCallbackEvent();
+        event.setEventName("chatMessageBuilding");
+        service.onScriptCallbackEvent(event);
+        return objects[3];
+    }
+
     @Test
     public void otherCallbacksAreIgnored() {
         // No stacks are stubbed at all; touching them would throw.

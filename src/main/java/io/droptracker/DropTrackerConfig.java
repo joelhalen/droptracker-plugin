@@ -460,6 +460,7 @@ public interface DropTrackerConfig extends Config {
         name = "Team indicators in chat",
         description = "<html>Badge clan chat lines from your event's players with their team: a<br />"
             + "<b>color orb</b> (their Discord channel's color) or a short <b>tag</b> like [RR].<br />"
+            + "Clan broadcasts about them (drops, levels, collection log) get it too.<br />"
             + "Only during a live event, only for its participants.</html>",
         position = 5,
         section = eventSection
