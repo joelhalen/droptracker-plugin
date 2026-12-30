@@ -5,6 +5,7 @@ import static io.droptracker.ui.DropTrackerTheme.*;
 import io.droptracker.DropTrackerConfig;
 import io.droptracker.api.DropTrackerApi;
 import io.droptracker.models.api.EventState;
+import io.droptracker.models.api.EventView;
 import io.droptracker.models.submissions.RecentSubmission;
 import io.droptracker.service.*;
 import io.droptracker.ui.components.*;
@@ -32,8 +33,9 @@ import java.util.concurrent.CompletableFuture;
  * time remaining, stat tiles, the tracked task (click any task in the list to
  * pin it; the top pin leads the HUD, and with none the server decides) and the
  * team's recent submissions. With several events, a row per event picks the
- * active one. Standings, boards, rosters and history live in the
- * {@link EventWindow}.
+ * active one. Events that have not started yet (the player's own, then their
+ * groups') are listed under "Coming up". Standings, boards, rosters and
+ * history live in the {@link EventWindow}.
  */
 public class EventsPanel {
     final DropTrackerConfig config;
@@ -50,6 +52,15 @@ public class EventsPanel {
     private static final int REQ_ICONS_PER_ROW = 5;
     private static final int REQ_ICON_SLOT = 28;
     private static final int REQ_ICON_SIZE = 26;
+
+    /** How long a fetched "Coming up" list is shown before it is asked for again. */
+    private static final long UPCOMING_MAX_AGE_MS = 5 * 60_000L;
+    private static final int UPCOMING_LIMIT = 5;
+
+    /** EDT only: events that have not started yet, as the server listed them. */
+    private List<EventView.Event> upcoming = Collections.emptyList();
+    /** EDT only: when the list was last asked for (0 = never, or to force a refetch). */
+    private long upcomingAskedAt;
 
     private JPanel root;
     private JPanel listPanel;
@@ -106,7 +117,11 @@ public class EventsPanel {
         all.addActionListener(e -> EventWindow.open(this, 0));
         buttons.add(all);
         JButton refresh = button("Refresh");
-        refresh.addActionListener(e -> refreshAsync());
+        refresh.addActionListener(e -> {
+            upcomingAskedAt = 0;
+            refreshAsync();
+            loadUpcoming();
+        });
         buttons.add(refresh);
         header.add(buttons, EAST);
         header.setBorder(new EmptyBorder(4, 6, 4, 6));
@@ -118,15 +133,18 @@ public class EventsPanel {
         root.add(scrollPane, CENTER);
         // Catch up on anything that arrived while the tab was out of view.
         root.addHierarchyListener(e -> {
-            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0
-                    && root.isShowing() && staleWhileHidden) {
-                staleWhileHidden = false;
-                rebuild();
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && root.isShowing()) {
+                if (staleWhileHidden) {
+                    staleWhileHidden = false;
+                    rebuild();
+                }
+                loadUpcoming();
             }
         });
 
         rebuild();
         refreshAsync();
+        loadUpcoming();
         return root;
     }
 
@@ -135,9 +153,51 @@ public class EventsPanel {
         CompletableFuture.runAsync(service::refreshEventStateNow);
     }
 
+    /**
+     * EDT. Asks the server which events are coming up, unless it was asked
+     * recently. The list only changes when an organiser schedules something,
+     * so it is fetched when the tab is opened or shown, not polled.
+     */
+    private void loadUpcoming() {
+        String player = config.lastAccountName();
+        long hash = client.getAccountHash();
+        long now = System.currentTimeMillis();
+        if (!config.useApi() || !config.eventNotifications() || player == null || hash == -1L
+                || now - upcomingAskedAt < UPCOMING_MAX_AGE_MS) {
+            return;
+        }
+        upcomingAskedAt = now;
+        CompletableFuture.supplyAsync(() -> api.fetchEventList(player, hash)).thenAccept(listing ->
+            SwingUtilities.invokeLater(() -> {
+                if (listing == null) {
+                    // Keep what is shown; let the next open of the tab try again.
+                    upcomingAskedAt = 0;
+                    return;
+                }
+                upcoming = upcomingOf(listing.getEvents());
+                requestRebuild();
+            }));
+    }
+
+    /** The not-yet-started events of a listing, in the server's order. */
+    static List<EventView.Event> upcomingOf(@Nullable List<EventView.Event> events) {
+        List<EventView.Event> out = new ArrayList<>();
+        if (events != null) {
+            for (EventView.Event event : events) {
+                if (event != null && "draft".equals(event.getStatus()) && out.size() < UPCOMING_LIMIT) {
+                    out.add(event);
+                }
+            }
+        }
+        return out;
+    }
+
     /** Called (any thread) when a fresh /event_state snapshot lands. */
     public void onUpdated() {
         SwingUtilities.invokeLater(() -> {
+            // The first snapshot after logging in is also the first moment the
+            // account is known, so the list is asked for here too.
+            loadUpcoming();
             requestRebuild();
             EventWindow.stateUpdated();
         });
@@ -180,7 +240,9 @@ public class EventsPanel {
         if (!config.useApi() || !config.eventNotifications()) {
             listPanel.add(emptyLabel("Enable the API and event notifications to see your events."));
         } else if (entries == null || entries.isEmpty()) {
-            listPanel.add(emptyLabel("No active events right now."));
+            if (upcoming.isEmpty()) {
+                listPanel.add(emptyLabel("No active events right now."));
+            }
         } else {
             // The active event (explicit pick, else the first) drives this
             // tab, the HUD and the team badges alike. With several, a row per
@@ -195,6 +257,16 @@ public class EventsPanel {
             }
             if (active != null) {
                 listPanel.add(eventCard(active));
+            }
+        }
+        if (config.useApi() && config.eventNotifications() && !upcoming.isEmpty()) {
+            JLabel heading = bold("Coming up", GOLD);
+            heading.setBorder(new EmptyBorder(8, 6, 4, 6));
+            left(heading);
+            listPanel.add(heading);
+            for (EventView.Event event : upcoming) {
+                listPanel.add(upcomingRow(event));
+                listPanel.add(gap(4));
             }
         }
         listPanel.add(Box.createVerticalGlue());
@@ -246,6 +318,34 @@ public class EventsPanel {
             east.add(pick);
         }
         east.add(openButton(event.getId()));
+        row.add(east, EAST);
+        return row;
+    }
+
+    /** An event that has not started: name, when it starts, whose it is, and Open. */
+    private JPanel upcomingRow(EventView.Event event) {
+        JPanel row = new FitPanel(new BorderLayout(4, 0));
+        row.setBackground(SURFACE_1);
+        row.setBorder(border(BRONZE, 4, 6, 4, 4));
+        left(row);
+        JPanel text = vbox(SURFACE_1);
+        JLabel name = bold(event.getName(), TEXT);
+        name.setToolTipText(PanelElements.tip(event.getName()));
+        text.add(name);
+        if (event.getSubtitle() != null) {
+            JLabel when = small(event.getSubtitle(), TEXT_MUTED);
+            when.setToolTipText(PanelElements.tip(event.getSubtitle()));
+            text.add(when);
+        }
+        EventView.Team team = event.getTeam();
+        String whose = team != null ? "Your team: " + team.getName() : event.getGroup();
+        if (whose != null) {
+            text.add(small(whose, team != null ? GOLD : TEXT_MUTED));
+        }
+        row.add(text, CENTER);
+        JPanel east = new JPanel(new BorderLayout());
+        east.setOpaque(false);
+        east.add(openButton(event.getId()), NORTH);
         row.add(east, EAST);
         return row;
     }
