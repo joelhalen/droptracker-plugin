@@ -973,7 +973,7 @@ public class ReplayRecorder {
 		shots.put(p, p.getEndCycle());
 		add(new int[] {SHOT, now, p.getId(), (p.getStartCycle() - cycle) * 20, (p.getEndCycle() - p.getStartCycle()) * 20,
 			from.getX(), from.getY(), to.getX(), to.getY(), kind(p.getSourceActor()), index(p.getSourceActor()),
-			kind(p.getTargetActor()), index(p.getTargetActor())}, null);
+			kind(p.getTargetActor()), index(p.getTargetActor()), p.getStartHeight(), p.getEndHeight(), p.getSlope()}, null);
 	}
 
 	@Subscribe
