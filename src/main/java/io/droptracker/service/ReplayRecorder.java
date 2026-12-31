@@ -18,10 +18,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.Deque;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.Consumer;
 import java.util.regex.*;
 import java.util.zip.GZIPOutputStream;
 import javax.annotation.Nullable;
 import javax.inject.*;
+import javax.swing.SwingUtilities;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
@@ -364,6 +366,27 @@ public class ReplayRecorder {
 			finish(label, asked, false, "Recording was turned off.");
 			end();
 		}
+	}
+
+	/** Opens the website page with this account's clips. {@code done} gets null, or why not, on the Swing thread. */
+	public void browse(Consumer<String> done) {
+		clientThread.invoke(() -> {
+			Player self = client.getLocalPlayer();
+			String who = self == null ? null : self.getName();
+			long account = client.getAccountHash();
+			executor.execute(() -> {
+				String problem = null;
+				try {
+					LinkBrowser.browse(api.clipsPage(who, account).toString());
+				} catch (IllegalStateException e) {
+					problem = e.getMessage();
+				} catch (IOException e) {
+					problem = "The DropTracker could not be reached.";
+				}
+				String said = problem;
+				SwingUtilities.invokeLater(() -> done.accept(said));
+			});
+		});
 	}
 
 	/** What the recorder is doing, for the Recorder tab. */

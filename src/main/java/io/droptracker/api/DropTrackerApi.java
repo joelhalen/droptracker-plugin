@@ -606,6 +606,38 @@ public class DropTrackerApi {
         }
     }
 
+    /**
+     * The website page with this account's clips, open without signing in for whoever
+     * follows the link in the next minutes. Blocking.
+     *
+     * @throws IllegalStateException when there is no link, saying why for the player to read
+     */
+    public HttpUrl clipsPage(String playerName, long accountHash) throws IOException {
+        HttpUrl url = canIdentify(playerName, accountHash) ? apiUrl("/player/clips/link") : null;
+        if (url == null) {
+            throw new IllegalStateException(config.useApi() ? "Log in to the game first." : "Turn on Use API first.");
+        }
+        // In the body: the hash must not end up in an address.
+        Request request = postJson(url, Map.of("player_name", playerName, "acc_hash", String.valueOf(accountHash)));
+        try (Response response = httpClient.newCall(request).execute()) {
+            touch();
+            String body = response.body() == null ? "" : response.body().string();
+            if (!response.isSuccessful()) {
+                throw new IllegalStateException(refusal(response.code(), body));
+            }
+            return clipsPage(body);
+        }
+    }
+
+    /** The page for the server's answer. Only the code comes from there, never the address. */
+    HttpUrl clipsPage(String body) {
+        try {
+            return DropTrackerUrls.web("clips", "link", gson.fromJson(body, JsonObject.class).get("code").getAsString());
+        } catch (RuntimeException e) {
+            throw new IllegalStateException("The server gave no link. Try again later.");
+        }
+    }
+
     /** The server's own words for a refused clip, or something general when it gave none. */
     String refusal(int code, String body) {
         try {
@@ -616,7 +648,7 @@ public class DropTrackerApi {
         } catch (RuntimeException e) {
             log.debug("No reason given for refusing a clip: {}", e.toString());
         }
-        return code == 429 ? "Too many clips at once. Try again in a minute." : "The server refused it (" + code + ").";
+        return code == 429 ? "Too many requests at once. Try again in a minute." : "The server refused it (" + code + ").";
     }
 
     /**
