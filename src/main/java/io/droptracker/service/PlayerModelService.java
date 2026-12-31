@@ -298,8 +298,8 @@ public class PlayerModelService {
 
 	/**
 	 * Manually captures the player's current model and pins it as their
-	 * profile model on the website. Triggered by the panel's "Send Player
-	 * Model" button, so unlike {@link #onTick()} it does not wait for the
+	 * profile model on the website. Triggered by the panel's "Keep this
+	 * look" button, so unlike {@link #onTick()} it does not wait for the
 	 * player to be idle — the player chose this exact moment — and it does not
 	 * skip already-uploaded outfits, because the point is to (re)pin this one.
 	 *
@@ -364,6 +364,14 @@ public class PlayerModelService {
 						? "Model sent! Your profile now shows this outfit"
 						: "Upload failed — check your connection and try again");
 			});
+		});
+	}
+
+	/** {@link DropTrackerApi#profilePin} off the calling thread; the callback runs on the Swing EDT. */
+	public void profilePin(boolean release, java.util.function.Consumer<Boolean> callback) {
+		executor.execute(() -> {
+			Boolean pinned = api.profilePin(release);
+			javax.swing.SwingUtilities.invokeLater(() -> callback.accept(pinned));
 		});
 	}
 

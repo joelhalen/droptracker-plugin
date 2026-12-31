@@ -24,7 +24,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
- * The manual "Send Player Model" path: its gating, and the outfit fingerprint
+ * The manual "Keep this look" path: its gating, and the outfit fingerprint
  * it shares with the automatic uploader.
  *
  * <p>The capture itself needs a live {@link net.runelite.api.Model} and is not

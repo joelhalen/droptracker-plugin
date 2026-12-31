@@ -663,6 +663,31 @@ public class DropTrackerApi {
         }
     }
 
+    /**
+     * Whether the profile is held on a look the player sent. Blocking.
+     *
+     * @param release let go of it, so the profile follows what they wear again
+     * @return how it now stands, or null when the server could not be asked
+     */
+    @Nullable
+    public Boolean profilePin(boolean release) {
+        long account = client.getAccountHash();
+        HttpUrl url = config.useApi() && account != -1 ? apiUrl("/player/model/pin") : null;
+        if (url == null) {
+            return null;
+        }
+        Request.Builder request = new Request.Builder().cacheControl(CacheControl.FORCE_NETWORK)
+            .url(url.newBuilder().addQueryParameter("acc_hash", String.valueOf(account)).build());
+        try (Response response = httpClient.newCall((release ? request.delete() : request).build()).execute()) {
+            touch();
+            return response.isSuccessful() && response.body() != null
+                ? gson.fromJson(response.body().string(), JsonObject.class).get("pinned").getAsBoolean() : null;
+        } catch (IOException | RuntimeException e) {
+            log.debug("Profile look request failed: {}", e.toString());
+            return null;
+        }
+    }
+
     public PanelCard.Top getTopGroups() {
         return topList(p -> p.topGroups, "/top_groups");
     }

@@ -2,6 +2,7 @@ package io.droptracker.ui.pages;
 
 import static io.droptracker.ui.DropTrackerTheme.*;
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 import java.util.*;
 import java.util.List;
 import java.util.function.*;
@@ -26,6 +27,8 @@ import net.runelite.client.ui.PluginPanel;
  */
 @RequiredArgsConstructor
 public class ExtrasPanel {
+    private static final String CHARACTER = "Your character";
+
     private final DropTrackerConfig config;
     private final Client client;
     private final DeathMessageApi deathMessageApi;
@@ -43,8 +46,7 @@ public class ExtrasPanel {
             + "get a drop or set a personal best. Add a few and one is picked at random.", "Edit messages",
             b -> DeathMessageDialog.open(client, config, deathMessageApi)));
         page.add(gap(8));
-        page.add(card("Your character", "The model shown on your droptracker.io profile. Stand still with your "
-            + "favourite gear on, then send it. Your pet comes along too.", "Send my model", this::sendModel));
+        page.add(character());
         page.add(gap(8));
         page.add(card("Your privacy", "Whether you're pinged when your drops are posted, and whether you show "
             + "on droptracker.io and in the DropTracker Discord. Your clans still see you.", "Privacy settings",
@@ -106,18 +108,86 @@ public class ExtrasPanel {
         return label;
     }
 
-    /** Sends the character as it looks now; the button narrates, then resets. */
-    private void sendModel(JButton button) {
+    /** The character card: whether the profile follows the player's gear or is held on a look, and the way to the other. */
+    private JComponent character() {
+        JPanel card = card(CHARACTER);
+        JPanel body = vbox(SURFACE_1);
+        card.add(left(body));
+        showCharacter(body, null);
+        // Asked each time the tab is opened: the website can let go of a look too.
+        card.addHierarchyListener(e -> {
+            if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && card.isShowing()) {
+                refreshCharacter(body);
+            }
+        });
+        return left(card);
+    }
+
+    private void refreshCharacter(JPanel body) {
+        playerModelService.profilePin(false, pinned -> showCharacter(body, pinned));
+    }
+
+    /** @param pinned null while the server has not said */
+    void showCharacter(JPanel body, Boolean pinned) {
+        boolean kept = Boolean.TRUE.equals(pinned);
+        String text = pinned == null ? "The model shown on your droptracker.io profile."
+            : kept ? "Your profile keeps the look you chose. New gear won't change it."
+            : playerModelService.isEnabled() ? "Your profile follows the gear you wear."
+            : "Your profile only changes when you send a look.";
+        if (pinned != null && !playerModelService.isEnabled()) {
+            text += " To have it follow your gear, turn on \"Send character model & gear\" in the plugin settings.";
+        }
+        body.removeAll();
+        body.add(wrapped(text + (kept ? "" : " To keep one look whatever you wear later, stand still in it, then "
+            + "press the button. Your pet comes along too."), 80));
+        body.add(gap(8));
+        JComponent keep = action(body, CHARACTER, kept ? "Replace with this look" : "Keep this look",
+            button -> sendModel(button, body));
+        keep.setToolTipText("Your profile shows you as you look now, until you change it back");
+        body.add(keep);
+        if (kept) {
+            body.add(gap(4));
+            JComponent follow = action(body, CHARACTER, "Go back to automatic", button -> release(button, body));
+            follow.setToolTipText("Your profile updates by itself again when you change gear");
+            body.add(follow);
+        }
+        body.revalidate();
+        body.repaint();
+    }
+
+    private void release(JButton button, JPanel body) {
+        if (JOptionPane.showConfirmDialog(button, "Let your profile follow the gear you wear again?\nTo get this look "
+            + "back you'd have to wear it and keep it again.", CHARACTER, JOptionPane.OK_CANCEL_OPTION,
+            JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) {
+            return;
+        }
+        button.setEnabled(false);
+        playerModelService.profilePin(true, pinned -> {
+            button.setEnabled(true);
+            if (pinned == null) {
+                JOptionPane.showMessageDialog(button, "That didn't work. Check that you're logged in to the game, "
+                    + "then try again.", CHARACTER, JOptionPane.INFORMATION_MESSAGE);
+                return;
+            }
+            showCharacter(body, pinned);
+        });
+    }
+
+    /** Sends the character as it looks now; the button narrates, then the card catches up. */
+    private void sendModel(JButton button, JPanel body) {
         String idle = button.getText();
         button.setEnabled(false);
-        button.setText("Sending model...");
+        button.setText("Saving your look...");
         playerModelService.sendCurrentModel((ok, message) -> {
             // Already on the EDT.
-            button.setText(ok ? "Model sent!" : "Failed to send");
+            button.setText(ok ? "Look saved!" : "Failed to save");
             button.setToolTipText(io.droptracker.ui.components.PanelElements.tip(message));
             Timer restore = new Timer(4000, ev -> {
                 button.setText(idle);
                 button.setEnabled(true);
+                if (ok) {
+                    refreshCharacter(body);
+                }
             });
             restore.setRepeats(false);
             restore.start();
