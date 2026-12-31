@@ -141,15 +141,6 @@ abstract class SearchPage {
 
     /* ===================== detail card pieces ===================== */
 
-    private static JPanel fixed(LayoutManager layout, int width, int height) {
-        JPanel panel = new JPanel(layout);
-        panel.setBackground(SURFACE_1);
-        panel.setMaximumSize(new Dimension(width, height));
-        panel.setPreferredSize(new Dimension(PluginPanel.PANEL_WIDTH - 40, height));
-        left(panel);
-        return panel;
-    }
-
     protected void addLeaderboard(JPanel page, String loading, Supplier<PanelCard.Top> loader,
                                   String title, String nameColumn, Consumer<PanelCard.Row> onRowClick) {
         if (config.useApi()) {
@@ -162,7 +153,9 @@ abstract class SearchPage {
     }
 
     protected static JPanel statsGrid(JComponent... boxes) {
-        JPanel stats = fixed(new GridLayout(2, 2, 5, 5), PluginPanel.PANEL_WIDTH, 100);
+        JPanel stats = new FitPanel(new GridLayout(0, 2, 5, 5));
+        stats.setBackground(SURFACE_1);
+        left(stats);
         stats.setBorder(new EmptyBorder(10, 0, 10, 0));
         for (JComponent box : boxes) {
             stats.add(box);
@@ -228,7 +221,8 @@ abstract class SearchPage {
                 TEXT_MUTED)));
         }
 
-        JPanel header = new JPanel(new BorderLayout(10, 0));
+        // Fitted: the page is as tall as the tallest tab, and the header would take the spare height.
+        JPanel header = new FitPanel(new BorderLayout(10, 0));
         header.setBackground(SURFACE_1);
         left(header);
         if (icon != null) {
@@ -237,7 +231,10 @@ abstract class SearchPage {
         header.add(names, BorderLayout.CENTER);
         header.add(top(LeaderboardComponents.createClearButton(this::reset)), BorderLayout.EAST);
 
-        JComponent[] boxes = card.getStats().stream().map(this::statBox).toArray(JComponent[]::new);
+        JPanel stats = vbox(SURFACE_1);
+        stats.add(statsGrid(card.getStats().stream().filter(s -> s.getIcons().isEmpty())
+            .map(this::statBox).toArray(JComponent[]::new)));
+        card.getStats().stream().filter(s -> !s.getIcons().isEmpty()).forEach(s -> stats.add(iconBox(s)));
         // One button per row: two side by side don't fit the panel's width.
         JPanel actions = vbox(SURFACE_1);
         left(actions);
@@ -260,10 +257,34 @@ abstract class SearchPage {
             row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
             actions.add(row);
         }
-        showCard(header, statsGrid(boxes), recent(card.getRecent(), card.isRecentGroup(), card.getRecentEmpty()),
+        showCard(header, left(stats), recent(card.getRecent(), card.isRecentGroup(), card.getRecentEmpty()),
             actions);
     }
 
+
+    /** A tile across the card with a row of small pictures, each named on hover. */
+    private JComponent iconBox(PanelCard.Stat stat) {
+        JPanel box = new FitPanel(new BorderLayout());
+        box.setBackground(SURFACE_2);
+        box.setBorder(cardBorder(5, 5, 5, 5));
+        JLabel name = small(stat.getLabel(), TEXT_MUTED);
+        name.setHorizontalAlignment(JLabel.CENTER);
+        box.add(name, BorderLayout.NORTH);
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 2));
+        row.setOpaque(false);
+        for (PanelCard.Icon icon : stat.getIcons()) {
+            JLabel picture = new JLabel();
+            picture.setPreferredSize(new Dimension(20, 20));
+            picture.setToolTipText(PanelElements.tip(icon.getTip()));
+            onClick(picture, () -> perform(stat.getAction()));
+            CompletableFuture.supplyAsync(() -> PanelElements.fetchImage(DropTrackerUrls.image(icon.getPath())))
+                .thenAccept(image -> SwingUtilities.invokeLater(() -> picture.setIcon(image == null ? null
+                    : new ImageIcon(image.getScaledInstance(20, 20, Image.SCALE_SMOOTH)))));
+            row.add(picture);
+        }
+        box.add(row, BorderLayout.CENTER);
+        return left(box);
+    }
 
     /** A stat tile; one with an action is clickable and lights up on hover. */
     private JComponent statBox(PanelCard.Stat stat) {

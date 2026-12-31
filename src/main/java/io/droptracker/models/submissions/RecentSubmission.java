@@ -53,7 +53,15 @@ public class RecentSubmission {
     @Getter @Setter
     private String imagePath;
 
-    /** Path under {@code /img/} of the full submission screenshot. */
+    /** Path of the screenshot on {@link DropTrackerUrls#SCREENSHOTS}. */
+    @SerializedName("screenshot_path")
+    private String screenshotPath;
+
+    /** {@code guild/channel/message} of the clan's Discord post, when that has a video. */
+    @SerializedName("video_path")
+    private String videoPath;
+
+    /** Path under {@code /img/} of an older submission's screenshot. */
     @SerializedName("submission_image_path")
     @Getter @Setter
     private String submissionImagePath;
@@ -64,10 +72,17 @@ public class RecentSubmission {
         return DropTrackerUrls.image(imagePath);
     }
 
-    /** Absolute URL for {@link #submissionImagePath}, or null if absent or malformed. */
+    /** The clan's Discord post with the video, or null without one. */
+    @Nullable
+    public HttpUrl videoUrl() {
+        return DropTrackerUrls.underBase(DropTrackerUrls.DISCORD_POST, videoPath);
+    }
+
+    /** Absolute URL of the screenshot, or null if absent or malformed. */
     @Nullable
     public HttpUrl submissionImageUrl() {
-        return DropTrackerUrls.image(submissionImagePath);
+        return screenshotPath != null ? DropTrackerUrls.underBase(DropTrackerUrls.SCREENSHOTS, screenshotPath)
+            : DropTrackerUrls.image(submissionImagePath);
     }
 
     public String timeSinceReceived() {

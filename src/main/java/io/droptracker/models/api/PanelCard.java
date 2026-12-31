@@ -59,6 +59,15 @@ public class PanelCard {
         private Action action;
         @Nullable
         private String tip;
+        /** Drawn in place of the value, in a tile across the card. */
+        private List<Icon> icons = new ArrayList<>();
+    }
+
+    /** A small picture under {@code /img/}. */
+    @Getter
+    public static class Icon {
+        private String path;
+        private String tip;
     }
 
     @Getter

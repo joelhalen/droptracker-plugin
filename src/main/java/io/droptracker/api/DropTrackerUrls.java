@@ -25,8 +25,14 @@ public final class DropTrackerUrls {
 	/** Website root: panel links, and the parent of {@link #IMAGES}. */
 	public static final HttpUrl WEB = HttpUrl.get("https://www.droptracker.io/");
 
-	/** Everything the plugin renders: item/npc icons, lootboards, submission screenshots. */
+	/** Everything the plugin renders: item/npc icons, lootboards, older screenshots. */
 	public static final HttpUrl IMAGES = HttpUrl.get("https://www.droptracker.io/img/");
+
+	/** Submission screenshots. */
+	public static final HttpUrl SCREENSHOTS = HttpUrl.get("https://video.droptracker.io/dt_img/");
+
+	/** Discord messages opened in the user's browser: a clan's post with a video. */
+	public static final HttpUrl DISCORD_POST = HttpUrl.get("https://discord.com/channels/");
 
 	/** Static published content: the webhook list, its key, and the item-id lists. */
 	public static final HttpUrl CONTENT = HttpUrl.get("https://droptracker-io.github.io/content/");

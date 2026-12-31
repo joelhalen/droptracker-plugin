@@ -232,7 +232,7 @@ public class PanelElements {
     private static void showLoaded(JDialog imageDialog, JLabel loadingLabel, JFrame parentFrame,
                                    @Nullable BufferedImage image, String failure) {
         if (image != null) {
-            imageDialog.getContentPane().removeAll();
+            imageDialog.getContentPane().remove(loadingLabel);
             displayImageInDialog(imageDialog, image, parentFrame);
         } else {
             loadingLabel.setText(failure);
@@ -273,17 +273,28 @@ public class PanelElements {
      * tab for server-rendered board images.
      */
     public static void showRemoteImage(Client client, String title, @Nullable HttpUrl imageUrl) {
-        showUrlImage(client, title, "Loading " + title + "...", imageUrl);
+        showUrlImage(client, title, "Loading " + title + "...", imageUrl, null);
     }
 
     // Method to show submission image popup
-    public static void showSubmissionImage(Client client, String submissionType, @Nullable HttpUrl submissionImageUrl) {
-        showUrlImage(client, getSubmissionDialogTitle(submissionType), "Loading " + submissionType + " image...", submissionImageUrl);
+    /** Opens a submission's screenshot, or its video when that is all there is. */
+    private static void showSubmission(Client client, String submissionType, @Nullable HttpUrl screenshot, @Nullable HttpUrl video) {
+        if (screenshot == null) {
+            LinkBrowser.browse(video.toString());
+            return;
+        }
+        showUrlImage(client, getSubmissionDialogTitle(submissionType), "Loading " + submissionType + " image...", screenshot, video);
     }
 
-    private static void showUrlImage(Client client, String title, String loadingText, @Nullable HttpUrl imageUrl) {
+    private static void showUrlImage(Client client, String title, String loadingText, @Nullable HttpUrl imageUrl, @Nullable HttpUrl video) {
         final JFrame parentFrame = getParentFrame(client);
         JDialog imageDialog = imageDialog(parentFrame, title);
+        if (video != null) {
+            // Videos are only in the clan's Discord, which decides who may watch.
+            JButton watch = button("Watch video in Discord");
+            watch.addActionListener(e -> LinkBrowser.browse(video.toString()));
+            imageDialog.add(watch, SOUTH);
+        }
         JLabel loadingLabel = showLoading(imageDialog, parentFrame, loadingText);
         loadUrlImage(imageUrl, imageDialog, loadingLabel, parentFrame);
         imageDialog.setVisible(true);
@@ -505,13 +516,7 @@ public class PanelElements {
         titlePanel.add(title);
         titlePanel.add(gap(3));
 
-        // Alternative: Single HTML label combining warning and text
-        JLabel combinedLabel = new JLabel("<html><div style='text-align: center;'><font color='orange'>!</font> <font color='#C0C0C0'>Clicking an icon opens a screenshot, if available.</font></div></html>");
-        combinedLabel.setFont(FontManager.getRunescapeSmallFont());
-        combinedLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        center(combinedLabel);
-
-        titlePanel.add(combinedLabel);
+        titlePanel.add(center(small("Click an icon to see more", TEXT_MUTED)));
         titlePanel.add(gap(8));
 
         // Submissions panel - use FlowLayout wrapper to center the GridBagLayout
@@ -586,8 +591,9 @@ public class PanelElements {
                 if (icon != null) {
                     icon.setToolTipText(buildSubmissionTooltip(submission, forGroup));
                     HttpUrl screenshot = submission.submissionImageUrl();
-                    if (screenshot != null) {
-                        onClick(icon, () -> showSubmissionImage(client, submission.getSubmissionType(), screenshot));
+                    HttpUrl video = submission.videoUrl();
+                    if (screenshot != null || video != null) {
+                        onClick(icon, () -> showSubmission(client, submission.getSubmissionType(), screenshot, video));
                     }
                     c.gridx = added % 5;
                     c.gridy = added++ / 5;
@@ -605,7 +611,7 @@ public class PanelElements {
 
     @Nullable
     private static JLabel submissionIcon(RecentSubmission submission, ItemManager itemManager) {
-        boolean effects = submission.submissionImageUrl() != null;
+        boolean effects = submission.submissionImageUrl() != null || submission.videoUrl() != null;
         String type = submission.getSubmissionType();
         if (type.equalsIgnoreCase("drop")) {
             Integer itemId = submission.getDropItemId();
