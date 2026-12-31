@@ -214,33 +214,27 @@ public class NpcUtilities {
     }
 
     public static Optional<Pair<String, Integer>> parseBoss(String message, DropTrackerPlugin plugin) {
-        Matcher primary = PRIMARY_REGEX.matcher(message);
-        Matcher secondary = SECONDARY_REGEX.matcher(message);
-        Pair<String, Integer> mostRecentNpcData = null;
+        Optional<Pair<String, Integer>> count = parseBossCount(message);
+        if (count.isPresent()) {
+            plugin.ticksSinceNpcDataUpdate = 0;
+        }
+        return count;
+    }
 
-        if (primary.find()) {
-            String boss = parsePrimaryBoss(primary.group("key"), primary.group("type"));
-            String count = primary.group("value");
-            if (boss != null) {
-                try {
-                    int killCount = Integer.parseInt(count.replace(",", ""));
-                    mostRecentNpcData = Pair.of(boss, killCount);
-                    plugin.ticksSinceNpcDataUpdate = 0;
-                    return Optional.of(mostRecentNpcData);
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        } else if (secondary.find()) {
-            String key = parseSecondary(secondary.group("key"));
-            String value = secondary.group("value");
-            if (key != null) {
-                try {
-                    int killCount = Integer.parseInt(value.replace(",", ""));
-                    mostRecentNpcData = Pair.of(key, killCount);
-                    plugin.ticksSinceNpcDataUpdate = 0;
-                    return Optional.of(mostRecentNpcData);
-                } catch (NumberFormatException ignored) {
-                }
+    /** The boss and kill count a count line names, if the message is one. */
+    public static Optional<Pair<String, Integer>> parseBossCount(String message) {
+        Matcher line = PRIMARY_REGEX.matcher(message);
+        String boss;
+        if (line.find()) {
+            boss = parsePrimaryBoss(line.group("key"), line.group("type"));
+        } else {
+            line = SECONDARY_REGEX.matcher(message);
+            boss = line.find() ? parseSecondary(line.group("key")) : null;
+        }
+        if (boss != null) {
+            try {
+                return Optional.of(Pair.of(boss, Integer.parseInt(line.group("value").replace(",", ""))));
+            } catch (NumberFormatException ignored) {
             }
         }
         return Optional.empty();

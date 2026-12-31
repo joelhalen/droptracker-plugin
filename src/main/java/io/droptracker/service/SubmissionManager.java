@@ -16,6 +16,7 @@ import net.runelite.api.*;
 import net.runelite.client.util.Filepath;
 import net.runelite.client.util.Text;
 import okhttp3.*;
+import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.*;
 
 import javax.imageio.ImageIO;
@@ -57,6 +58,9 @@ public class SubmissionManager {
     /** Weak: only there to recognise the frame, which is megabytes of raw pixels. */
     private WeakReference<BufferedImage> lastEncodedImage = new WeakReference<>(null);
     private byte[] lastEncodedBytes;
+    private long lastEncodedAt;
+
+    private final KcMilestones kcMilestones = new KcMilestones();
 
     /** Callback for UI updates when submissions change */
     @Setter
@@ -128,16 +132,15 @@ public class SubmissionManager {
                     addParticipantsField(webhook);
                 }
                 boolean isPb = isFieldTrue(webhook, "is_pb");
-                if (config.screenshots() && isPb) {
-                    requiredScreenshot = true;
-                }
+                KcMilestones.Shot milestone = milestoneShot(webhook);
+                requiredScreenshot = config.screenshots() && isPb || milestone == KcMilestones.Shot.CAPTURE;
                 if (!isPb) {
                     // Non-PB kill times: just send, no ValidSubmission tracking
                     debugLogEventFlow("send", type, "non-pb; screenshot=" + requiredScreenshot);
                     if (requiredScreenshot) {
                         captureAndSend(webhook, null, privacyMode);
                     } else {
-                        sendWebhookDirect(webhook, null, null);
+                        sendWebhookDirect(webhook, sameKillImage(milestone), null);
                     }
                     return;
                 }
@@ -256,7 +259,9 @@ public class SubmissionManager {
 
         addParticipantsField(customWebhookBody);
 
-        boolean requiredScreenshot = (config.screenshots() && totalValue > config.screenshotValue()) || valueModified;
+        KcMilestones.Shot milestone = milestoneShot(customWebhookBody);
+        boolean requiredScreenshot = (config.screenshots() && totalValue > config.screenshotValue()) || valueModified
+                || milestone == KcMilestones.Shot.CAPTURE;
         debugLogEventFlow("received", DROP, "total=" + totalValue + ", single=" + singleValue
                 + ", modified=" + valueModified + ", screenshot=" + requiredScreenshot
                 + ", threshold=" + config.screenshotValue() + ", privacy=" + config.privacyMode());
@@ -277,7 +282,44 @@ public class SubmissionManager {
         if (requiredScreenshot) {
             captureAndSend(customWebhookBody, submission, config.privacyMode());
         } else {
-            sendWebhookDirect(customWebhookBody, null, submission);
+            sendWebhookDirect(customWebhookBody, sameKillImage(milestone), submission);
+        }
+    }
+
+    /**
+     * Whether this kill's post in one of the player's groups will want a
+     * picture (see {@link KcMilestones}). Judged on the count the submission
+     * itself carries, and never with screenshots turned off: unlike an event's
+     * proof, this one is only for show. The server announces main-world kills only.
+     */
+    private KcMilestones.Shot milestoneShot(CustomWebhookBody webhook) {
+        if (!config.screenshots() || !WorldTypes.MAIN.equals(getWorldTypeName())) {
+            return KcMilestones.Shot.NONE;
+        }
+        String source = extractSourceName(webhook);
+        int kc = 0;
+        // A kill time's source is the game's own count line.
+        Pair<String, Integer> line = source == null ? null : NpcUtilities.parseBossCount(source).orElse(null);
+        if (line != null) {
+            source = line.getLeft();
+            kc = line.getRight();
+        } else {
+            for (CustomWebhookBody.Embed embed : webhook.getEmbeds()) {
+                for (CustomWebhookBody.Field field : embed.getFields()) {
+                    if ("killcount".equals(field.getName())) {
+                        kc = Integer.parseInt(field.getValue());
+                    }
+                }
+            }
+        }
+        return kcMilestones.check(client.getAccountHash(), source, kc, api.getGroupConfigs(), System.currentTimeMillis());
+    }
+
+    /** The picture just taken of this same kill, for its other submission; else null. */
+    private byte[] sameKillImage(KcMilestones.Shot shot) {
+        synchronized (encodeLock) {
+            return shot == KcMilestones.Shot.REUSE
+                    && System.currentTimeMillis() - lastEncodedAt <= KcMilestones.SAME_KILL_MS ? lastEncodedBytes : null;
         }
     }
 
@@ -880,6 +922,7 @@ public class SubmissionManager {
 
             lastEncodedImage = new WeakReference<>(bufferedImage);
             lastEncodedBytes = imageBytes;
+            lastEncodedAt = System.currentTimeMillis();
             return imageBytes;
         }
     }
