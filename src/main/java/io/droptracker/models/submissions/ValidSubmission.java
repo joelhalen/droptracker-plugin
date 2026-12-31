@@ -54,7 +54,8 @@ public class ValidSubmission {
     // Store the entire webhook data for retry functionality
     private CustomWebhookBody originalWebhook;
     
-    // Store screenshot bytes for retry (transient - not persisted to disk)
+    // Screenshot bytes for a retry (transient - not persisted to disk). Dropped once
+    // the submission has arrived: only a failed one can be retried from the panel.
     private transient byte[] screenshotData;
     
     // Total value of the submission (used for drops)
@@ -169,6 +170,7 @@ public class ValidSubmission {
      */
     public void markAsSuccess() {
         this.status = SubmissionStatus.SENT;
+        this.screenshotData = null;
         this.timeProcessedAt = LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME);
     }
     
@@ -179,6 +181,7 @@ public class ValidSubmission {
      */
     public void markAsProcessed() {
         this.status = SubmissionStatus.PROCESSED;
+        this.screenshotData = null;
         this.timeProcessedAt = LocalDateTime.now().format(DateTimeFormatter.ISO_DATE_TIME);
     }
     

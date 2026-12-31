@@ -22,6 +22,7 @@ import javax.imageio.ImageIO;
 import javax.inject.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Type;
 import java.util.*;
 import java.util.concurrent.*;
@@ -53,7 +54,8 @@ public class SubmissionManager {
 
     /** Guards the one-frame encode memo below; see {@link #encodeForUpload(BufferedImage)}. */
     private final Object encodeLock = new Object();
-    private BufferedImage lastEncodedImage;
+    /** Weak: only there to recognise the frame, which is megabytes of raw pixels. */
+    private WeakReference<BufferedImage> lastEncodedImage = new WeakReference<>(null);
     private byte[] lastEncodedBytes;
 
     /** Callback for UI updates when submissions change */
@@ -75,6 +77,9 @@ public class SubmissionManager {
     /** Directory for persisting submissions */
     private static final String PERSISTENCE_FILE_PREFIX = "submissions_";
     private static final int MAX_PERSISTED_SUBMISSIONS = 50;
+
+    /** How much memory failed submissions may hold in screenshots for a manual retry. */
+    static final int MAX_FAILED_SCREENSHOT_BYTES = 20 * 1024 * 1024;
 
     /** The plugin's own folder; null when there is none to save in. */
     @Setter
@@ -627,6 +632,7 @@ public class SubmissionManager {
                 debugLogFlow("dispatch", submission, "webhook, attempt=" + attempt);
             } catch (Exception e) {
                 debugLogFlow("failed", submission, "no webhook endpoint: " + e.getMessage());
+                markFailed(submission, "No webhook endpoint");
                 return;
             }
         } else {
@@ -638,6 +644,7 @@ public class SubmissionManager {
         if (url == null || !urlManager.isValidDiscordWebhookUrl(url)) {
             String host = url == null ? "(unparseable)" : url.host();
             debugLogFlow("failed", submission, "invalid host: " + host);
+            markFailed(submission, "Invalid address");
             return;
         }
 
@@ -685,10 +692,7 @@ public class SubmissionManager {
                         debugLogFlow("response", submission, "HTTP " + code + " " + response.message() + ", attempt=" + attempt);
 
                         if (code == 400 || code == 401 || code == 403) {
-                            if (submission != null) {
-                                submission.markAsFailed("HTTP " + code);
-                                submissionsChanged();
-                            }
+                            markFailed(submission, "HTTP " + code);
                             return;
                         }
 
@@ -745,13 +749,40 @@ public class SubmissionManager {
             debugLogFlow("retry", submission, "in " + delay + "ms, attempt " + (attempt + 1) + "/" + maxAttempts
                 + (e != null ? ": " + e.getMessage() : ""));
         } else {
-            if (submission != null) {
-                String reason = e != null && e.getMessage() != null ? e.getMessage() : "Retry limit reached";
-                submission.markAsFailed(reason);
-                submissionsChanged();
-            }
+            markFailed(submission, e != null && e.getMessage() != null ? e.getMessage() : "Retry limit reached");
             log.warn("Exhausted retry attempts when sending webhook");
             debugLogFlow("failed", submission, "gave up: " + (e != null ? e.getMessage() : null));
+        }
+    }
+
+    private void markFailed(ValidSubmission submission, String reason) {
+        if (submission == null) {
+            return;
+        }
+        submission.markAsFailed(reason);
+        trimFailedScreenshots();
+        submissionsChanged();
+    }
+
+    /**
+     * Failed submissions keep their screenshot so a manual retry can still send
+     * proof. Past the limit the oldest ones lose theirs; they can still be
+     * retried, without the image. The newest always keeps its own.
+     */
+    private synchronized void trimFailedScreenshots() {
+        List<ValidSubmission> newestFirst = new ArrayList<>(validSubmissions);
+        Collections.reverse(newestFirst);
+        long held = 0;
+        for (ValidSubmission s : newestFirst) {
+            byte[] screenshot = s.getScreenshotData();
+            if (screenshot == null || s.getStatus() != SubmissionStatus.FAILED) {
+                continue;
+            }
+            if (held > 0 && held + screenshot.length > MAX_FAILED_SCREENSHOT_BYTES) {
+                s.setScreenshotData(null);
+            } else {
+                held += screenshot.length;
+            }
         }
     }
 
@@ -832,7 +863,7 @@ public class SubmissionManager {
      */
     private byte[] encodeForUpload(BufferedImage bufferedImage) throws IOException {
         synchronized (encodeLock) {
-            if (bufferedImage == lastEncodedImage && lastEncodedBytes != null) {
+            if (bufferedImage == lastEncodedImage.get() && lastEncodedBytes != null) {
                 return lastEncodedBytes;
             }
 
@@ -847,7 +878,7 @@ public class SubmissionManager {
                 // PNG exceeds threshold (or threshold is 0) — compress to JPEG
                 : encodeImage(bufferedImage, "jpeg");
 
-            lastEncodedImage = bufferedImage;
+            lastEncodedImage = new WeakReference<>(bufferedImage);
             lastEncodedBytes = imageBytes;
             return imageBytes;
         }
