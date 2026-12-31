@@ -14,8 +14,8 @@ import java.util.*;
  * wording (services/plugin_display.py) and this plugin decides how it looks.
  * The display is plain text in fixed slots, a tone and a card kind from
  * closed sets, an item id or an {@code /img}-relative path; never markup,
- * colours, format strings or links, and every string is sanitized again
- * here. {@link Data} keeps only the typed fields this side still reads (the
+ * format strings or links, and the only colour is a clan announcement
+ * card's strict hex. Every string is sanitized again here. {@link Data} keeps only the typed fields this side still reads (the
  * hidden-task mute, the dedupe, the clan chat bridge). {@code submission_notice}
  * stays plain server text rendered as sanitized chat.
  */

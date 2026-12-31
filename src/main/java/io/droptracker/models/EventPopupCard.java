@@ -61,6 +61,9 @@ public class EventPopupCard {
     /** Remote icon path ({@code /img/}-relative) when there is no item sprite. */
     @Nullable
     private String iconPath;
+    /** Clan announcements only: the clan's own colour, "#rrggbb", instead of the kind's. */
+    @Nullable
+    private String accent;
     /** Progress toward the task target; both null when there is none. */
     @Nullable
     private Long have;

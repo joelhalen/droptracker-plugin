@@ -32,6 +32,13 @@ final class PopupPaint {
 
     /* ---------------- palette ---------------- */
 
+    /** The card's own colour when it carries a valid one, else its kind's. The
+     *  server has already lightened it to read on the panel. */
+    static Color accent(EventPopupCard card) {
+        String own = card.getAccent();
+        return own != null && own.matches("#[0-9a-fA-F]{6}") ? Color.decode(own) : accent(card.getKind());
+    }
+
     /** One accent per kind of news, in the spirit of rarity tiers. */
     static Color accent(EventPopupCard.Kind kind) {
         switch (kind) {
