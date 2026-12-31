@@ -58,7 +58,7 @@ class ShowcaseRenderer implements PopupRenderer {
     public int draw(Graphics2D g, Toast toast, int x, int top, int w, long now) {
         EventPopupCard card = cardOf(toast);
         long age = now - toast.getCreatedAt();
-        Color accent = accent(card.getKind());
+        Color accent = accent(card);
 
         /* ---- fonts and metrics ---- */
         Font captionFont = bold();

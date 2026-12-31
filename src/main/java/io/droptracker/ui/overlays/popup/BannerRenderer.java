@@ -41,7 +41,7 @@ class BannerRenderer implements PopupRenderer {
     @Override
     public int draw(Graphics2D g, Toast toast, int x, int top, int w, long now) {
         EventPopupCard card = cardOf(toast);
-        Color accent = accent(card.getKind());
+        Color accent = accent(card);
         long age = now - toast.getCreatedAt();
 
         Composite previousComposite = g.getComposite();

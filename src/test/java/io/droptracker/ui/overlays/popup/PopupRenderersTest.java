@@ -110,6 +110,35 @@ public class PopupRenderersTest {
         assertEquals(null, EventPopupStyle.parse("stone"));
     }
 
+    /** A clan announcement's own colour (suggestion #319); anything but a strict hex is the kind's. */
+    @Test
+    public void announcementCardDrawsItsOwnColour() {
+        assertEquals(new Color(0x12, 0xab, 0xef), PopupPaint.accent(announcement("\"#12abEF\"")));
+        Color lead = PopupPaint.accent(EventPopupCard.Kind.LEAD);
+        for (String bad : new String[]{"null", "\"red\"", "\"#fff\"", "\"0x123456\"",
+            "\"#12abeff\"", "\"<html>\""}) {
+            assertEquals(bad, lead, PopupPaint.accent(announcement(bad)));
+        }
+        // Both layouts paint their top border in it.
+        PopupRenderers renderers = new PopupRenderers(PopupRenderersTest::sprite, PopupRenderersTest::remote);
+        for (EventPopupStyle style : EventPopupStyle.values()) {
+            PopupRenderer renderer = renderers.popup(style);
+            int width = renderer.preferredWidth();
+            Toast toast = new Toast("Title", "Body", 1050, 1000, EventNotification.Priority.HIGH, null,
+                announcement("\"#12abef\""), 0, null);
+            BufferedImage image = new BufferedImage(width, 200, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = image.createGraphics();
+            renderer.draw(g, toast, 0, 0, width, 1000 + 1600);
+            g.dispose();
+            assertEquals(style.name(), 0xff12abef, image.getRGB(width / 2, 1));
+        }
+    }
+
+    private EventPopupCard announcement(String accentJson) {
+        return gson.fromJson("{\"kind\":\"LEAD\",\"caption\":\"Clan announcement\",\"headline\":\"Title\","
+            + "\"accent\":" + accentJson + "}", EventPopupCard.class);
+    }
+
     private void paintAll(PopupRenderer renderer, String name, int width, Map<String, Toast> toasts,
                           String galleryDir) throws IOException {
         // Settled frame of every kind, stacked, plus an animation strip of the tile.
