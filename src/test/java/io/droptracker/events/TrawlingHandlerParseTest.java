@@ -94,4 +94,46 @@ public class TrawlingHandlerParseTest {
         assertNull(TrawlingHandler.resolveFishId("shark"));
         assertNull(TrawlingHandler.resolveFishId("raw anglerfish"));
     }
+
+    /** Bug #299: the exact lines, and nothing that only resembles them. */
+    @Test
+    public void rareCatchesOfOrdinaryFishing() {
+        assertEquals(Integer.valueOf(7989), TrawlingHandler.rareCatch("You catch an enormous bass!"));
+        assertEquals(Integer.valueOf(7991), TrawlingHandler.rareCatch("You catch an enormous swordfish!"));
+        assertEquals(Integer.valueOf(7993), TrawlingHandler.rareCatch("You catch an enormous shark!"));
+        assertEquals(Integer.valueOf(22840),
+            TrawlingHandler.rareCatch("The cormorant has brought you a very strange tench."));
+        assertNull(TrawlingHandler.rareCatch("You catch a shark!"));
+        assertNull(TrawlingHandler.rareCatch("Bob: You catch an enormous shark!"));
+    }
+
+    @Test
+    public void eachFindGoesOutOnceUnderItsSourceAndObeysItsSwitches() {
+        java.util.List<String> sent = new java.util.ArrayList<>();
+        java.util.Set<String> on = new java.util.HashSet<>(java.util.Arrays.asList("trackActivities", "lootEmbeds"));
+        TrawlingHandler handler = new TrawlingHandler(new DropHandler() {
+            @Override
+            public void onActivityLoot(String source, java.util.Collection<net.runelite.client.game.ItemStack> items) {
+                sent.add(source + ":" + items.iterator().next().getId());
+            }
+        });
+        handler.config = (io.droptracker.DropTrackerConfig) java.lang.reflect.Proxy.newProxyInstance(
+            getClass().getClassLoader(), new Class<?>[]{io.droptracker.DropTrackerConfig.class},
+            (p, m, a) -> on.contains(m.getName()));
+        handler.plugin = new io.droptracker.DropTrackerPlugin();
+        handler.plugin.isTracking = true;
+
+        handler.onGameMessage("You catch an enormous shark!");
+        handler.onGameMessage("The cormorant has brought you a very strange tench.");
+        handler.onGameMessage("You catch a raw halibut!"); // trawling opted out of
+        assertEquals(java.util.Arrays.asList("Fishing:7993", "Aerial Fishing:22840"), sent);
+
+        // Not sending drops: the server records the new slot instead.
+        on.remove("lootEmbeds");
+        handler.onGameMessage("You catch an enormous shark!");
+        on.add("trackTrawling");
+        handler.onGameMessage("You catch a raw halibut!");
+        assertEquals("Deep Sea Trawling", sent.get(2).split(":")[0]);
+        assertEquals(3, sent.size());
+    }
 }

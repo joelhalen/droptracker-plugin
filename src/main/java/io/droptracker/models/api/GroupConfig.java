@@ -61,5 +61,12 @@ public class GroupConfig {
     @SerializedName("clan_chat_slug")
     private String clanChatSlug;
 
+    /* Kill count milestones this group announces: 0 / false when it does not,
+     * and from a server that never sent them. Read by KcMilestones. */
+    @SerializedName("kc_milestone_first")
+    private boolean kcMilestoneFirst;
+    @SerializedName("kc_milestone_interval")
+    private int kcMilestoneInterval;
+
     /* Variables that we'll modify after init */
 }

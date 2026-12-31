@@ -83,7 +83,7 @@ public class ScreenshotPrivacyService {
      * Two game ticks is long enough to pair them up and short enough that the
      * next unrelated event still gets its own frame.
      */
-    private static final long REUSE_WINDOW_MS = 1200L;
+    static final long REUSE_WINDOW_MS = 1200L;
 
     // Border sprites we synthesise to fill the window frame edges the chatbox used to cover.
     private static final int LEFT_BORDER_SPRITE_ID = -20611;

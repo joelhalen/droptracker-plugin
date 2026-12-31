@@ -13,7 +13,9 @@ import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.ItemStack;
 
 /**
- * Tracks deep sea trawling (Sailing) catches. Trawled fish never fire a
+ * Tracks fish that fire no RuneLite loot event: the rare catches of ordinary
+ * and aerial fishing (bug #299), named by {@link #rareCatch}, and
+ * deep sea trawling (Sailing) catches. Trawled fish never fire a
  * RuneLite loot event — they land in the ship's shared trawling net and are
  * only later collected into the inventory or cargo hold (where they turn into
  * fish crates, losing item identity). We therefore count the per-catch game
@@ -45,6 +47,12 @@ public class TrawlingHandler extends BaseEventHandler {
      * fishing catches out. Trophy fish are included in case their
      * announcement arrives as a catch-style message. */
     private static final Map<String, Integer> FISH_IDS;
+
+    /* Sources data/submissions/clog_drop_mirror.py files the same finds under:
+     * it leaves a new collection log slot alone when the slot's source says
+     * this handler already sent the drop. */
+    static final String FISHING = "Fishing";
+    static final String AERIAL_FISHING = "Aerial Fishing";
     static {
         Map<String, Integer> ids = new HashMap<>();
         ids.put("giant krill", ItemID.RAW_GIANT_KRILL);
@@ -66,7 +74,7 @@ public class TrawlingHandler extends BaseEventHandler {
 
     @Override
     public boolean isEnabled() {
-        return config.trackActivities() && config.trackTrawling();
+        return config.trackActivities();
     }
 
     public void onGameMessage(String message) {
@@ -74,7 +82,18 @@ public class TrawlingHandler extends BaseEventHandler {
             return;
         }
 
-        ParsedCatch parsed = parseCatch(message);
+        Integer rare = rareCatch(message);
+        if (rare != null) {
+            /* With loot tracking off nothing would be sent, yet the slot would
+             * claim it was. */
+            if (config.lootEmbeds()) {
+                dropHandler.onActivityLoot(rare == ItemID.GOLDEN_TENCH ? AERIAL_FISHING : FISHING,
+                    Collections.singletonList(new ItemStack(rare, 1)));
+            }
+            return;
+        }
+
+        ParsedCatch parsed = config.trackTrawling() ? parseCatch(message) : null;
         if (parsed == null) {
             return;
         }
@@ -87,6 +106,28 @@ public class TrawlingHandler extends BaseEventHandler {
 
         dropHandler.onActivityLoot(SOURCE_NAME,
             Collections.singletonList(new ItemStack(itemId, parsed.getQuantity())));
+    }
+
+    /**
+     * The rare fish a message announces, or null. Messages as the OSRS Wiki
+     * records them on each fish's page; the tench has a second one for players
+     * who feed the cormorant whole fish. A blessing's extra copy is not named.
+     */
+    @VisibleForTesting
+    static Integer rareCatch(String message) {
+        switch (message) {
+            case "You catch an enormous bass!":
+                return ItemID.POH_TROPHYDROP_BASS;
+            case "You catch an enormous swordfish!":
+                return ItemID.POH_TROPHYDROP_SWORDFISH;
+            case "You catch an enormous shark!":
+                return ItemID.POH_TROPHYDROP_SHARK;
+            case "The cormorant has brought you a very strange tench.":
+            case "The cormorant is about to eat a strange tench before you quickly yank it out of its mouth.":
+                return ItemID.GOLDEN_TENCH;
+            default:
+                return null;
+        }
     }
 
     /** Parses a "You catch ..." message; null for everything else. */
