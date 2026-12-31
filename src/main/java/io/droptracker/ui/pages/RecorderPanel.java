@@ -29,7 +29,7 @@ public class RecorderPanel {
 
     private final JLabel status = small("", TEXT_MUTED);
     private final JButton start = button("Start"), pause = button("Pause"),
-        stop = button("Stop"), clip = button("Clip now");
+        stop = button("Stop"), clip = button("Clip now"), browse = button("My clips");
     private final Map<SubmissionType, JCheckBox> boxes = new LinkedHashMap<>();
     private final Map<SubmissionType, JSpinner[]> lengths = new LinkedHashMap<>();
     private final Map<SubmissionType, JComponent> details = new HashMap<>();
@@ -87,6 +87,23 @@ public class RecorderPanel {
         card.add(left(buttons));
         card.add(gap(10));
         card.add(left(clip));
+        card.add(gap(4));
+        browse.setToolTipText("Opens your clips on droptracker.io. You don't need to sign in");
+        browse.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+        JPanel refused = vbox(SURFACE_1);
+        browse.addActionListener(e -> {
+            browse.setEnabled(false);
+            recorder.browse(problem -> {
+                browse.setEnabled(true);
+                refused.removeAll();
+                if (problem != null) {
+                    refused.add(ExtrasPanel.wrapped(problem, 80));
+                }
+                card.revalidate();
+            });
+        });
+        card.add(left(browse));
+        card.add(left(refused));
         card.add(gap(4));
         JSpinner before = number(config.videoBefore(), 1, ReplayRecorder.MAX_BEFORE, 5, v -> save("videoBefore", v));
         JSpinner after = number(config.videoAfter(), 1, ReplayRecorder.MAX_AFTER, 1, v -> save("videoAfter", v));

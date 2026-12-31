@@ -317,7 +317,7 @@ public interface DropTrackerConfig extends Config {
             + "While this is on, the last few seconds of your game are kept in memory. When something<br>"
             + "you chose happens, they are uploaded with your name, game screen, camera, mouse, game<br>"
             + "sounds and RuneLite markers, and nearby players' gear.<br>"
-            + "Your clips are listed under My accounts on droptracker.io, where only you can see them<br>"
+            + "Your clips are listed under My clips on droptracker.io, where only you can see them<br>"
             + "(and our site admins, to fix problems or handle abuse).<br>"
             + "Other players' names on your screen are sent too, and can only be<br>"
             + "shown in your own clan's Discord. The website and everyone else always get them hidden.<br>"
