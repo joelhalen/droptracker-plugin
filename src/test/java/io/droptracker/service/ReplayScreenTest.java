@@ -104,6 +104,24 @@ public class ReplayScreenTest {
 		assertSame("an unchanged part is the same object", parts[0], screen.capture(mode)[0]);
 	}
 
+	/** Plugins with a popup of their own hide the game's (suggestion #329). */
+	@Test
+	public void thePopupIsKeptWithItsWordsEvenWhenAPluginHidesIt() {
+		world();
+		Widget words = widget(InterfaceID.NOTIFICATION_DISPLAY, WidgetType.TEXT, Map.of("getId", InterfaceID.NotificationDisplay.MAIN_TEXT,
+			"getText", "New item:<br><br><col=ffffff>Zamorakian spear</col>", "isSelfHidden", true));
+		for (boolean closed : new boolean[] {false, true}) {
+			client.put("getWidgetRoots", new Widget[] {widget(InterfaceID.NOTIFICATION_DISPLAY, WidgetType.LAYER, Map.of(
+				"getId", InterfaceID.NotificationDisplay.CONTENT, "isSelfHidden", closed, "getStaticChildren", new Widget[] {words}))});
+			ReplayScreen.Part[] parts = screen.capture(mode);
+			assertEquals("closed by the game: " + closed, closed ? 0 : 1, parts.length);
+			if (!closed) {
+				assertEquals("New item:<br><br><col=ffffff>Zamorakian spear</col>", parts[0].text);
+				assertNull(parts[0].own);
+			}
+		}
+	}
+
 	private String own(int id, String text) {
 		client.put("getWidgetRoots", new Widget[] {widget(0, WidgetType.TEXT, Map.of("getId", id, "getText", text))});
 		ReplayScreen.Part[] parts = screen.capture(mode);

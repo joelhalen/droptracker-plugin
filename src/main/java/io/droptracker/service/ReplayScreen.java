@@ -36,7 +36,7 @@ class ReplayScreen {
 		MAGIC_SPELLBOOK, WORNITEMS, COMBAT_INTERFACE, STATS,
 		XP_DROPS, HPBAR_HUD, BUFF_BAR, MESSAGEBOX, OBJECTBOX,
 		CHAT_LEFT, CHAT_RIGHT, CHATMENU, BANKMAIN, BANKSIDE,
-		QUESTLIST, SIDE_JOURNAL, EMOTE, MUSIC);
+		QUESTLIST, SIDE_JOURNAL, EMOTE, MUSIC, NOTIFICATION_DISPLAY);
 	private static final Set<String> CHAT_TABS = Set.of("All", "Game", "Public", "Private", "Channel", "Clan", "Trade", "Group",
 		"On", "Off", "Friends", "Hide", "Filtered", "Autochat", "Report");
 	private static final EnumSet<ChatMessageType> GAME_CHAT = EnumSet.of(ChatMessageType.GAMEMESSAGE, ChatMessageType.ENGINE,
@@ -141,7 +141,7 @@ class ReplayScreen {
 
 	/** The client's own order: a layer's fixed parts, those a script made, then the panel opened inside it. */
 	private void walk(@Nullable Widget w, int[] clip) {
-		if (w == null || w.isSelfHidden() || hidden(w.getId()) || parts.size() >= MAX_PARTS) {
+		if (w == null || w.isSelfHidden() && !popup(w.getId()) || hidden(w.getId()) || parts.size() >= MAX_PARTS) {
 			return;
 		}
 		Point at = w.getCanvasLocation();
@@ -176,6 +176,14 @@ class ReplayScreen {
 			w.getItemQuantity(), w.getItemQuantityMode(), w.getTextColor(), w.getOpacity(), flags, w.getFontId(),
 			w.getXTextAlignment(), w.getYTextAlignment(), w.getLineHeight(), w.getBorderType(), content, w.getModelType(),
 			w.getModelId()}, text, text == null || text.equals(WITHHELD) && spoken(w) ? null : w.getText());
+	}
+
+	/**
+	 * What is painted of the popup for a collection log slot or combat task. Plugins with a popup of their own hide these
+	 * parts, but draw theirs where a clip cannot have it, so the clip keeps the game's. The layers around them are the game's to hide.
+	 */
+	private static boolean popup(int id) {
+		return WidgetUtil.componentToInterface(id) == NOTIFICATION_DISPLAY && id > NotificationDisplay.CONTENT;
 	}
 
 	/** As in a screenshot: with split chat off, private messages are lines of the transcript. */
