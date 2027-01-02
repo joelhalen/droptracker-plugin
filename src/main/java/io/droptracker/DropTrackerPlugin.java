@@ -747,6 +747,7 @@ public class DropTrackerPlugin extends Plugin {
 			SwingUtilities.invokeLater(() -> {
 				try {
 					if (panel != null) {
+						panel.updateAccountLabel();
 						panel.updatePlayerPanel();
 
 						// Also update the home player button since config might now have player name

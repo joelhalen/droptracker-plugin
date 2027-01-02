@@ -100,6 +100,7 @@ public class DropTrackerPanel extends PluginPanel {
 
 	private JLabel statusDotLabel;
 	private JLabel statusTextLabel;
+	private JLabel accountLabel;
 
 	@Inject
 	public DropTrackerPanel(DropTrackerConfig config, DropTrackerApi api, DropTrackerPlugin plugin, Client client, OkHttpClient httpClient) {
@@ -250,19 +251,10 @@ public class DropTrackerPanel extends PluginPanel {
 		statusRow.setBackground(SURFACE_1);
 		statusRow.setMaximumSize(new Dimension(PluginPanel.PANEL_WIDTH, 18));
 
-		JLabel accountLabel = plain(new JLabel());
+		accountLabel = plain(new JLabel());
 		accountLabel.setFont(FontManager.getRunescapeSmallFont());
-		String lastAccount = config.lastAccountName();
-		if (lastAccount != null && !lastAccount.isEmpty()) {
-			accountLabel.setText(lastAccount);
-			accountLabel.setForeground(TEXT_MUTED);
-			accountLabel.setToolTipText("Currently tracked account");
-		} else {
-			accountLabel.setText("You are not registered!");
-			accountLabel.setForeground(EMBER);
-			accountLabel.setToolTipText("<html>Claim your in-game name in our Discord to register.<br/>"
-				+ "Join via the <b>Join Discord</b> button on the Home tab.</html>");
-		}
+		accountLabel.setForeground(TEXT_MUTED);
+		updateAccountLabel();
 		statusRow.add(accountLabel, WEST);
 
 		JPanel connectionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 3, 0));
@@ -330,6 +322,20 @@ public class DropTrackerPanel extends PluginPanel {
 		if (homePanel != null) {
 			homePanel.updatePlayerButton();
 		}
+	}
+
+	/**
+	 * Shows the tracked account in the header. The name is first known on login, after
+	 * the header is built. An empty name says nothing about whether the account is claimed.
+	 */
+	public void updateAccountLabel() {
+		if (accountLabel == null) {
+			return;
+		}
+		String name = config.lastAccountName();
+		boolean known = name != null && !name.isEmpty();
+		accountLabel.setText(known ? name : "Log in to start");
+		accountLabel.setToolTipText(known ? "Currently tracked account" : "Your character's name shows here once you log in");
 	}
 
 	/**
