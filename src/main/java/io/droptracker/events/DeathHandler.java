@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import java.lang.ref.WeakReference;
 import java.util.*;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -209,6 +210,15 @@ public class DeathHandler extends BaseEventHandler {
             fieldData.put("coordinates", location.getX() + "," + location.getY() + "," + location.getPlane());
             fieldData.put("plane", location.getPlane());
             fieldData.put("instanced", isInstance(localPlayer));
+
+            // Which mode the raid is: the Tombs by level, the Theatre by its
+            // NPCs (entry mode has its own). The server reads them.
+            WorldView view = worldView(localPlayer);
+            if (area != null && "RAIDS".equals(area.getType()) && view != null) {
+                fieldData.put("toa_raid_level", client.getVarbitValue(VarbitID.TOA_CLIENT_RAID_LEVEL));
+                fieldData.put("raid_npcs", view.npcs().stream().map(n -> String.valueOf(n.getId()))
+                        .distinct().limit(20).collect(Collectors.joining(",")));
+            }
         }
 
         // The server decides whether the death cost anything and what it cost
